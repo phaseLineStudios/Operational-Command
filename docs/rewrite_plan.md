@@ -219,7 +219,7 @@ Built bottom-up, one layer at a time, each phase ending with tests passing. A **
 | 0 ✅ | Foundations: test framework, stricter lint and typing rules, folder skeleton, logging, events, serialisation and versioning | Tests and CI run on an empty skeleton |
 | 1 ✅ | Data model and content loading, including migration of the existing JSON | Every existing campaign, scenario, terrain and unit file loads and round-trips |
 | 2 ✅ | Terrain model, pathfinding, map renderer, NATO symbols | Maps render identically; pathfinding tests pass |
-| 3 | Simulation: world, unit state, movement, line of sight, combat, morale, ammo, fuel, artillery, engineers, environmental behaviour | Headless mission tests pass |
+| 3 ✅ | Simulation: world, unit state, movement, line of sight, combat, morale, ammo, fuel, artillery, engineers, environmental behaviour | Headless mission tests pass |
 | 4 | Radio: grammar, parser, order execution, speech wrappers, unit replies | Every order type parses and executes in tests |
 | 5 | Triggers and AI | The existing scenarios' triggers and tasks behave as before |
 | 6 | HQ table: camera, props, map, drawing, counters, documents, timer, radio, subtitles, environment | A mission can be played end to end with voice |
@@ -293,3 +293,27 @@ Content:
 
 Carried to later phases:
 - Phase 3: `Navigation` caches one grid per profile and road weight; keep road weights to a few fixed values (roads / cover / shortest).
+
+### Phase 3 findings (2026-12-13)
+
+Old features that did not work, rebuilt as decided with the user:
+- Morale never ran (its tick looked up the scenario before one existed), combat changed morale on the shared template, and retreat / surrender only happened in a built-in test duel between two fake units. Now per unit: losses, fire and nearby units falling lower it, rest restores it; shaken units fire slower and hit less; broken units refuse orders and fall back; broken units under a third strength in contact surrender.
+- Artillery did no damage ("good effect" was always reported) and smoke / illumination did nothing. HE now causes casualties within 50 m of each scattered impact (either side), smoke blocks sight, illumination cancels the night penalty; the report comes from a friendly unit that can see the target.
+- Mines and demolition were empty stubs that used up a charge. Minefields (50 m radius) cause mine strikes to enemies driving through and are routed around by their own side; demolition removes bridges near the site; bridges join the mission's copy of the map, not the shared terrain file.
+- Environmental behaviour (getting lost, bogging down) is enabled, with risks as rates per minute.
+
+Bugs fixed on purpose:
+- Fuel: every unit had 100 fuel, so foot infantry stopped dead after 5 km; foot units now use none.
+- Ammo resupply never moved any rounds (supply stock is stored as "equipment", which matched no ammo type); stock is now a general ammo pool. Every supply truck of one type drew from one shared stock on the template; each now has its own.
+- Retreat always went south (a 1/d² weight was compared against 0.01); units hit while moving stopped for good; rate of fire used the real clock, so it ignored game speed; mortars' ammo caps were overwritten with their weapon counts (30 rounds became 2); out-of-ammo units kept firing; enemies only saw friends when friends saw them (contacts are now per observer).
+- Spotting now also depends on night, fog and rain (needed for illumination to mean anything); morale weather drains are a tenth of the old (never-run) values so a storm does not break a unit in 20 minutes.
+
+Changed or dropped:
+- Behaviour speed (careless 1.25 ... stealth 0.6) now applies to every unit, not just AI-run ones; the never-read replay recording is gone; unit snapshot dictionaries are replaced by reading `SimUnit` directly.
+
+Carried to later phases:
+- Phase 4: the radio maps parsed orders onto `SimOrders` and phrases `SimEvents` (and `SimOrders.Result` refusals) as replies; label / grid-reference destinations are resolved there.
+- Phase 5: mission end on objectives (the old auto-end) and patrol / hold-area tasks use `SimWorld.complete()` and `SimOrders.move`.
+- Phase 6: the map shows enemies only when `SpottingSystem.is_spotted`; zones (smoke, minefields) need drawing.
+- Phase 7: the player's deployed units are added with `SimUnit.create(placed, template, campaign_state)` and saved back with `to_state()`.
+- Combat numbers have no working old game to compare against; tune them in play-tests.
