@@ -234,7 +234,7 @@ func _attack(world: SimWorld, troops: Array[SimUnit]) -> void:
 		)
 	if reserve and not _reserve_in:
 		_job(world, reserve, Job.RESERVE, reserve.position_m)
-	var flank := _flank_point(world, objective, back)
+	var flank := Ground.flank(world, objective, back, FLANK_M)
 	for u in assault:
 		var close := u.position_m.distance_to(objective) < FLANK_M * 0.8
 		var at_flank := _jobs[u] == Job.FLANK and u.position_m.distance_to(flank) < ARRIVE_M
@@ -265,16 +265,6 @@ func _objective_area(world: SimWorld, troops: Array[SimUnit]) -> IntentArea:
 			continue
 		return a
 	return null
-
-
-func _flank_point(world: SimWorld, objective: Vector2, back: Vector2) -> Vector2:
-	var left := objective + back.rotated(deg_to_rad(70.0)) * FLANK_M
-	var right := objective + back.rotated(deg_to_rad(-70.0)) * FLANK_M
-	if not world.terrain.contains(left):
-		return right
-	if not world.terrain.contains(right):
-		return left
-	return left if Ground.concealment(world, left) >= Ground.concealment(world, right) else right
 
 
 func _delay(world: SimWorld, troops: Array[SimUnit]) -> void:

@@ -31,6 +31,18 @@ static func best(
 	return best_spot
 
 
+## A point [param distance_m] out from [param objective], swung 70 degrees to either side of
+## the direction [param back] the attack comes from: the side that conceals more, on the map.
+static func flank(world: SimWorld, objective: Vector2, back: Vector2, distance_m: float) -> Vector2:
+	var left := objective + back.rotated(deg_to_rad(70.0)) * distance_m
+	var right := objective + back.rotated(deg_to_rad(-70.0)) * distance_m
+	if not world.terrain.contains(left):
+		return right
+	if not world.terrain.contains(right):
+		return left
+	return left if Ground.concealment(world, left) >= Ground.concealment(world, right) else right
+
+
 ## How well the ground at [param p] hides a unit, 0–1.
 static func concealment(world: SimWorld, p: Vector2) -> float:
 	var brush := world.terrain.area_brush_at(p)
