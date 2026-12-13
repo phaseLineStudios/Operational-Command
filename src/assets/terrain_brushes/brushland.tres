@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="TerrainBrush" load_steps=2 format=3 uid="uid://bu6r8ynmw878m"]
 
-[ext_resource type="Script" uid="uid://c8tm5edxa6cdw" path="res://scripts/terrain/TerrainBrush.gd" id="1_1tfnk"]
+[ext_resource type="Script" uid="uid://c8tm5edxa6cdw" path="res://data/terrains/terrain_brush.gd" id="1_1tfnk"]
 
 [resource]
 script = ExtResource("1_1tfnk")

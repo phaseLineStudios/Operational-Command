@@ -21,12 +21,12 @@ static func _v0_to_v1(old: Dictionary) -> Dictionary:
 	out["difficulty"] = _difficulty(old.get("difficulty"))
 	out["map_position"] = old.get("map_position")
 	out["order"] = old.get("scenario_order", old.get("order", 0))
-	out["start_time"] = _start_time(_dict(old.get("datetime")))
+	out["start_time"] = _start_time(SchemaMigrator.dict_or_empty(old.get("datetime")))
 	if old.get("briefing") is Dictionary:
-		out["briefing"] = _briefing(_dict(old["briefing"]))
-	out["subtitles"] = _dict(old.get("video_subtitles")).get("subtitles", [])
+		out["briefing"] = _briefing(SchemaMigrator.dict_or_empty(old["briefing"]))
+	out["subtitles"] = SchemaMigrator.dict_or_empty(old.get("video_subtitles")).get("subtitles", [])
 	out["deployment"] = _deployment(old)
-	var content := _dict(old.get("content"))
+	var content := SchemaMigrator.dict_or_empty(old.get("content"))
 	out["units"] = _map(content.get("units"), _placed_unit)
 	out["triggers"] = _map(content.get("triggers"), _trigger)
 	out["tasks"] = _map(content.get("tasks"), _task)
@@ -69,7 +69,7 @@ static func _start_time(dt: Dictionary) -> String:
 
 static func _briefing(old: Dictionary) -> Dictionary:
 	var out := old.duplicate(true)
-	var board := _dict(out.get("intel_board"))
+	var board := SchemaMigrator.dict_or_empty(out.get("intel_board"))
 	board["items"] = _map(board.get("items"), _intel_item)
 	out["intel_board"] = board
 	return out
@@ -86,7 +86,7 @@ static func _intel_item(old: Dictionary) -> Dictionary:
 
 ## Nested "units" object (current editor) or the flat early layout.
 static func _deployment(old: Dictionary) -> Dictionary:
-	var src := _dict(old.get("units"))
+	var src := SchemaMigrator.dict_or_empty(old.get("units"))
 	var flat := not old.get("units") is Dictionary
 	if flat:
 		src = old
@@ -98,7 +98,7 @@ static func _deployment(old: Dictionary) -> Dictionary:
 		"replacement_pool": src.get("replacement_pool", 0),
 		"equipment_pool": src.get("equipment_pool", 100),
 	}
-	var pools := _dict(src.get("ammo_pools"))
+	var pools := SchemaMigrator.dict_or_empty(src.get("ammo_pools"))
 	var known := {}
 	for key: Variant in pools:
 		if Ammo.from_name(str(key)) != Ammo.Type.NONE:
@@ -145,7 +145,7 @@ static func _task(old: Dictionary) -> Dictionary:
 		"prev_index": old.get("prev_index", -1),
 		"next_index": old.get("next_index", -1),
 	}
-	var params := _dict(old.get("params"))
+	var params := SchemaMigrator.dict_or_empty(old.get("params"))
 	out.merge(params)
 	if params.has("behaviour"):
 		out["behaviour"] = SchemaMigrator.enum_name(params["behaviour"], Stance.Behaviour.keys())
@@ -171,7 +171,3 @@ static func _map(list: Variant, step: Callable) -> Array:
 			if item is Dictionary:
 				out.append(step.call(item))
 	return out
-
-
-static func _dict(v: Variant) -> Dictionary:
-	return v if v is Dictionary else {}

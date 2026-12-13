@@ -1,0 +1,156 @@
+class_name TerrainData
+extends Resource
+## A map: its size, grid, heightmap and drawn features.
+##
+## Pure data. The heightmap stores metres per sample, one sample every
+## [member elevation_resolution_m] metres.
+
+## Smallest heightmap side, in samples.
+const MIN_ELEVATION_SAMPLES := 8
+
+## Unique id; equals the content file name.
+@export var id: String = ""
+@export var name: String = ""
+@export var width_m: int = 2000
+@export var height_m: int = 2000
+## Metres between heightmap samples.
+@export var elevation_resolution_m: int = 20
+
+@export_group("Map Metadata")
+@export var country: String = ""
+@export var map_scale: String = "1:25,000"
+@export var edition: String = ""
+@export var series: String = ""
+@export var sheet: String = ""
+
+@export_group("Grid")
+## Grid reference number of the map's left edge.
+@export var grid_start_x: int = 100
+## Grid reference number of the map's top edge.
+@export var grid_start_y: int = 100
+
+@export_group("Elevation")
+## Elevation that heightmap value 0 represents, in metres.
+@export var base_elevation_m: int = 0
+@export var contour_interval_m: int = 10
+## Heightmap, [constant Image.FORMAT_RF], sized by [method elevation_size].
+@export var elevation: Image
+
+@export_group("Content")
+@export var surfaces: Array[TerrainSurface] = []
+@export var lines: Array[TerrainLine] = []
+@export var points: Array[TerrainPoint] = []
+@export var labels: Array[TerrainLabel] = []
+
+
+## Schema history of terrain files; see [TerrainMigrations].
+static func migrator() -> SchemaMigrator:
+	return TerrainMigrations.migrator()
+
+
+## Heightmap size in samples for the current map size and resolution.
+func elevation_size() -> Vector2i:
+	var res := maxf(elevation_resolution_m, 1.0)
+	return Vector2i(
+		maxi(roundi(width_m / res), MIN_ELEVATION_SAMPLES),
+		maxi(roundi(height_m / res), MIN_ELEVATION_SAMPLES)
+	)
+
+
+## Make [member elevation] match [method elevation_size], keeping existing samples
+## (nearest-neighbour), or create a flat one when there is none.
+func fit_elevation() -> void:
+	var size := elevation_size()
+	if elevation == null or elevation.is_empty():
+		elevation = Image.create_empty(size.x, size.y, false, Image.FORMAT_RF)
+		return
+	if elevation.get_format() != Image.FORMAT_RF:
+		elevation.convert(Image.FORMAT_RF)
+	if elevation.get_size() != size:
+		elevation.resize(size.x, size.y, Image.INTERPOLATE_NEAREST)
+
+
+func to_dict() -> Dictionary:
+	var elev := encode_elevation(elevation)
+	elev["base_m"] = base_elevation_m
+	elev["contour_interval_m"] = contour_interval_m
+	return {
+		"id": id,
+		"name": name,
+		"width_m": width_m,
+		"height_m": height_m,
+		"elevation_resolution_m": elevation_resolution_m,
+		"metadata":
+		{
+			"country": country,
+			"map_scale": map_scale,
+			"edition": edition,
+			"series": series,
+			"sheet": sheet,
+		},
+		"grid": {"start_x": grid_start_x, "start_y": grid_start_y},
+		"elevation": elev,
+		"surfaces": surfaces.map(func(s: TerrainSurface) -> Dictionary: return s.to_dict()),
+		"lines": lines.map(func(l: TerrainLine) -> Dictionary: return l.to_dict()),
+		"points": points.map(func(p: TerrainPoint) -> Dictionary: return p.to_dict()),
+		"labels": labels.map(func(l: TerrainLabel) -> Dictionary: return l.to_dict()),
+	}
+
+
+static func from_dict(r: DictReader) -> TerrainData:
+	var t := TerrainData.new()
+	t.id = r.string("id")
+	t.name = r.string("name")
+	t.width_m = r.integer("width_m", t.width_m)
+	t.height_m = r.integer("height_m", t.height_m)
+	t.elevation_resolution_m = r.integer("elevation_resolution_m", t.elevation_resolution_m)
+	var meta := r.child("metadata")
+	t.country = meta.string("country")
+	t.map_scale = meta.string("map_scale", t.map_scale)
+	t.edition = meta.string("edition")
+	t.series = meta.string("series")
+	t.sheet = meta.string("sheet")
+	var grid := r.child("grid")
+	t.grid_start_x = grid.integer("start_x", t.grid_start_x)
+	t.grid_start_y = grid.integer("start_y", t.grid_start_y)
+	var elev := r.child("elevation")
+	t.base_elevation_m = elev.integer("base_m")
+	t.contour_interval_m = elev.integer("contour_interval_m", t.contour_interval_m)
+	t.elevation = decode_elevation(
+		elev.integer("width"), elev.integer("height"), elev.string("data")
+	)
+	t.fit_elevation()
+	for s in r.children("surfaces"):
+		t.surfaces.append(TerrainSurface.from_dict(s))
+	for l in r.children("lines"):
+		t.lines.append(TerrainLine.from_dict(l))
+	for p in r.children("points"):
+		t.points.append(TerrainPoint.from_dict(p))
+	for l in r.children("labels"):
+		t.labels.append(TerrainLabel.from_dict(l))
+	return t
+
+
+## Heightmap -> {"width", "height", "data"}: base64 of little-endian float32 samples, row by row.
+static func encode_elevation(img: Image) -> Dictionary:
+	if img == null or img.is_empty():
+		return {"width": 0, "height": 0, "data": ""}
+	var rf := img
+	if img.get_format() != Image.FORMAT_RF:
+		rf = img.duplicate()
+		rf.convert(Image.FORMAT_RF)
+	return {
+		"width": rf.get_width(),
+		"height": rf.get_height(),
+		"data": Marshalls.raw_to_base64(rf.get_data()),
+	}
+
+
+## Inverse of [method encode_elevation]; null when the data is missing or the wrong size.
+static func decode_elevation(width: int, height: int, data: String) -> Image:
+	if width <= 0 or height <= 0 or data.is_empty():
+		return null
+	var bytes := Marshalls.base64_to_raw(data)
+	if bytes.size() != width * height * 4:
+		return null
+	return Image.create_from_data(width, height, false, Image.FORMAT_RF, bytes)

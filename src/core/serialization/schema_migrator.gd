@@ -84,3 +84,8 @@ static func enum_name(value: Variant, names: Array) -> Variant:
 		if i >= 0 and i < names.size():
 			return names[i]
 	return null
+
+
+## [param v] when it is a dictionary, else an empty one. For reading legacy fields.
+static func dict_or_empty(v: Variant) -> Dictionary:
+	return v if v is Dictionary else {}
