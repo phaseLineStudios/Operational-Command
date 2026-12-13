@@ -13,11 +13,15 @@ const RETREAT_M := 500.0
 ## Enemies this close count as threats to retreat from.
 const THREAT_RANGE_M := 5000.0
 
-var _world: SimWorld
+# Weak: the world owns this object, and a strong link back would keep both alive forever.
+var _world_ref: WeakRef
+var _world: SimWorld:
+	get:
+		return _world_ref.get_ref() as SimWorld
 
 
 func _init(world: SimWorld) -> void:
-	_world = world
+	_world_ref = weakref(world)
 
 
 ## Move to [param destination] along a [param route]; [param direct] goes in a straight line.
@@ -41,19 +45,26 @@ func hold(u: SimUnit) -> Result:
 	return r
 
 
-## Attack: open fire and press on under fire, moving to [param destination] if given.
-func attack(u: SimUnit, destination: Vector2 = Vector2.INF) -> Result:
-	return _with_posture(u, SimUnit.Posture.ATTACK, destination)
+## Attack: open fire and press on under fire, moving to [param destination] if given
+## (route and [param direct] as for [method move]).
+func attack(
+	u: SimUnit, destination := Vector2.INF, route := PathGrid.Route.ROADS, direct := false
+) -> Result:
+	return _with_posture(u, SimUnit.Posture.ATTACK, destination, route, direct)
 
 
 ## Defend: dig in where it stands (or at [param destination]).
-func defend(u: SimUnit, destination: Vector2 = Vector2.INF) -> Result:
-	return _with_posture(u, SimUnit.Posture.DEFEND, destination)
+func defend(
+	u: SimUnit, destination := Vector2.INF, route := PathGrid.Route.ROADS, direct := false
+) -> Result:
+	return _with_posture(u, SimUnit.Posture.DEFEND, destination, route, direct)
 
 
 ## Reconnoitre: see further and fire only when fired upon, moving to [param destination].
-func recon(u: SimUnit, destination: Vector2 = Vector2.INF) -> Result:
-	return _with_posture(u, SimUnit.Posture.RECON, destination)
+func recon(
+	u: SimUnit, destination := Vector2.INF, route := PathGrid.Route.ROADS, direct := false
+) -> Result:
+	return _with_posture(u, SimUnit.Posture.RECON, destination, route, direct)
 
 
 ## Fall back [param distance_m] away from the enemies in reach.
@@ -136,16 +147,25 @@ static func pick_indirect(u: SimUnit, kind: FireKind) -> Ammo.Type:
 	return Ammo.Type.NONE
 
 
-func _with_posture(u: SimUnit, p: SimUnit.Posture, destination: Vector2) -> Result:
+func _with_posture(
+	u: SimUnit,
+	p: SimUnit.Posture,
+	destination: Vector2,
+	route: PathGrid.Route,
+	direct: bool,
+) -> Result:
 	var r := _check(u)
 	if r != Result.OK:
 		return r
+	if destination.is_finite():
+		r = move(u, destination, route, direct)
+		if r != Result.OK:
+			return r  # a refused move leaves the old posture and orders
+	else:
+		u.mover.stop()
 	u.posture = p
 	if p == SimUnit.Posture.ATTACK:
 		u.combat_mode = Stance.CombatMode.OPEN_FIRE
-	if destination.is_finite():
-		return move(u, destination)
-	u.mover.stop()
 	return Result.OK
 
 

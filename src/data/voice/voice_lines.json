@@ -1,0 +1,479 @@
+{
+	"schema_version": 1,
+	"acknowledgements": {
+		"MOVE": [
+			"Moving out.",
+			"Roger, moving.",
+			"On the way.",
+			"Wilco, moving to position.",
+			"Acknowledged, moving."
+		],
+		"HOLD": [
+			"Holding position.",
+			"Roger, holding.",
+			"Holding here.",
+			"Copy, holding position.",
+			"Acknowledged, holding."
+		],
+		"CANCEL": [
+			"Roger, canceling order.",
+			"Acknowledged, standing by.",
+			"Copy, canceling.",
+			"Order canceled."
+		],
+		"ATTACK": [
+			"Engaging target.",
+			"Roger, engaging.",
+			"Attack confirmed.",
+			"Wilco, engaging hostile.",
+			"Copy, attacking."
+		],
+		"DEFEND": [
+			"Roger, going defensive.",
+			"Copy, defensive position.",
+			"Acknowledged, defending.",
+			"Going defensive."
+		],
+		"RECON": [
+			"Roger, moving to observe.",
+			"Copy, recon mission.",
+			"Acknowledged, reconnoitering.",
+			"Moving to recon position."
+		],
+		"FIRE": [
+			"Fire mission acknowledged.",
+			"Roger, firing.",
+			"Copy, engaging target.",
+			"Fire mission, wilco."
+		],
+		"REPORT": [
+			"Roger, sending report.",
+			"Copy, reporting.",
+			"Acknowledged."
+		],
+		"CUSTOM": [
+			"Roger.",
+			"Acknowledged.",
+			"Copy."
+		],
+		"RETREAT": [
+			"Roger, falling back.",
+			"Copy, withdrawing.",
+			"Pulling back."
+		],
+		"ENGINEER": [
+			"Roger, engineers moving out.",
+			"Copy, on it.",
+			"Wilco, starting work."
+		]
+	},
+	"events": {
+		"AMMO_CRITICAL": {
+			"phrases": [
+				"Critically low on ammo!",
+				"Almost out of ammunition!",
+				"We need resupply!"
+			],
+			"priority": "URGENT",
+			"cooldown_s": 60.0
+		},
+		"AMMO_LOW": {
+			"phrases": [
+				"Running low on ammo.",
+				"Ammo running low.",
+				"We're low on ammunition."
+			],
+			"priority": "HIGH",
+			"cooldown_s": 60.0
+		},
+		"BATTLE_DAMAGE_ASSESSMENT": {
+			"phrases": [
+				"{assessment} At grid {grid}."
+			],
+			"priority": "HIGH",
+			"cooldown_s": 10.0
+		},
+		"BOGGED": {
+			"phrases": [
+				"We're bogged down!",
+				"Vehicles stuck in the mud!"
+			],
+			"priority": "HIGH",
+			"cooldown_s": 60
+		},
+		"BROKEN": {
+			"phrases": [
+				"We can't hold, falling back!",
+				"We're breaking, pulling out!"
+			],
+			"priority": "URGENT",
+			"cooldown_s": 60
+		},
+		"CASUALTIES_TAKEN": {
+			"phrases": [
+				"We've taken casualties!",
+				"We're hit!",
+				"Taking losses!",
+				"Man down!"
+			],
+			"priority": "HIGH",
+			"cooldown_s": 30.0
+		},
+		"COMBAT_INEFFECTIVE": {
+			"phrases": [
+				"We're combat ineffective!",
+				"Unit is combat ineffective!",
+				"We can't hold!",
+				"We need immediate reinforcement!"
+			],
+			"priority": "URGENT",
+			"cooldown_s": 120.0
+		},
+		"COMMAND_CHANGE": {
+			"phrases": [
+				"This is {name} taking command of {unit}."
+			],
+			"priority": "URGENT",
+			"cooldown_s": 120.0
+		},
+		"CONTACT_KNOWN": {
+			"phrases": [
+				"Contact! {target} at grid {grid}."
+			],
+			"priority": "HIGH",
+			"cooldown_s": 0
+		},
+		"CONTACT_LOST": {
+			"phrases": [
+				"Lost contact with {target}.",
+				"Contact lost.",
+				"Lost visual.",
+				"Target out of sight."
+			],
+			"priority": "LOW",
+			"cooldown_s": 20.0
+		},
+		"CONTACT_NEW": {
+			"phrases": [
+				"Contact! {description} at grid {grid}, designated {target}."
+			],
+			"priority": "HIGH",
+			"cooldown_s": 0
+		},
+		"ENEMY_DESTROYED": {
+			"phrases": [
+				"{target} is destroyed."
+			],
+			"priority": "HIGH",
+			"cooldown_s": 0
+		},
+		"ENEMY_SURRENDERED": {
+			"phrases": [
+				"{target} has surrendered.",
+				"{target} is giving up."
+			],
+			"priority": "HIGH",
+			"cooldown_s": 0
+		},
+		"ENGAGING_TARGET": {
+			"phrases": [
+				"Engaging!",
+				"Firing!",
+				"Engaging hostile forces!",
+				"Opening fire!"
+			],
+			"priority": "HIGH",
+			"cooldown_s": 15.0
+		},
+		"ENGINEER_DONE_BRIDGE": {
+			"phrases": [
+				"Bridge is up.",
+				"Crossing in place."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 0
+		},
+		"ENGINEER_DONE_DEMOLITION": {
+			"phrases": [
+				"Charges blown, bridge is down.",
+				"Demolition complete."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 0
+		},
+		"ENGINEER_DONE_MINE": {
+			"phrases": [
+				"Minefield laid.",
+				"Mines are in."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 0
+		},
+		"ENGINEER_FAILED": {
+			"phrases": [
+				"Unable to complete the task here.",
+				"Negative, nothing to work on here."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 0
+		},
+		"FRIENDLY_DOWN": {
+			"phrases": [
+				"{target} is down."
+			],
+			"priority": "HIGH",
+			"cooldown_s": 0
+		},
+		"FRIENDLY_SURRENDERED": {
+			"phrases": [
+				"{target} has surrendered."
+			],
+			"priority": "HIGH",
+			"cooldown_s": 0
+		},
+		"FUEL_CRITICAL": {
+			"phrases": [
+				"Fuel critical!",
+				"Almost out of fuel!",
+				"We're running on fumes!"
+			],
+			"priority": "URGENT",
+			"cooldown_s": 60.0
+		},
+		"FUEL_LOW": {
+			"phrases": [
+				"Fuel running low.",
+				"Low on fuel.",
+				"We need to refuel soon."
+			],
+			"priority": "HIGH",
+			"cooldown_s": 60.0
+		},
+		"LOST": {
+			"phrases": [
+				"We've lost our bearings.",
+				"Not sure where we are, stand by."
+			],
+			"priority": "HIGH",
+			"cooldown_s": 60
+		},
+		"MISSION_CONFIRMED": {
+			"phrases": [
+				"Fire mission confirmed.",
+				"Roger, fire mission accepted.",
+				"Mission confirmed, preparing rounds.",
+				"Roger, fire mission acknowledged."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 5.0
+		},
+		"MOVEMENT_BLOCKED": {
+			"phrases": [
+				"We're blocked!",
+				"Can't proceed!",
+				"Movement blocked!",
+				"We're stuck!",
+				"Terrain is impassable!",
+				"Can't move through here!"
+			],
+			"priority": "HIGH",
+			"cooldown_s": 10.0
+		},
+		"POSITION_REACHED": {
+			"phrases": [
+				"Position reached.",
+				"In position.",
+				"Arrived at waypoint.",
+				"We're here."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 5.0
+		},
+		"REFUEL_EXHAUSTED": {
+			"phrases": [
+				"Out of fuel stock.",
+				"Fuel supply exhausted.",
+				"No more fuel to transfer."
+			],
+			"priority": "HIGH",
+			"cooldown_s": 60.0
+		},
+		"REFUEL_STARTED": {
+			"phrases": [
+				"Refueling {receiver}."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 30.0
+		},
+		"RESUPPLY_EXHAUSTED": {
+			"phrases": [
+				"Out of ammunition stock.",
+				"Ammunition supply exhausted.",
+				"No more rounds to transfer."
+			],
+			"priority": "HIGH",
+			"cooldown_s": 60.0
+		},
+		"RESUPPLY_STARTED": {
+			"phrases": [
+				"Resupplying {receiver}."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 30.0
+		},
+		"ROUNDS_IMPACT": {
+			"phrases": [
+				"Rounds on target.",
+				"Impact confirmed.",
+				"Rounds complete.",
+				"Impact, out."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 5.0
+		},
+		"ROUNDS_SHOT": {
+			"phrases": [
+				"Shot!",
+				"Rounds away!",
+				"Shot, out!"
+			],
+			"priority": "HIGH",
+			"cooldown_s": 5.0
+		},
+		"ROUNDS_SPLASH": {
+			"phrases": [
+				"Splash!",
+				"Splash, out!",
+				"Splash in 5!"
+			],
+			"priority": "HIGH",
+			"cooldown_s": 5.0
+		},
+		"SHAKEN": {
+			"phrases": [
+				"Morale is shaky here.",
+				"The men are rattled."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 120
+		},
+		"STRENGTH_REPORT": {
+			"phrases": [
+				"{unit} is {strength} men strong."
+			],
+			"priority": "HIGH",
+			"cooldown_s": 60.0
+		},
+		"STUCK": {
+			"phrases": [
+				"We're stuck fast, need recovery!"
+			],
+			"priority": "URGENT",
+			"cooldown_s": 60
+		},
+		"TAKING_FIRE": {
+			"phrases": [
+				"Taking fire!",
+				"We're under fire!",
+				"Incoming fire!",
+				"Contact, contact!"
+			],
+			"priority": "URGENT",
+			"cooldown_s": 20.0
+		},
+		"UNDERWAY_AGAIN": {
+			"phrases": [
+				"We're moving again.",
+				"Back on track."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 30
+		}
+	},
+	"failures": {
+		"OUT_OF_ACTION": [
+			"Unable to comply, unit is down.",
+			"Negative, that unit is out of action.",
+			"Unit is no longer operational."
+		],
+		"BROKEN": [
+			"Negative, we can't, we're falling back!",
+			"Unable, the men won't hold!"
+		],
+		"NO_DESTINATION": [
+			"Unable to comply, no destination specified.",
+			"Negative, where do you want us to go?",
+			"Need a destination.",
+			"Unable to comply, invalid destination.",
+			"Negative, can't move there.",
+			"That's not a valid location.",
+			"Unable to comply, need a recon target.",
+			"Negative, where should we recon?",
+			"Need a location to scout."
+		],
+		"NO_PATH": [
+			"Unable to comply, can't find a route.",
+			"Negative, no path available.",
+			"Can't get there from here.",
+			"Can't find a route!",
+			"No path available!",
+			"Unable to reach destination!"
+		],
+		"NO_TARGET": [
+			"Unable to comply, no target.",
+			"Negative, who do we engage?",
+			"Need a target."
+		],
+		"NOT_ARTILLERY": [
+			"Unable to comply, not an artillery unit.",
+			"Negative, we're not artillery.",
+			"We don't have indirect fire capability."
+		],
+		"NOT_ENGINEER": [
+			"Negative, we're not engineers.",
+			"Unable, no engineer capability."
+		],
+		"NO_AMMO": [
+			"Unable to comply, no ammunition.",
+			"Negative, out of that ammo type.",
+			"We don't have that ammunition.",
+			"Negative, out of engineer stores."
+		],
+		"FALLBACK": [
+			"Unable to comply.",
+			"Negative.",
+			"Can't execute that order.",
+			"Unable to comply, fire mission rejected.",
+			"Negative, can't execute fire mission.",
+			"Fire mission denied.",
+			"Unable to comply, can't engage.",
+			"Negative, unable to fire.",
+			"Can't execute fire mission.",
+			"Unable to comply, invalid order type.",
+			"Negative, can't execute that order.",
+			"Order not recognized."
+		]
+	},
+	"commander_names": [
+		"Sergeant Miller",
+		"Corporal Johnson",
+		"Staff Sergeant Davis",
+		"Sergeant First Class Anderson",
+		"Lieutenant Thompson",
+		"Sergeant Wilson",
+		"Corporal Martinez",
+		"Staff Sergeant Garcia",
+		"Sergeant Rodriguez",
+		"Corporal Brown",
+		"Sergeant First Class Taylor",
+		"Lieutenant Moore",
+		"Sergeant Jackson",
+		"Corporal White",
+		"Staff Sergeant Harris",
+		"Sergeant Martin",
+		"Corporal Thompson",
+		"Sergeant First Class Clark",
+		"Lieutenant Lewis",
+		"Sergeant Walker"
+	]
+}

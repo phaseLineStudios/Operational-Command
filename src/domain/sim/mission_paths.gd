@@ -6,12 +6,16 @@ extends RefCounted
 ## Extra cost of cells inside an own minefield.
 const MINEFIELD_COST := 25.0
 
-var _world: SimWorld
+# Weak: the world owns this object, and a strong link back would keep both alive forever.
+var _world_ref: WeakRef
+var _world: SimWorld:
+	get:
+		return _world_ref.get_ref() as SimWorld
 var _grids: Dictionary[String, PathGrid] = {}
 
 
 func _init(world: SimWorld) -> void:
-	_world = world
+	_world_ref = weakref(world)
 
 
 ## The grid [param u] should plan a [param route] on.

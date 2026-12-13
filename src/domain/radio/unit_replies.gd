@@ -1,0 +1,259 @@
+class_name UnitReplies
+extends RefCounted
+## What the player's units say on the radio: answers to orders, reports, and calls about
+## what happens to them in the simulation (contact, fire, losses, supply, fire missions,
+## engineer work, getting lost or bogged down).
+##
+## Lines come from [VoiceLines]; each unit says the same kind of line at most once per its
+## cooldown. A contact is called when the side first sees an enemy and when the side loses
+## it, not once per observer. Messages go into a [RadioQueue].
+
+## Side whose units talk.
+var side: Stance.Side
+## Clock of the radio net, in seconds; cooldowns and queue times use it.
+var now_s: float = 0.0
+## Picks phrases; separate from the simulation's random numbers.
+var rng := RandomNumberGenerator.new()
+
+var _world: SimWorld
+var _lines: VoiceLines
+var _reports: UnitReports
+var _queue: RadioQueue
+var _last_said: Dictionary[String, float] = {}
+var _engaged: Dictionary[String, bool] = {}
+var _levels: Dictionary[String, SimUnit.Level] = {}
+var _impacts: Dictionary[FireMission, bool] = {}
+
+
+func _init(
+	world: SimWorld, lines: VoiceLines, reports: UnitReports, queue: RadioQueue, seed := 0
+) -> void:
+	_world = world
+	_lines = lines
+	_reports = reports
+	_queue = queue
+	side = reports.side
+	rng.seed = seed
+	var e := world.events
+	e.move_arrived.connect(_say_event.bind("POSITION_REACHED"))
+	e.move_blocked.connect(_say_event.bind("MOVEMENT_BLOCKED"))
+	e.contact_gained.connect(_on_contact_gained)
+	e.contact_lost.connect(_on_contact_lost)
+	e.unit_fired.connect(_on_fired)
+	e.unit_damaged.connect(_on_damaged)
+	e.unit_destroyed.connect(_on_out_of_action.bind(false))
+	e.unit_surrendered.connect(_on_out_of_action.bind(true))
+	e.morale_changed.connect(_on_morale)
+	e.ammo_level_changed.connect(_on_ammo)
+	e.fuel_level_changed.connect(_on_fuel)
+	e.resupply_started.connect(_on_resupply)
+	e.supplier_exhausted.connect(_on_exhausted)
+	e.fire_mission_confirmed.connect(_on_mission.bind("MISSION_CONFIRMED"))
+	e.rounds_shot.connect(_on_shot)
+	e.rounds_splash.connect(_on_mission.bind("ROUNDS_SPLASH"))
+	e.round_impact.connect(_on_impact)
+	e.damage_assessed.connect(_on_assessed)
+	e.engineer_task_completed.connect(_on_engineer_done)
+	e.hazard_changed.connect(_on_hazard)
+
+
+## Answer an order: a refusal, the report asked for, or an acknowledgement. Orders to
+## units that do not take orders (unknown, enemy) get no answer.
+func answer(o: RadioOrder, u: SimUnit, failure: OrderExecutor.Failure) -> void:
+	if u == null or o.kind == RadioOrder.Kind.CUSTOM:
+		return
+	var text := ""
+	if failure != OrderExecutor.Failure.NONE:
+		var reason: String = OrderExecutor.Failure.keys()[failure]
+		text = _pick(_lines.failures_for(reason))
+	elif o.kind == RadioOrder.Kind.REPORT:
+		text = _reports.report(u, o.report)
+	elif o.kind != RadioOrder.Kind.FIRE:  # fire missions answer with "mission confirmed"
+		text = _pick(_lines.acknowledgements_for(o.kind_name()))
+	if not text.is_empty():
+		_queue.push(RadioMessage.new(u, text, VoiceLine.Priority.URGENT, now_s))
+
+
+## Queue line [param event] from [param u], filling [param args] into the phrase. Only the
+## side's playable units speak, and not again within the line's cooldown. True if queued.
+func say(u: SimUnit, event: String, args: Dictionary = {}) -> bool:
+	if u == null or not u.playable or u.side != side or not _lines.events.has(event):
+		return false
+	var line := _lines.events[event]
+	if line.phrases.is_empty():
+		return false
+	var key := "%s:%s" % [u.id, event]
+	if line.cooldown_s > 0.0 and now_s - _last_said.get(key, -INF) < line.cooldown_s:
+		return false
+	_last_said[key] = now_s
+	args["unit"] = u.callsign
+	var text := _pick(line.phrases).format(args)
+	return _queue.push(RadioMessage.new(u, text, line.priority, now_s))
+
+
+# Signal handlers are methods, not lambdas: a lambda would hold this object from the world's
+# signals, and this object holds the world, so neither would ever be freed.
+func _say_event(u: SimUnit, event: String) -> void:
+	say(u, event)
+
+
+func _on_exhausted(supplier: SimUnit, fuel: bool) -> void:
+	say(supplier, "REFUEL_EXHAUSTED" if fuel else "RESUPPLY_EXHAUSTED")
+
+
+func _on_mission(m: FireMission, event: String) -> void:
+	say(m.unit, event)
+
+
+func _on_contact_gained(obs: SimUnit, t: SimUnit) -> void:
+	if obs.side != side or _seen_by_another(t, obs):
+		return
+	var grid := _reports.grid_words(t.position_m)
+	if _reports.designated.has(t):
+		say(obs, "CONTACT_KNOWN", {"target": t.callsign, "grid": grid})
+		return
+	var description := UnitReports.sentence(_reports.describe(t))
+	var args := {"target": t.callsign, "grid": grid, "description": description}
+	if say(obs, "CONTACT_NEW", args):
+		_reports.designated[t] = true  # only once the player has heard the designation
+
+
+func _on_contact_lost(obs: SimUnit, t: SimUnit) -> void:
+	_engaged.erase("%s|%s" % [obs.id, t.id])
+	_engaged.erase("%s|%s" % [t.id, obs.id])
+	if obs.side == side and t.is_active() and not _seen_by_another(t, null):
+		say(obs, "CONTACT_LOST", {"target": _enemy_name(t)})
+
+
+func _on_fired(a: SimUnit, t: SimUnit, _ammo: Ammo.Type) -> void:
+	if a.side == side and _first("%s|%s" % [a.id, t.id]):
+		say(a, "ENGAGING_TARGET", {"target": _enemy_name(t)})
+	elif t.side == side and _first("%s|%s" % [t.id, a.id]):
+		say(t, "TAKING_FIRE")
+
+
+func _on_damaged(u: SimUnit, casualties: int, _cause: SimEvents.Cause) -> void:
+	if u.side != side or not u.is_active():
+		return
+	var full := maxf(u.template.strength, 1.0)
+	if (u.strength + casualties) / full >= 0.25 and u.strength / full < 0.25:
+		say(u, "COMBAT_INEFFECTIVE")
+	if casualties / full >= 0.25:
+		var cmd := _pick(_lines.commander_names) if not _lines.commander_names.is_empty() else ""
+		say(u, "COMMAND_CHANGE", {"name": cmd if not cmd.is_empty() else "the next in line"})
+	elif casualties < 5:
+		say(u, "CASUALTIES_TAKEN")
+	else:
+		say(u, "STRENGTH_REPORT", {"strength": roundi(u.strength)})
+
+
+# Reported by the nearest playable friendly that can see it; nobody seeing it, no report.
+func _on_out_of_action(u: SimUnit, surrendered: bool) -> void:
+	var best: SimUnit = null
+	for obs in _world.active_on(side):
+		if obs == u or not obs.playable or not _world.los.can_see(obs, u):
+			continue
+		if (
+			best == null
+			or obs.position_m.distance_to(u.position_m) < best.position_m.distance_to(u.position_m)
+		):
+			best = obs
+	var ours := u.side == side
+	var event := ""
+	if surrendered:
+		event = "FRIENDLY_SURRENDERED" if ours else "ENEMY_SURRENDERED"
+	else:
+		event = "FRIENDLY_DOWN" if ours else "ENEMY_DESTROYED"
+	say(best, event, {"target": u.callsign if ours else _enemy_name(u)})
+
+
+func _on_morale(u: SimUnit, before: SimUnit.MoraleState, now: SimUnit.MoraleState) -> void:
+	if now == SimUnit.MoraleState.BROKEN:
+		say(u, "BROKEN")
+	elif now == SimUnit.MoraleState.SHAKEN and before == SimUnit.MoraleState.STEADY:
+		say(u, "SHAKEN")
+
+
+func _on_ammo(u: SimUnit, t: Ammo.Type, level: SimUnit.Level) -> void:
+	if _worse("%s:ammo%d" % [u.id, t], level):
+		say(u, "AMMO_LOW" if level == SimUnit.Level.LOW else "AMMO_CRITICAL")
+
+
+func _on_fuel(u: SimUnit, level: SimUnit.Level) -> void:
+	if _worse("%s:fuel" % u.id, level):
+		say(u, "FUEL_LOW" if level == SimUnit.Level.LOW else "FUEL_CRITICAL")
+
+
+func _on_resupply(supplier: SimUnit, receiver: SimUnit, fuel: bool) -> void:
+	say(supplier, "REFUEL_STARTED" if fuel else "RESUPPLY_STARTED", {"receiver": receiver.callsign})
+
+
+func _on_shot(m: FireMission, round_index: int) -> void:
+	if round_index == 0:
+		say(m.unit, "ROUNDS_SHOT")
+
+
+func _on_impact(m: FireMission, _at: Vector2) -> void:
+	if not _impacts.has(m):
+		_impacts[m] = true
+		say(m.unit, "ROUNDS_IMPACT")
+
+
+func _on_assessed(obs: SimUnit, m: FireMission) -> void:
+	_impacts.erase(m)
+	var assessment := "No effect observed."
+	if m.casualties >= 5:
+		assessment = "Good effect on target."
+	elif m.casualties > 0:
+		assessment = "Light damage on target."
+	var grid := _reports.grid_words(m.target_m)
+	say(obs, "BATTLE_DAMAGE_ASSESSMENT", {"assessment": assessment, "grid": grid})
+
+
+func _on_engineer_done(task: EngineerTask) -> void:
+	if not task.succeeded:
+		say(task.unit, "ENGINEER_FAILED")
+		return
+	var kind: String = EngineerTask.Kind.keys()[task.kind]
+	say(task.unit, "ENGINEER_DONE_" + kind)
+
+
+func _on_hazard(u: SimUnit, _before: SimUnit.Hazard, now: SimUnit.Hazard) -> void:
+	if now == SimUnit.Hazard.NONE:
+		say(u, "UNDERWAY_AGAIN")
+	else:
+		var hazard: String = SimUnit.Hazard.keys()[now]
+		say(u, hazard)
+
+
+## Some active unit of the side other than [param except] sees [param t].
+func _seen_by_another(t: SimUnit, except: SimUnit) -> bool:
+	for u in _world.active_on(side):
+		if u != except and _world.spotting.sees(u, t):
+			return true
+	return false
+
+
+# Designated enemies by designation, others by description; friendlies by callsign.
+func _enemy_name(t: SimUnit) -> String:
+	if t.side == side or _reports.designated.has(t):
+		return t.callsign
+	return UnitReports.sentence(_reports.describe(t))
+
+
+func _first(key: String) -> bool:
+	if _engaged.has(key):
+		return false
+	_engaged[key] = true
+	return true
+
+
+# Level got worse than last reported (resupply raising it back is not news).
+func _worse(key: String, level: SimUnit.Level) -> bool:
+	var before: SimUnit.Level = _levels.get(key, SimUnit.Level.OK)
+	_levels[key] = level
+	return level > before and level != SimUnit.Level.OK
+
+
+func _pick(options: Array[String]) -> String:
+	return options[rng.randi_range(0, options.size() - 1)]

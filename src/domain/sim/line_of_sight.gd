@@ -13,11 +13,15 @@ const RECON_SPOT_BONUS := 1.25
 ## Spotting range lost in the heaviest rain.
 const RAIN_SPOT_PENALTY := 0.3
 
-var _world: SimWorld
+# Weak: the world owns this object, and a strong link back would keep both alive forever.
+var _world_ref: WeakRef
+var _world: SimWorld:
+	get:
+		return _world_ref.get_ref() as SimWorld
 
 
 func _init(world: SimWorld) -> void:
-	_world = world
+	_world_ref = weakref(world)
 
 
 ## Woods attenuation along [param a]–[param b]; INF when the ground or smoke blocks it.

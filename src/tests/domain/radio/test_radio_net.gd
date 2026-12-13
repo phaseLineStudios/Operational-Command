@@ -1,0 +1,239 @@
+extends GdUnitTestSuite
+## Radio orders carried out in a running mission, and what the units answer.
+
+const Fixture := preload("res://tests/domain/sim/sim_fixture.gd")
+
+var fx := Fixture.new()
+var w: SimWorld
+var sent: Array[String] = []
+
+
+func _unit(
+	template: UnitData, pos: Vector2, callsign: String, side := Stance.Side.FRIEND
+) -> SimUnit:
+	var u := fx.add(w, template, pos, side)
+	u.callsign = callsign
+	u.playable = side == Stance.Side.FRIEND
+	return u
+
+
+func _net(commands: Array[CustomCommand] = []) -> RadioNet:
+	var net := RadioNet.new(w, Content.voice_lines(), commands)
+	net.message_sent.connect(func(m: RadioMessage) -> void: sent.append(m.spoken()))
+	return net
+
+
+# Let the radio talk for [param seconds] of real time.
+func _drain(net: RadioNet, seconds := 30.0) -> void:
+	for i in roundi(seconds / 0.5):
+		net.update(0.5)
+
+
+func _grid(pos: Vector2) -> String:
+	return MapGrid.to_reference(pos, w.terrain_data)
+
+
+func before_test() -> void:
+	w = fx.world()
+	sent.clear()
+
+
+func test_move_orders_move_and_are_acknowledged() -> void:
+	var alpha := _unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
+	var net := _net()
+	net.transmit("alpha move north five hundred metres over")
+	assert_bool(alpha.mover.has_destination()).is_true()
+	assert_vector(alpha.mover.destination_m).is_equal(Vector2(500, 1000))
+	_drain(net, 2.0)
+	assert_array(sent).has_size(1)
+	assert_str(sent[0]).starts_with("ALPHA, ")
+	net.transmit("alpha move grid %s" % " ".join(_grid(Vector2(650, 1650)).split("")))
+	assert_vector(alpha.mover.destination_m).is_equal(Vector2(650, 1650))
+	var bravo := _unit(Fixture.infantry(), Vector2(300, 1700), "BRAVO")
+	net = _net()
+	net.transmit("bravo move to alpha")
+	assert_vector(bravo.mover.destination_m).is_equal(alpha.position_m)
+
+
+func test_postures_hold_retreat() -> void:
+	var alpha := _unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
+	var net := _net()
+	net.transmit("alpha attack north 300 metres")
+	assert_int(alpha.posture).is_equal(SimUnit.Posture.ATTACK)
+	assert_bool(alpha.mover.has_destination()).is_true()
+	net.transmit("alpha hold")
+	assert_bool(alpha.mover.has_destination()).is_false()
+	net.transmit("alpha defend")
+	assert_int(alpha.posture).is_equal(SimUnit.Posture.DEFEND)
+	net.transmit("alpha recon east 200")
+	assert_int(alpha.posture).is_equal(SimUnit.Posture.RECON)
+	net.transmit("alpha cancel")
+	assert_bool(alpha.mover.has_destination()).is_false()
+	_unit(Fixture.infantry(), Vector2(500, 1200), "BORIS", Stance.Side.ENEMY)
+	net.transmit("alpha fall back")
+	assert_float(alpha.mover.destination_m.y).is_greater(alpha.position_m.y)
+
+
+func test_fire_engineer_and_route_orders() -> void:
+	var mike := _unit(Fixture.mortar(), Vector2(100, 1900), "MIKE")
+	var echo := _unit(Fixture.engineers(), Vector2(700, 1500), "ECHO")
+	var alpha := _unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
+	var net := _net()
+	net.transmit("mike fire smoke grid %s two rounds" % _grid(Vector2(500, 900)))
+	assert_array(w.artillery.missions).has_size(1)
+	assert_int(w.artillery.missions[0].rounds).is_equal(2)
+	assert_object(w.artillery.missions[0].unit).is_same(mike)
+	net.transmit("echo lay mines north 200 metres")
+	assert_array(w.engineers.tasks).has_size(1)
+	assert_int(w.engineers.tasks[0].kind).is_equal(EngineerTask.Kind.MINE)
+	assert_object(w.engineers.tasks[0].unit).is_same(echo)
+	net.transmit("alpha move west 300 metres proceed cautiously")
+	assert_int(alpha.mover.route).is_equal(PathGrid.Route.COVER)
+
+
+func test_refusals_are_answered() -> void:
+	_unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
+	var net := _net()
+	var lines := Content.voice_lines()
+	net.transmit("alpha fire grid %s" % _grid(Vector2(500, 900)))
+	net.transmit("alpha move to boris")  # not spotted (and not there)
+	net.transmit("alpha move north")  # no distance
+	_drain(net)
+	assert_array(sent).has_size(3)
+	assert_bool(lines.failures_for("NOT_ARTILLERY").has(sent[0].trim_prefix("ALPHA, "))).is_true()
+	assert_bool(lines.failures_for("NO_DESTINATION").has(sent[1].trim_prefix("ALPHA, "))).is_true()
+	assert_bool(lines.failures_for("NO_DESTINATION").has(sent[2].trim_prefix("ALPHA, "))).is_true()
+
+
+func test_unknown_and_enemy_units_take_no_orders() -> void:
+	var boris := _unit(Fixture.infantry(), Vector2(500, 300), "BORIS", Stance.Side.ENEMY)
+	var net := _net()
+	assert_int(net.executor.execute(net.parser.parse("boris move south 500")[0])).is_equal(
+		OrderExecutor.Failure.UNKNOWN_UNIT
+	)
+	net.transmit("zulu hold")
+	_drain(net)
+	assert_array(sent).is_empty()
+	assert_bool(boris.mover.has_destination()).is_false()
+
+
+func test_reports() -> void:
+	var alpha := _unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
+	var net := _net()
+	net.transmit("alpha sit rep")
+	net.transmit("alpha report supply")
+	_drain(net)
+	assert_array(sent).has_size(2)
+	assert_str(sent[0]).contains("Status nominal").contains(
+		net.reports.grid_words(alpha.position_m)
+	)
+	assert_str(sent[1]).contains("Ammunition nominal")
+
+
+func test_contacts_are_described_once_then_called_by_designation() -> void:
+	var alpha := _unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
+	_unit(Fixture.infantry(), Vector2(520, 1500), "BRAVO")
+	alpha.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	var boris := _unit(Fixture.infantry(), Vector2(500, 1100), "BORIS", Stance.Side.ENEMY)
+	boris.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	for u in w.units:
+		u.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	var net := _net()
+	Fixture.run(w, 6.0)
+	_drain(net)
+	var contacts := sent.filter(func(s: String) -> bool: return s.contains("Contact"))
+	assert_array(contacts).has_size(1)  # two observers, one call
+	assert_str(contacts[0]).contains("Enemy infantry platoon").contains("designated BORIS")
+	# Out of sight, then back: called by designation.
+	boris.position_m = Vector2(1900, 100)  # beyond the 1500 m spotting range
+	Fixture.run(w, 6.0)
+	boris.position_m = Vector2(500, 1100)
+	Fixture.run(w, 6.0)
+	sent.clear()
+	_drain(net)
+	(
+		assert_bool(sent.any(func(s: String) -> bool: return s.contains("Contact! BORIS at grid")))
+		. is_true()
+	)
+	net.transmit("alpha report contacts")
+	sent.clear()
+	_drain(net)
+	assert_str(sent[0]).contains("1 hostile contact. BORIS, grid")
+
+
+func test_custom_commands_are_signalled() -> void:
+	_unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
+	var check := CustomCommand.new()
+	check.keyword = "radio check"
+	var heard: Array[CustomCommand] = []
+	var net := _net([check])
+	net.custom_command_heard.connect(func(c: CustomCommand, _t: String) -> void: heard.append(c))
+	net.transmit("alpha radio check over")
+	assert_array(heard).contains_exactly([check])
+	assert_str(net.last_transmission).is_equal("alpha radio check over")
+
+
+func test_queue_sends_urgent_first_and_spaces_transmissions() -> void:
+	var a := _unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
+	var b := _unit(Fixture.infantry(), Vector2(600, 1500), "BRAVO")
+	var q := RadioQueue.new()
+	q.push(RadioMessage.new(a, "low", VoiceLine.Priority.LOW, 0.0))
+	q.push(RadioMessage.new(a, "urgent", VoiceLine.Priority.URGENT, 0.0))
+	q.push(RadioMessage.new(b, "normal", VoiceLine.Priority.NORMAL, 0.0))
+	assert_str(q.pop(0.0).text).is_equal("urgent")
+	assert_object(q.pop(0.5)).is_null()  # overall gap
+	assert_str(q.pop(1.0).text).is_equal("normal")  # ALPHA is still inside its own gap
+	assert_object(q.pop(2.0)).is_null()
+	assert_str(q.pop(3.0).text).is_equal("low")
+	b.strength = 0.0
+	q.push(RadioMessage.new(b, "gone", VoiceLine.Priority.URGENT, 3.0))
+	assert_object(q.pop(10.0)).is_null()
+
+
+func test_suggestions_follow_the_sentence() -> void:
+	_unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
+	var net := _net()
+	var s := net.suggestions
+	assert_array(s.next_words("")).contains_exactly(["alpha"])
+	assert_array(s.next_words("alpha")).contains(["move", "fire", "report"])
+	assert_array(s.next_words("alpha move north")).contains(["500"])
+	assert_array(s.next_words("alpha move north 500")).contains_exactly(["metres", "kilometres"])
+	assert_array(s.next_words("alpha report")).contains(["status", "contact"])
+	assert_array(s.next_words("alpha move grid")).contains(["123456"])
+	assert_array(s.next_words("alpha attack")).not_contains(["boris"])
+
+
+func test_voice_lines_cover_every_order_event_and_refusal() -> void:
+	var lines := Content.voice_lines()
+	assert_object(lines).is_not_null()
+	for kind: String in RadioOrder.Kind.keys():
+		if kind not in ["CUSTOM", "FIRE", "REPORT"]:
+			assert_bool(lines.acknowledgements.has(kind)).override_failure_message(kind).is_true()
+	for reason: String in OrderExecutor.Failure.keys():
+		if reason not in ["NONE", "UNKNOWN_UNIT"]:
+			assert_bool(lines.failures.has(reason)).override_failure_message(reason).is_true()
+	var source := FileAccess.get_file_as_string("res://domain/radio/unit_replies.gd")
+	var used := RegEx.create_from_string('"([A-Z_]{4,})"').search_all(source)
+	for m in used:
+		var event := m.get_string(1)
+		if event.begins_with("ENGINEER_DONE"):
+			continue
+		assert_bool(lines.events.has(event)).override_failure_message(event).is_true()
+	for kind: String in ["MINE", "DEMOLITION", "BRIDGE"]:
+		assert_bool(lines.events.has("ENGINEER_DONE_" + kind)).is_true()
+	for hazard: String in ["LOST", "BOGGED", "STUCK"]:
+		assert_bool(lines.events.has(hazard)).is_true()
+
+
+func test_mission_and_radio_are_freed_when_dropped() -> void:
+	var world := fx.world()
+	fx.add(world, Fixture.infantry(), Vector2(500, 1500))
+	fx.add(world, Fixture.infantry(), Vector2(500, 1100), Stance.Side.ENEMY)
+	var net := RadioNet.new(world, Content.voice_lines())
+	Fixture.run(world, 6.0)
+	var world_ref: WeakRef = weakref(world)
+	var net_ref: WeakRef = weakref(net)
+	world = null
+	net = null
+	assert_object(world_ref.get_ref()).is_null()
+	assert_object(net_ref.get_ref()).is_null()

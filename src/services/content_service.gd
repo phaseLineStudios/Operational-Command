@@ -20,6 +20,7 @@ var _kinds: Dictionary[String, Array] = {
 	"campaigns": [CampaignData.migrator, CampaignData.from_dict],
 	"scenarios": [ScenarioData.migrator, ScenarioData.from_dict],
 	"terrains": [TerrainData.migrator, TerrainData.from_dict],
+	"voice": [VoiceLines.migrator, VoiceLines.from_dict],
 }
 var _cache: Dictionary[String, Dictionary] = {}
 var _ammo_damage: AmmoDamageTable = preload("res://assets/configs/ammo_damage.tres")
@@ -124,6 +125,11 @@ func all_brushes() -> Dictionary[String, TerrainBrush]:
 		if file.get_extension() == "tres":
 			out[file.get_basename()] = load("%s/%s" % [brush_dir, file])
 	return out
+
+
+## What units say on the radio, or null if the file is missing.
+func voice_lines() -> VoiceLines:
+	return _fetch("voice", "voice_lines")
 
 
 ## Damage of each ammunition type.
