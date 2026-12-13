@@ -220,7 +220,7 @@ Built bottom-up, one layer at a time, each phase ending with tests passing. A **
 | 1 ✅ | Data model and content loading, including migration of the existing JSON | Every existing campaign, scenario, terrain and unit file loads and round-trips |
 | 2 ✅ | Terrain model, pathfinding, map renderer, NATO symbols | Maps render identically; pathfinding tests pass |
 | 3 ✅ | Simulation: world, unit state, movement, line of sight, combat, morale, ammo, fuel, artillery, engineers, environmental behaviour | Headless mission tests pass |
-| 4 | Radio: grammar, parser, order execution, speech wrappers, unit replies | Every order type parses and executes in tests |
+| 4 ✅ | Radio: grammar, parser, order execution, speech wrappers, unit replies | Every order type parses and executes in tests |
 | 5 | Triggers and AI | The existing scenarios' triggers and tasks behave as before |
 | 6 | HQ table: camera, props, map, drawing, counters, documents, timer, radio, subtitles, environment | A mission can be played end to end with voice |
 | 7 | Flow screens, saves, scoring, debrief | Full campaign loop from main menu to debrief and back |
@@ -317,3 +317,31 @@ Carried to later phases:
 - Phase 6: the map shows enemies only when `SpottingSystem.is_spotted`; zones (smoke, minefields) need drawing.
 - Phase 7: the player's deployed units are added with `SimUnit.create(placed, template, campaign_state)` and saved back with `to_state()`.
 - Combat numbers have no working old game to compare against; tune them in play-tests.
+
+### Phase 4 findings (2026-12-13)
+
+Decided with the user:
+- Grammar words are spoken forms the speech model knows ("x ray", "sit rep", "illumination", "north east", digit words); `SpeechVocabulary.missing` logs anything it cannot hear at mission start, and a test checks the whole grammar against the model's word list (`words.txt`, written by `python -m tools.vosk_words`).
+- "Proceed cautiously" uses a real cover route (`PathGrid.Route.COVER`: open ground costs up to 4x, woods and towns 1x); "stick to roads" / "shortest route" pick `ROADS` / `SHORTEST`.
+- Contact reports: the first call gives type, size, grid and the enemy's designation (its callsign); later calls use the designation. A contact is called when the side first sees an enemy and when the side loses it, not once per observer.
+- "Fall back" / "pull back" mean retreat; "hold fire" / "open fire" / "return fire only" (and "cease fire", "weapons hold / free / tight", "fire at will") set fire discipline.
+
+Old features that did not work:
+- Route phrases: "stick to roads" lowered the road preference (0.5 of the default 1.0), "shortest route" was the default, "proceed cautiously" was clamped to the default. All three now change the route.
+- ATTACK / DEFEND / RECON never set a posture (phase 3 built the postures; the radio now uses them, with route and "direct").
+- Grid references lost leading zeros ("zero four five ..." became 45...); a grid followed by "three rounds" swallowed the 3; "2000 three rounds" became 20003 rounds.
+- "Alpha move north 500 bravo hold" made BRAVO the move's target; a callsign after an action is now a target only when the order has no destination yet and no action follows.
+- Partial speech text glued revisions on ("alpha move" then "alpha moves" showed "alpha move s"); Vosk's partial always holds the whole unsettled part, so it now just replaces the guess.
+- Piper's sample rate was read from the wrong key (always the 22050 default), and the Norman voice pointed into Ryan's folder.
+- The old missions' callsigns and labels: "Wildflecken" (us_crested_cap) and "Sandlofs" (wg_border_probe) cannot be heard by the speech model; orders to them only work typed. Content decision pending.
+
+Changed or dropped:
+- `unit_acknowledgments.json`, `unit_auto_responses.json` and `radio_suggestions.json` are merged into `data/voice/voice_lines.json` (`VoiceLines`); messages that were built in code are templates there. Suggestions come from the grammar, so the suggestions file is gone.
+- MOVEMENT_STARTED is dropped: it repeated every move acknowledgement. New lines: broken / shaken morale, surrender, engineer work done or failed, lost / bogged / stuck and moving again, fire discipline acknowledgements.
+- The radio queue paces messages in real time (speech runs in real time) and drops messages of units knocked out while waiting.
+- Unit speed now reads true terrain cost; the road preference only steers routes (before, roads were both preferred and counted again as faster: 4x instead of 2x on primary roads).
+- Missions were never freed (phase 3): the world's helpers held it back. They hold it weakly now, and radio handlers are methods, not lambdas; a test checks a dropped mission is freed.
+
+Carried to later phases:
+- Phase 5: reinforcements with callsigns outside the NATO alphabet must be added to the radio (`RadioNet.grammar.add_callsign` and a new vocabulary for `SpeechToText`); triggers read `RadioNet.last_transmission` and `custom_command_heard`.
+- Phase 6: the radio prop calls `SpeechToText.start/stop` on push-to-talk, feeds `result` to `RadioNet.transmit`, calls `RadioNet.update` while `TextToSpeech` is not speaking, plays squelch / static (old `RadioSfx`, `RadioSignalModulator`), and shows `RadioNet.suggestions` in the subtitles. Optional: a Piper "finished" signal and Linux builds of both extensions (they are ours, in `dependencies/`).
