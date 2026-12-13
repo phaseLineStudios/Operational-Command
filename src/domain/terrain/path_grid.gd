@@ -1,0 +1,135 @@
+class_name PathGrid
+extends RefCounted
+## Movement costs for one mobility profile over a map, and A* paths across it.
+##
+## The map is cut into [constant CELL_M] cells. Each cell costs the movement
+## multiplier of what covers it, times a slope penalty, times a road
+## preference. Cells are blocked when their area or a line has cost 0 (water,
+## creeks) unless a bridge or road crosses there, or when the slope is too steep.
+
+## Side of a cell, in metres.
+const CELL_M := 25.0
+## Cost added per unit of grade (rise over run): cost *= 1 + SLOPE_COST * grade.
+const SLOPE_COST := 2.0
+## Grade at and above which a cell is impassable.
+const MAX_GRADE := 1.2
+## Distance within which a line (road, creek, bridge) affects a cell, in metres.
+const LINE_RADIUS_M := 17.0
+## Lowest road preference a road brush can give.
+const MIN_ROAD_BIAS := 0.05
+
+## Mobility profile the costs are for.
+var profile: Mobility.Profile
+## How strongly roads are preferred, 0 (ignore roads) to 1 (full road bias).
+var road_weight: float
+var cols: int
+var rows: int
+
+var _astar := AStarGrid2D.new()
+
+
+func _init(model: TerrainModel, p_profile: Mobility.Profile, p_road_weight: float = 1.0) -> void:
+	profile = p_profile
+	road_weight = clampf(p_road_weight, 0.0, 1.0)
+	cols = ceili(model.data.width_m / CELL_M)
+	rows = ceili(model.data.height_m / CELL_M)
+	_astar.region = Rect2i(0, 0, cols, rows)
+	_astar.cell_size = Vector2(CELL_M, CELL_M)
+	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
+	_astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
+	_astar.update()
+	for y in rows:
+		for x in cols:
+			var cost := _cell_cost(model, Vector2i(x, y))
+			if is_inf(cost):
+				_astar.set_point_solid(Vector2i(x, y))
+			else:
+				_astar.set_point_weight_scale(Vector2i(x, y), cost)
+
+
+## Path from [param from_m] to [param to_m] as cell centres in metres; empty when unreachable.
+## Points outside the map are clamped to its edge.
+func find_path_m(from_m: Vector2, to_m: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for c in _astar.get_id_path(cell_at(from_m), cell_at(to_m)):
+		out.append(cell_center_m(c))
+	return out
+
+
+## Seconds to follow [param path_m] at [param speed_mps] on open ground; INF when it crosses a
+## blocked cell.
+func travel_time_s(path_m: PackedVector2Array, speed_mps: float) -> float:
+	if path_m.size() < 2 or speed_mps <= 0.0:
+		return 0.0
+	var t := 0.0
+	for i in range(1, path_m.size()):
+		var a := path_m[i - 1]
+		var b := path_m[i]
+		var cost := cost_at((a + b) * 0.5)
+		if is_inf(cost):
+			return INF
+		t += a.distance_to(b) * cost / speed_mps
+	return t
+
+
+## Cost multiplier of the cell under [param p_m]; INF when blocked.
+func cost_at(p_m: Vector2) -> float:
+	var c := cell_at(p_m)
+	return INF if _astar.is_point_solid(c) else _astar.get_point_weight_scale(c)
+
+
+func is_blocked(p_m: Vector2) -> bool:
+	return _astar.is_point_solid(cell_at(p_m))
+
+
+## The cell containing [param p_m], clamped to the map.
+func cell_at(p_m: Vector2) -> Vector2i:
+	return Vector2i(
+		clampi(floori(p_m.x / CELL_M), 0, cols - 1), clampi(floori(p_m.y / CELL_M), 0, rows - 1)
+	)
+
+
+func cell_center_m(c: Vector2i) -> Vector2:
+	return (Vector2(c) + Vector2(0.5, 0.5)) * CELL_M
+
+
+func _cell_cost(model: TerrainModel, c: Vector2i) -> float:
+	var p := cell_center_m(c)
+	var slope := _slope_cost(model, p)
+	if is_inf(slope):
+		return INF
+
+	var area_brush := model.area_brush_at(p)
+	var area := maxf(area_brush.movement_multiplier(profile), 0.0) if area_brush else 1.0
+	var line_cost := INF
+	var line_blocks := false
+	var on_bridge := false
+	var road_bias := 1.0
+	for line in model.lines_near(p, LINE_RADIUS_M):
+		var m := line.brush.movement_multiplier(profile)
+		if m <= 0.0:
+			line_blocks = true
+			continue
+		line_cost = minf(line_cost, m)
+		road_bias = minf(road_bias, maxf(MIN_ROAD_BIAS, line.brush.road_bias))
+		if line.brush.bridge_capacity_tons > 0.0:
+			on_bridge = true
+	on_bridge = on_bridge and profile != Mobility.Profile.RIVERINE
+
+	var cost: float
+	if on_bridge:
+		cost = line_cost
+	elif area <= 0.0 or line_blocks:
+		return INF
+	else:
+		cost = minf(area, line_cost)
+	return clampf(cost * slope * lerpf(1.0, road_bias, road_weight), 0.001, 1e4)
+
+
+func _slope_cost(model: TerrainModel, p: Vector2) -> float:
+	var h := CELL_M * 0.5
+	var dx := model.elevation_m_at(p + Vector2(h, 0)) - model.elevation_m_at(p - Vector2(h, 0))
+	var dy := model.elevation_m_at(p + Vector2(0, h)) - model.elevation_m_at(p - Vector2(0, h))
+	var grade := Vector2(dx, dy).length() / CELL_M
+	return INF if grade >= MAX_GRADE else 1.0 + SLOPE_COST * grade

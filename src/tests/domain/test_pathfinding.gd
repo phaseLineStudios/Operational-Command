@@ -1,0 +1,162 @@
+extends GdUnitTestSuite
+## A 1000 x 1000 m map: a river (x 400-600) crossed by one bridge at y 500.
+
+var _brushes: Dictionary[String, TerrainBrush] = {}
+
+
+func before_test() -> void:
+	_brushes = {
+		"water": _brush(TerrainBrush.FeatureType.AREA, 0.0, 0.8),
+		"woods": _brush(TerrainBrush.FeatureType.AREA, 2.0, 1.0, 2),
+		"field": _brush(TerrainBrush.FeatureType.AREA, 1.5, 1.0, 1),
+		"bridge": _brush(TerrainBrush.FeatureType.LINEAR, 0.6, 0.5, 3, 40.0),
+		"creek": _brush(TerrainBrush.FeatureType.LINEAR, 0.0, 0.8),
+		"road": _brush(TerrainBrush.FeatureType.LINEAR, 0.5, 1.0, 2, 60.0, 0.5),
+	}
+
+
+func _brush(
+	type: TerrainBrush.FeatureType,
+	move: float,
+	riverine: float,
+	z: int = 0,
+	bridge_tons: float = 0.0,
+	road_bias: float = 1.0
+) -> TerrainBrush:
+	var b := TerrainBrush.new()
+	b.feature_type = type
+	b.mv_foot = move
+	b.mv_tracked = move
+	b.mv_wheeled = move
+	b.mv_riverine = riverine
+	b.z_index = z
+	b.bridge_capacity_tons = bridge_tons
+	b.road_bias = road_bias
+	return b
+
+
+func _map(with_bridge: bool = true) -> TerrainData:
+	var t := TerrainData.new()
+	t.width_m = 1000
+	t.height_m = 1000
+	t.fit_elevation()
+	t.surfaces.append(
+		_surface(
+			"water", [Vector2(400, 0), Vector2(600, 0), Vector2(600, 1000), Vector2(400, 1000)]
+		)
+	)
+	if with_bridge:
+		t.lines.append(_line("bridge", [Vector2(350, 500), Vector2(650, 500)]))
+	return t
+
+
+func _surface(brush: String, pts: Array[Vector2]) -> TerrainSurface:
+	var s := TerrainSurface.new()
+	s.brush_id = brush
+	s.points = PackedVector2Array(pts)
+	return s
+
+
+func _line(brush: String, pts: Array[Vector2]) -> TerrainLine:
+	var l := TerrainLine.new()
+	l.brush_id = brush
+	l.points = PackedVector2Array(pts)
+	return l
+
+
+func test_elevation_adds_base_to_nearest_sample() -> void:
+	var t := _map()
+	t.base_elevation_m = 300
+	t.elevation.set_pixel(5, 5, Color(12.0, 0, 0))
+	var model := TerrainModel.new(t, _brushes)
+	assert_float(model.elevation_m_at(Vector2(100, 100))).is_equal(312.0)
+	assert_float(model.elevation_m_at(Vector2(-50, -50))).is_equal(300.0)
+
+
+func test_top_area_wins() -> void:
+	var t := _map()
+	var square: Array[Vector2] = [
+		Vector2(0, 0), Vector2(200, 0), Vector2(200, 200), Vector2(0, 200)
+	]
+	t.surfaces.append(_surface("woods", square))
+	t.surfaces.append(_surface("field", square))
+	var model := TerrainModel.new(t, _brushes)
+	assert_object(model.area_brush_at(Vector2(100, 100))).is_same(_brushes["woods"])
+	assert_object(model.area_brush_at(Vector2(500, 100))).is_same(_brushes["water"])
+	assert_object(model.area_brush_at(Vector2(800, 100))).is_null()
+
+
+func test_foot_path_uses_the_bridge() -> void:
+	var nav := Navigation.new(TerrainModel.new(_map(), _brushes))
+	var path := nav.find_path_m(Mobility.Profile.FOOT, Vector2(100, 100), Vector2(900, 100))
+	assert_int(path.size()).is_greater(0)
+	var crossing := path[path.size() / 2]
+	assert_float(crossing.y).is_between(500.0 - PathGrid.LINE_RADIUS_M - PathGrid.CELL_M, 525.0)
+
+
+func test_river_without_bridge_blocks_foot_but_not_boats() -> void:
+	var nav := Navigation.new(TerrainModel.new(_map(false), _brushes))
+	(
+		assert_array(nav.find_path_m(Mobility.Profile.FOOT, Vector2(100, 100), Vector2(900, 100)))
+		. is_empty()
+	)
+	var boat := nav.find_path_m(Mobility.Profile.RIVERINE, Vector2(100, 100), Vector2(900, 100))
+	assert_int(boat.size()).is_greater(0)
+
+
+func test_creek_blocks_unless_a_road_crosses() -> void:
+	var t := _map()
+	t.lines.append(_line("creek", [Vector2(200, 0), Vector2(200, 1000)]))
+	var model := TerrainModel.new(t, _brushes)
+	var nav := Navigation.new(model)
+	(
+		assert_array(nav.find_path_m(Mobility.Profile.FOOT, Vector2(50, 100), Vector2(300, 100)))
+		. is_empty()
+	)
+	t.lines.append(_line("road", [Vector2(0, 800), Vector2(390, 800)]))
+	nav.invalidate()
+	(
+		assert_int(
+			nav.find_path_m(Mobility.Profile.FOOT, Vector2(50, 100), Vector2(300, 100)).size()
+		)
+		. is_greater(0)
+	)
+
+
+func test_cliff_blocks_and_slope_costs() -> void:
+	var t := _map()
+	for y in t.elevation.get_height():
+		t.elevation.set_pixel(10, y, Color(40.0, 0, 0))  # x = 200 m, 40 m high wall
+	var grid := PathGrid.new(TerrainModel.new(t, _brushes), Mobility.Profile.FOOT)
+	assert_bool(grid.is_blocked(Vector2(200, 300))).is_true()
+	assert_float(grid.cost_at(Vector2(800, 300))).is_equal(1.0)
+
+
+func test_roads_are_preferred_only_with_road_weight() -> void:
+	var t := _map()
+	t.lines.append(_line("road", [Vector2(650, 100), Vector2(950, 100)]))
+	var model := TerrainModel.new(t, _brushes)
+	var on_road := Vector2(800, 100)
+	assert_float(PathGrid.new(model, Mobility.Profile.WHEELED, 1.0).cost_at(on_road)).is_equal(0.25)
+	assert_float(PathGrid.new(model, Mobility.Profile.WHEELED, 0.0).cost_at(on_road)).is_equal(0.5)
+
+
+func test_travel_time_scales_with_cost() -> void:
+	var grid := PathGrid.new(TerrainModel.new(_map(), _brushes), Mobility.Profile.FOOT)
+	var path := PackedVector2Array([Vector2(712.5, 112.5), Vector2(812.5, 112.5)])
+	assert_float(grid.travel_time_s(path, 2.0)).is_equal(50.0)
+	var wet := PackedVector2Array([Vector2(450, 112.5), Vector2(550, 112.5)])
+	assert_float(grid.travel_time_s(wet, 2.0)).is_equal(INF)
+
+
+func test_real_maps_build() -> void:
+	var content: ContentService = auto_free(ContentService.new())
+	var brushes := content.all_brushes()
+	for t in content.all_terrains():
+		var model := TerrainModel.new(t, brushes)
+		assert_array(model.missing_brushes).is_empty()
+		var start := Time.get_ticks_msec()
+		var grid := Navigation.new(model).grid(Mobility.Profile.TRACKED)
+		var ms := Time.get_ticks_msec() - start
+		assert_int(grid.cols * grid.rows).is_greater(0)
+		assert_int(ms).override_failure_message("%s took %d ms" % [t.id, ms]).is_less(2000)
