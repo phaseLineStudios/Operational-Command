@@ -58,7 +58,7 @@
   "equipment_tags": [],
   "experience": 0.0,
   "id": "us_11acr_58engr_pl",
-  "is_engineer": false,
+  "is_engineer": true,
   "is_medical": false,
   "movement_profile": 1,
   "role": "ENG",

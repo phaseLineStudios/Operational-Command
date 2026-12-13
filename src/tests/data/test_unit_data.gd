@@ -90,3 +90,7 @@ func test_every_unit_names_a_known_category() -> void:
 		var unit := _load(file)
 		var path := "res://data/unit_categories/%s.json" % unit.category_id
 		assert_bool(FileAccess.file_exists(path)).override_failure_message(file).is_true()
+
+
+func test_engineer_platoon_is_an_engineer() -> void:
+	assert_bool(_load("us_11acr_58engr_pl.json").is_engineer).is_true()
