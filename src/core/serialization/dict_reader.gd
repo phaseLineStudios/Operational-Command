@@ -88,6 +88,21 @@ func vec2(key: String, default: Vector2 = Vector2.ZERO) -> Vector2:
 	return parsed
 
 
+## A colour stored as an HTML hex string ("ff0000", "#ff000080") or a named colour.
+func color(key: String, default: Color = Color.WHITE) -> Color:
+	var v: Variant = _data.get(key)
+	if v == null:
+		return default
+	if v is String:
+		var text: String = v
+		var invalid := Color(-1, -1, -1, -1)
+		var parsed := Color.from_string(text, invalid)
+		if parsed != invalid:
+			return parsed
+	_issue(key, "colour", v)
+	return default
+
+
 ## A list of vectors, each in a form [method vec2] accepts.
 func vec2_list(key: String) -> PackedVector2Array:
 	var out := PackedVector2Array()

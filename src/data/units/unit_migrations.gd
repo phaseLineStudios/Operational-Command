@@ -27,9 +27,9 @@ static func _unit_v0_to_v1(old: Dictionary) -> Dictionary:
 	for key: String in _COPIED_KEYS:
 		if old.has(key):
 			out[key] = old[key]
-	out["mobility"] = _enum_name(old.get("movement_profile"), Mobility.Profile.keys())
-	out["size"] = _enum_name(old.get("size"), UnitData.Size.keys())
-	out["kind"] = _enum_name(old.get("type"), UnitData.Kind.keys())
+	out["mobility"] = SchemaMigrator.enum_name(old.get("movement_profile"), Mobility.Profile.keys())
+	out["size"] = SchemaMigrator.enum_name(old.get("size"), UnitData.Size.keys())
+	out["kind"] = SchemaMigrator.enum_name(old.get("type"), UnitData.Kind.keys())
 	out["is_engineer"] = (
 		old.get("is_engineer", false) == true or old.get("isEngineer", false) == true
 	)
@@ -109,14 +109,3 @@ static func _ammo_name_from_index(index: Variant) -> String:
 		return ""
 	var i: int = index
 	return Ammo.type_name(i as Ammo.Type) if i >= 0 and i < Ammo.all().size() else ""
-
-
-## Legacy enum index -> name; keeps names, drops anything else so the loader's default applies.
-static func _enum_name(value: Variant, names: Array) -> Variant:
-	if value is String and names.has(value):
-		return value
-	if value is int or value is float:
-		var i: int = value
-		if i >= 0 and i < names.size():
-			return names[i]
-	return null

@@ -72,3 +72,15 @@ func migrate(data: Dictionary) -> MigrationResult:
 		version += 1
 	result[VERSION_KEY] = version
 	return MigrationResult.new(true, result, "")
+
+
+## Legacy enum index -> name for migration steps. Names pass through; anything
+## else becomes null, so the loader falls back to its default.
+static func enum_name(value: Variant, names: Array) -> Variant:
+	if value is String and names.has(value):
+		return value
+	if value is int or value is float:
+		var i: int = value
+		if i >= 0 and i < names.size():
+			return names[i]
+	return null
