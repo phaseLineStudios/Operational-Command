@@ -185,7 +185,8 @@ These are the reasons a rewrite pays off; the inventory above flags the feature-
 
 ```
 core/        logging, typed events, serialisation and versioning, scene router
-data/        Resources: unit types, scenarios, terrain, campaigns, saves (+ migrations)
+data/        Resources: unit types, scenarios, terrain, campaigns, saves (+ migrations),
+             each kind's scripts beside its JSON (e.g. data/units/)
 domain/
   sim/       world, unit runtime state, systems (movement, los, combat, morale, ammo, fuel,
              artillery, engineers, environment), orders
@@ -216,7 +217,7 @@ Built bottom-up, one layer at a time, each phase ending with tests passing. A **
 | Phase | Scope | Done when |
 |---|---|---|
 | 0 ✅ | Foundations: test framework, stricter lint and typing rules, folder skeleton, logging, events, serialisation and versioning | Tests and CI run on an empty skeleton |
-| 1 | Data model and content loading, including migration of the existing JSON | Every existing campaign, scenario, terrain and unit file loads and round-trips |
+| 1 ✅ | Data model and content loading, including migration of the existing JSON | Every existing campaign, scenario, terrain and unit file loads and round-trips |
 | 2 | Terrain model, pathfinding, map renderer, NATO symbols | Maps render identically; pathfinding tests pass |
 | 3 | Simulation: world, unit state, movement, line of sight, combat, morale, ammo, fuel, artillery, engineers, environmental behaviour | Headless mission tests pass |
 | 4 | Radio: grammar, parser, order execution, speech wrappers, unit replies | Every order type parses and executes in tests |
@@ -254,3 +255,23 @@ Built bottom-up, one layer at a time, each phase ending with tests passing. A **
 - Phase 5: doctrine-driven AI (flank, delay, ambush) on top of authored tasks, using the same task framework.
 - Phase 7: quick-play screen; disabled Multiplayer button.
 - Phase 8: full campaign editor (missions, order, map pins, briefing and video links).
+
+### Phase 1 content findings (2026-12-13)
+
+Fixed while converting, with the user's approval:
+- The engineer platoon `us_11acr_58engr_pl` is now flagged `is_engineer`; no unit had the flag, so engineer abilities never applied.
+- Rhine Bridge listed the recruit `frg_opfor_2_bundeswehr`, a unit later renamed `frg_bw_opfor_2`; the old game silently dropped it.
+- Pre-placed scenario units no longer carry the `state` block the old editor saved by accident (Crested Cap's RANGE units started at strength 0). Persistence between missions is for the player's units, in the campaign save.
+- Border Probe referred to its terrain by `terrain_path`, which the old loader ignored; it now gets Fulda Gap.
+- Berlin Airlift's early flat layout kept its deployment slots (the old loader dropped them).
+- The camelCase `isEngineer` / `isMedical` keys are read (three units).
+
+Removed as dead or duplicate:
+- `data/briefs/` (never loaded; briefings live inside scenarios).
+- `data/ammo/default_caps.json` / `AmmoProfile`: filled empty ammunition with keys no system uses; thresholds are already unit defaults.
+- The subtitle `.tres`, an exact copy of Crested Cap's inline cues.
+
+Carried to later phases:
+- Phase 3: a unit with no ammunition cap for a type its weapons use (e.g. `infantry_plt_1`, which has none) fires without using stock, as before.
+- Phase 4: `data/voice/*.json` (radio suggestions, acknowledgements, auto responses) is converted with the radio.
+- Phase 7: campaign "furthest mission" should follow campaign order, not the old numeric-suffix guess; unit states stay keyed by template id.
