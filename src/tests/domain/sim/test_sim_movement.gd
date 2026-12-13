@@ -31,7 +31,7 @@ func test_no_path_keeps_the_old_order() -> void:
 func test_direct_move_stops_at_the_water() -> void:
 	var w := fx.world()
 	var u := fx.add(w, Fixture.infantry(), Vector2(500, 500))
-	w.orders.move(u, Vector2(1500, 500), 1.0, true)
+	w.orders.move(u, Vector2(1500, 500), PathGrid.Route.ROADS, true)
 	Fixture.run(w, 300.0)
 	assert_int(u.mover.state).is_equal(UnitMover.State.BLOCKED)
 	assert_float(u.position_m.x).is_between(850.0, 900.0)
@@ -109,6 +109,6 @@ func test_wheels_bog_down_in_woods() -> void:
 	)
 	for i in 20:
 		var u := fx.add(w, t, Vector2(210 + i * 9, 210))
-		w.orders.move(u, Vector2(210 + i * 9, 390), 0.0, true)
+		w.orders.move(u, Vector2(210 + i * 9, 390), PathGrid.Route.ROADS, true)
 	Fixture.run(w, 60.0)
 	assert_array(bogged).is_not_empty()

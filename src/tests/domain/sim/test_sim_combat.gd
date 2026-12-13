@@ -40,7 +40,7 @@ func test_contacts_are_reported_and_lost() -> void:
 	assert_array(gained).contains_exactly_in_any_order([a, e])
 	assert_array(w.spotting.targets_of(a)).contains_exactly([e])
 	assert_bool(w.spotting.is_spotted(e)).is_true()
-	w.orders.move(e, Vector2(100, 100), 0.0, true)
+	w.orders.move(e, Vector2(100, 100), PathGrid.Route.ROADS, true)
 	Fixture.run(w, 300.0)
 	assert_array(w.spotting.targets_of(a)).is_empty()
 

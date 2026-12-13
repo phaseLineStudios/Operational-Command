@@ -20,21 +20,21 @@ const BOGGED_SPEED := 0.4
 
 ## Plan a move for [param u]; false (and the old move kept) when there is no way there.
 func plan(
-	world: SimWorld, u: SimUnit, destination: Vector2, road_weight: float, direct: bool
+	world: SimWorld, u: SimUnit, destination: Vector2, route: PathGrid.Route, direct: bool
 ) -> bool:
 	if u.template.speed_kph <= 0.0:
 		return false
 	var dest := destination.clamp(Vector2.ZERO, world.terrain.size_m())
 	var path := PackedVector2Array([dest])
 	if not direct and u.position_m.distance_to(dest) > ARRIVE_M:
-		var grid := world.paths.grid_for(u, road_weight)
+		var grid := world.paths.grid_for(u, route)
 		path = grid.find_path_m(u.position_m, dest)
 		if path.is_empty():
 			return false
 		path.remove_at(0)  # the cell the unit is already in
 		if not grid.is_blocked(dest):
 			path.append(dest)
-	u.mover.start(path, dest, road_weight, direct)
+	u.mover.start(path, dest, route, direct)
 	u.mover.eta_s = eta_s(world, u)
 	return true
 
@@ -67,7 +67,7 @@ func must_halt(world: SimWorld, u: SimUnit) -> bool:
 
 ## Metres per second [param u] would move at its position, all modifiers applied.
 func speed_mps(world: SimWorld, u: SimUnit) -> float:
-	var grid := world.navigation.grid(u.template.mobility, u.mover.road_weight)
+	var grid := world.navigation.grid(u.template.mobility, PathGrid.Route.SHORTEST)
 	var cost := 1.0 if grid.is_blocked(u.position_m) else grid.cost_at(u.position_m)
 	return base_speed_mps(u) / maxf(cost, 0.001)
 
@@ -90,7 +90,7 @@ func base_speed_mps(u: SimUnit) -> float:
 
 ## Seconds to the destination along the remaining path; INF when the way is blocked.
 func eta_s(world: SimWorld, u: SimUnit) -> float:
-	var grid := world.navigation.grid(u.template.mobility, u.mover.road_weight)
+	var grid := world.navigation.grid(u.template.mobility, PathGrid.Route.SHORTEST)
 	return grid.travel_time_s(u.mover.remaining(u.position_m), base_speed_mps(u))
 
 
@@ -113,7 +113,7 @@ func _step(world: SimWorld, u: SimUnit, dt: float) -> void:
 	var speed := speed_mps(world, u)
 	if speed <= 0.0:
 		return
-	var grid := world.navigation.grid(u.template.mobility, m.road_weight)
+	var grid := world.navigation.grid(u.template.mobility, PathGrid.Route.SHORTEST)
 	var before := u.position_m
 	var after := m.advance(before, speed * dt) + u.drift_mps * dt
 	after = after.clamp(Vector2.ZERO, world.terrain.size_m())

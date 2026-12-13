@@ -7,12 +7,22 @@ extends RefCounted
 ## preference. Cells are blocked when their area or a line has cost 0 (water,
 ## creeks) unless a bridge or road crosses there, or when the slope is too steep.
 
+## How a route is chosen: [constant ROADS] prefers roads, [constant SHORTEST] goes by
+## terrain cost alone, [constant COVER] keeps to woods and towns and avoids open ground.
+## The costs of [constant SHORTEST] are the true terrain costs (used for speed).
+enum Route { ROADS, SHORTEST, COVER }
+
 ## Side of a cell, in metres.
 const CELL_M := 25.0
 ## Cost added per unit of grade (rise over run): cost *= 1 + SLOPE_COST * grade.
 const SLOPE_COST := 2.0
 ## Grade at and above which a cell is impassable.
 const MAX_GRADE := 1.2
+## [constant Route.COVER]: cost multiplier of fully open ground; it falls to 1 at
+## [constant COVER_FULL] concealment.
+const OPEN_GROUND_COST := 4.0
+## Concealment at which ground counts as full cover for [constant Route.COVER].
+const COVER_FULL := 0.5
 ## Distance within which a line (road, creek, bridge) affects a cell, in metres.
 const LINE_RADIUS_M := 17.0
 ## Lowest road preference a road brush can give.
@@ -22,17 +32,17 @@ const SNAP_CELLS := 8
 
 ## Mobility profile the costs are for.
 var profile: Mobility.Profile
-## How strongly roads are preferred, 0 (ignore roads) to 1 (full road bias).
-var road_weight: float
+## How the routes on this grid are chosen.
+var route: Route
 var cols: int
 var rows: int
 
 var _astar := AStarGrid2D.new()
 
 
-func _init(model: TerrainModel, p_profile: Mobility.Profile, p_road_weight: float = 1.0) -> void:
+func _init(model: TerrainModel, p_profile: Mobility.Profile, p_route := Route.ROADS) -> void:
 	profile = p_profile
-	road_weight = clampf(p_road_weight, 0.0, 1.0)
+	route = p_route
 	cols = ceili(model.data.width_m / CELL_M)
 	rows = ceili(model.data.height_m / CELL_M)
 	_astar.region = Rect2i(0, 0, cols, rows)
@@ -147,6 +157,7 @@ func _cell_cost(model: TerrainModel, c: Vector2i) -> float:
 
 	var area_brush := model.area_brush_at(p)
 	var area := maxf(area_brush.movement_multiplier(profile), 0.0) if area_brush else 1.0
+	var concealment := area_brush.concealment if area_brush else 0.0
 	var line_cost := INF
 	var line_blocks := false
 	var on_bridge := false
@@ -169,7 +180,11 @@ func _cell_cost(model: TerrainModel, c: Vector2i) -> float:
 		return INF
 	else:
 		cost = minf(area, line_cost)
-	return clampf(cost * slope * lerpf(1.0, road_bias, road_weight), 0.001, 1e4)
+	if route == Route.ROADS:
+		cost *= road_bias
+	elif route == Route.COVER:
+		cost *= lerpf(OPEN_GROUND_COST, 1.0, clampf(concealment / COVER_FULL, 0.0, 1.0))
+	return clampf(cost * slope, 0.001, 1e4)
 
 
 func _slope_cost(model: TerrainModel, p: Vector2) -> float:

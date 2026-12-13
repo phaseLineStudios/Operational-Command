@@ -11,8 +11,8 @@ var destination_m: Vector2 = Vector2.INF
 ## Points to visit, in metres; the unit is heading for [member index].
 var path := PackedVector2Array()
 var index: int = 0
-## Road preference the path was planned with (0 = ignore roads, 1 = prefer them).
-var road_weight: float = 1.0
+## How the path was chosen (re-plans keep it).
+var route := PathGrid.Route.ROADS
 ## Straight line, ignoring the path grid.
 var direct: bool = false
 ## Estimated seconds to the destination at the last tick.
@@ -21,12 +21,12 @@ var eta_s: float = 0.0
 
 ## Follow [param p_path] to [param destination].
 func start(
-	p_path: PackedVector2Array, destination: Vector2, p_road_weight: float, p_direct: bool
+	p_path: PackedVector2Array, destination: Vector2, p_route: PathGrid.Route, p_direct: bool
 ) -> void:
 	path = p_path
 	index = 0
 	destination_m = destination
-	road_weight = p_road_weight
+	route = p_route
 	direct = p_direct
 	state = State.MOVING
 

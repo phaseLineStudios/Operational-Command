@@ -133,7 +133,7 @@ func test_minefield_hits_enemies_and_own_units_route_around() -> void:
 	for i in 5:
 		var e := fx.add(w, Fixture.infantry(), Vector2(470 + i * 15, 1400), Stance.Side.ENEMY)
 		e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
-		w.orders.move(e, Vector2(470 + i * 15, 1600), 1.0, true)
+		w.orders.move(e, Vector2(470 + i * 15, 1600), PathGrid.Route.ROADS, true)
 	engr.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
 	friend.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
 	Fixture.run(w, 60.0)

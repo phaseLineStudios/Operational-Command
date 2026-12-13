@@ -132,13 +132,15 @@ func test_cliff_blocks_and_slope_costs() -> void:
 	assert_float(grid.cost_at(Vector2(800, 300))).is_equal(1.0)
 
 
-func test_roads_are_preferred_only_with_road_weight() -> void:
+func test_roads_are_preferred_only_on_road_routes() -> void:
 	var t := _map()
 	t.lines.append(_line("road", [Vector2(650, 100), Vector2(950, 100)]))
 	var model := TerrainModel.new(t, _brushes)
 	var on_road := Vector2(800, 100)
-	assert_float(PathGrid.new(model, Mobility.Profile.WHEELED, 1.0).cost_at(on_road)).is_equal(0.25)
-	assert_float(PathGrid.new(model, Mobility.Profile.WHEELED, 0.0).cost_at(on_road)).is_equal(0.5)
+	var roads := PathGrid.new(model, Mobility.Profile.WHEELED, PathGrid.Route.ROADS)
+	var shortest := PathGrid.new(model, Mobility.Profile.WHEELED, PathGrid.Route.SHORTEST)
+	assert_float(roads.cost_at(on_road)).is_equal(0.25)
+	assert_float(shortest.cost_at(on_road)).is_equal(0.5)
 
 
 func test_travel_time_scales_with_cost() -> void:
@@ -181,3 +183,25 @@ func test_straight_leg_across_water_is_blocked() -> void:
 	assert_float(grid.travel_time_s(leg, 2.0)).is_equal(INF)
 	var dry := PackedVector2Array([Vector2(612.5, 112.5), Vector2(912.5, 112.5)])
 	assert_float(grid.travel_time_s(dry, 2.0)).is_equal(150.0)
+
+
+func test_cover_route_keeps_to_concealing_ground() -> void:
+	var t := _map()
+	var cover := _brush(TerrainBrush.FeatureType.AREA, 1.5, 1.0, 1)
+	cover.concealment = 0.5
+	_brushes["cover"] = cover
+	# A wood south of the straight line between two points on the west bank.
+	t.surfaces.append(
+		_surface("cover", [Vector2(0, 600), Vector2(350, 600), Vector2(350, 800), Vector2(0, 800)])
+	)
+	var model := TerrainModel.new(t, _brushes)
+	var from := Vector2(50, 550)
+	var to := Vector2(300, 550)
+	var direct := PathGrid.new(model, Mobility.Profile.FOOT, PathGrid.Route.SHORTEST)
+	var hidden := PathGrid.new(model, Mobility.Profile.FOOT, PathGrid.Route.COVER)
+	var in_woods := func(path: PackedVector2Array) -> int:
+		return Array(path).filter(func(p: Vector2) -> bool: return p.y > 600.0).size()
+	assert_int(in_woods.call(direct.find_path_m(from, to))).is_equal(0)
+	assert_int(in_woods.call(hidden.find_path_m(from, to))).is_greater(5)
+	# Speed costs are untouched: the open-ground penalty only steers the route.
+	assert_float(direct.cost_at(Vector2(100, 300))).is_equal(1.0)

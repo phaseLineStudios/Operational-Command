@@ -20,18 +20,15 @@ func _init(world: SimWorld) -> void:
 	_world = world
 
 
-## Move to [param destination]. [param road_weight] 1 prefers roads, 0 ignores them;
-## [param direct] goes in a straight line.
+## Move to [param destination] along a [param route]; [param direct] goes in a straight line.
 func move(
-	u: SimUnit, destination: Vector2, road_weight: float = 1.0, direct: bool = false
+	u: SimUnit, destination: Vector2, route := PathGrid.Route.ROADS, direct: bool = false
 ) -> Result:
 	var r := _check(u)
 	if r != Result.OK:
 		return r
 	return (
-		Result.OK
-		if _world.movement.plan(_world, u, destination, road_weight, direct)
-		else Result.NO_PATH
+		Result.OK if _world.movement.plan(_world, u, destination, route, direct) else Result.NO_PATH
 	)
 
 

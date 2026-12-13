@@ -14,17 +14,17 @@ func _init(world: SimWorld) -> void:
 	_world = world
 
 
-## The grid [param u] should plan on with roads weighted by [param road_weight].
-func grid_for(u: SimUnit, road_weight: float) -> PathGrid:
+## The grid [param u] should plan a [param route] on.
+func grid_for(u: SimUnit, route: PathGrid.Route) -> PathGrid:
 	var fields := _world.zones_of(SimZone.Kind.MINEFIELD).filter(
 		func(z: SimZone) -> bool: return z.side == u.side
 	)
 	var profile := u.template.mobility
 	if fields.is_empty():
-		return _world.navigation.grid(profile, road_weight)
-	var key := "%d:%d:%.2f" % [u.side, profile, clampf(road_weight, 0.0, 1.0)]
+		return _world.navigation.grid(profile, route)
+	var key := "%d:%d:%d" % [u.side, profile, route]
 	if not _grids.has(key):
-		var g := PathGrid.new(_world.terrain, profile, road_weight)
+		var g := PathGrid.new(_world.terrain, profile, route)
 		for z: SimZone in fields:
 			g.scale_cost_in_circle(z.centre_m, z.radius_m, MINEFIELD_COST)
 		_grids[key] = g

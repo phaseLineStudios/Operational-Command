@@ -85,7 +85,9 @@ func _act_broken(world: SimWorld, u: SimUnit) -> void:
 		on_unit_lost(world, u, null)
 	elif not u.mover.has_destination():
 		u.posture = SimUnit.Posture.NONE
-		world.movement.plan(world, u, world.orders.retreat_point(u, FALL_BACK_M), 0.0, false)
+		world.movement.plan(
+			world, u, world.orders.retreat_point(u, FALL_BACK_M), PathGrid.Route.SHORTEST, false
+		)
 
 
 func _under_fire(world: SimWorld, u: SimUnit) -> bool:

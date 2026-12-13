@@ -80,7 +80,7 @@ static func route_complexity(path: PackedVector2Array) -> float:
 
 
 func _maybe_start(world: SimWorld, u: SimUnit, dt: float) -> void:
-	var grid := world.navigation.grid(u.template.mobility, u.mover.road_weight)
+	var grid := world.navigation.grid(u.template.mobility, PathGrid.Route.SHORTEST)
 	var cost := 1.0 if grid.is_blocked(u.position_m) else grid.cost_at(u.position_m)
 	var vis := visibility(world, u.position_m)
 	var lost := clampf(SAFE_VISIBILITY - vis, 0.0, SAFE_VISIBILITY) / SAFE_VISIBILITY * LOST_PER_MIN
@@ -113,7 +113,7 @@ func _set_hazard(world: SimWorld, u: SimUnit, next: SimUnit.Hazard) -> void:
 	world.events.hazard_changed.emit(u, prev, next)
 	if next == SimUnit.Hazard.NONE and u.mover.has_destination():
 		var m := u.mover
-		world.movement.plan(world, u, m.destination_m, m.road_weight, m.direct)
+		world.movement.plan(world, u, m.destination_m, m.route, m.direct)
 
 
 func _friend_near(world: SimWorld, u: SimUnit) -> bool:
