@@ -3,8 +3,23 @@ extends RefCounted
 ## One order heard on the radio, as the parser understood it; nothing is resolved yet
 ## (callsigns, places and grid references are still names).
 
-## What the order asks for.
-enum Kind { MOVE, HOLD, CANCEL, ATTACK, DEFEND, RECON, FIRE, REPORT, ENGINEER, RETREAT, CUSTOM }
+## What the order asks for. HOLD_FIRE, OPEN_FIRE and RETURN_FIRE set fire discipline.
+enum Kind {
+	MOVE,
+	HOLD,
+	CANCEL,
+	ATTACK,
+	DEFEND,
+	RECON,
+	FIRE,
+	REPORT,
+	ENGINEER,
+	RETREAT,
+	CUSTOM,
+	HOLD_FIRE,
+	OPEN_FIRE,
+	RETURN_FIRE,
+}
 ## What a REPORT order asks about.
 enum ReportKind { STATUS, POSITION, CONTACT, SUPPLY }
 ## Unit of [member distance].

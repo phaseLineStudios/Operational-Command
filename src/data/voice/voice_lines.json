@@ -65,6 +65,21 @@
 			"Roger, engineers moving out.",
 			"Copy, on it.",
 			"Wilco, starting work."
+		],
+		"HOLD_FIRE": [
+			"Roger, holding fire.",
+			"Copy, weapons hold.",
+			"Holding fire."
+		],
+		"OPEN_FIRE": [
+			"Roger, weapons free.",
+			"Copy, opening fire.",
+			"Weapons free."
+		],
+		"RETURN_FIRE": [
+			"Roger, return fire only.",
+			"Copy, weapons tight.",
+			"Firing only if fired upon."
 		]
 	},
 	"events": {

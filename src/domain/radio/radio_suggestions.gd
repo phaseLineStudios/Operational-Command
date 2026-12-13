@@ -18,6 +18,9 @@ const ACTIONS: Array[String] = [
 	"cancel",
 	"retreat",
 	"lay mines",
+	"hold fire",
+	"open fire",
+	"return fire only",
 ]
 ## Distances offered after a direction.
 const DISTANCES: Array[String] = ["100", "200", "500", "1000", "1500", "2000"]
@@ -64,6 +67,8 @@ func next_words(text: String) -> Array[String]:
 	var after_number := last.is_valid_int() or RadioGrammar.NUMBERS.has(last)
 	match kind:
 		RadioOrder.Kind.HOLD, RadioOrder.Kind.CANCEL, RadioOrder.Kind.RETREAT:
+			return []
+		RadioOrder.Kind.HOLD_FIRE, RadioOrder.Kind.OPEN_FIRE, RadioOrder.Kind.RETURN_FIRE:
 			return []
 		RadioOrder.Kind.REPORT:
 			return ["status", "position", "contact", "supply"]

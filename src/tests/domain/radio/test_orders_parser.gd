@@ -112,6 +112,32 @@ func test_fire_missions() -> void:
 	assert_int(o.rounds).is_equal(1)
 
 
+func test_distance_then_rounds() -> void:
+	var o := _one("mike fire north 2000 three rounds")
+	assert_float(o.distance_m()).is_equal(2000.0)
+	assert_int(o.rounds).is_equal(3)
+	o = _one("mike fire north five zero zero three rounds")
+	assert_float(o.distance_m()).is_equal(500.0)
+	assert_int(o.rounds).is_equal(3)
+	o = _one("mike fire north 500 metres one zero rounds")
+	assert_int(o.rounds).is_equal(10)
+
+
+func test_fire_discipline() -> void:
+	var kinds := {
+		"alpha hold fire": RadioOrder.Kind.HOLD_FIRE,
+		"alpha cease fire": RadioOrder.Kind.HOLD_FIRE,
+		"alpha weapons hold": RadioOrder.Kind.HOLD_FIRE,
+		"alpha open fire": RadioOrder.Kind.OPEN_FIRE,
+		"alpha weapons free": RadioOrder.Kind.OPEN_FIRE,
+		"alpha fire at will": RadioOrder.Kind.OPEN_FIRE,
+		"alpha return fire only": RadioOrder.Kind.RETURN_FIRE,
+		"alpha weapons tight": RadioOrder.Kind.RETURN_FIRE,
+	}
+	for text: String in kinds:
+		assert_int(_one(text).kind).override_failure_message(text).is_equal(kinds[text])
+
+
 func test_reports() -> void:
 	assert_int(_one("alpha sit rep").report).is_equal(RadioOrder.ReportKind.STATUS)
 	assert_int(_one("alpha report position").report).is_equal(RadioOrder.ReportKind.POSITION)
@@ -170,11 +196,5 @@ func test_vocabulary_has_only_words_the_speech_model_knows() -> void:
 		assert_bool(w in vocab).override_failure_message(w).is_true()
 	for w: String in ["xray", "sitrep", "northeast"]:
 		assert_bool(w in vocab).override_failure_message(w).is_false()
-	var known := {}
-	for w in FileAccess.get_file_as_string(SpeechVocabulary.WORDS_PATH).split("\n", false):
-		known[w] = true
-	var missing: Array[String] = []
-	for w in vocab:
-		if w != "[unk]" and not known.has(w):
-			missing.append(w)
-	assert_array(missing).is_empty()
+	var missing := SpeechVocabulary.missing(vocab)
+	assert_array(Array(missing)).is_empty()

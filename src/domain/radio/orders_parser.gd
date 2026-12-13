@@ -129,13 +129,17 @@ func _finish(o: RadioOrder, has_kind: bool, out: Array[RadioOrder]) -> void:
 
 
 ## The number spoken from [param at]: [value, tokens used]; [0, 0] if none.
-## Digit words in a row are read digit by digit ("five zero zero" = 500), other number
-## words add up ("twenty five" = 25, "two thousand five hundred" = 2500).
+## Written digits and digit words in a row are read digit by digit ("five zero zero" =
+## 500), but never mixed ("2000 three rounds" is 2000, then 3 rounds); a digit-word run
+## right before "rounds" leaves its last word as the count ("five zero zero three rounds").
+## Other number words add up ("twenty five" = 25, "two thousand five hundred" = 2500).
 func _number(tokens: PackedStringArray, at: int) -> Array[int]:
-	var digits := _digits(tokens, at)
-	var used := _count_digit_tokens(tokens, at)
-	if used >= 2 or (used == 1 and tokens[at].is_valid_int()):
-		return [digits.to_int(), used]
+	var used := _count_digit_tokens(tokens, at, false)
+	var written := used > 0 and tokens[at].is_valid_int()
+	if not written and used >= 3 and _is_rounds(tokens, at + used):
+		used -= 1
+	if written or used >= 2:
+		return [_digits(tokens, at, used).to_int(), used]
 	var total := 0
 	var group := 0
 	var n := 0
@@ -175,12 +179,20 @@ func _digits(tokens: PackedStringArray, at: int, count := -1) -> String:
 	return out
 
 
-func _count_digit_tokens(tokens: PackedStringArray, at: int) -> int:
+# Digit tokens in a row from [param at]; with [param mixed] false, only of the same kind
+# as the first (written digits or digit words).
+func _count_digit_tokens(tokens: PackedStringArray, at: int, mixed := true) -> int:
 	var n := 0
+	var written := at < tokens.size() and tokens[at].is_valid_int()
 	while at + n < tokens.size():
 		var t := tokens[at + n]
-		var is_digit_word: bool = RadioGrammar.NUMBERS.get(t, 10) < 10
-		if not (is_digit_word or (t.is_valid_int() and not t.begins_with("-"))):
+		var is_word: bool = RadioGrammar.NUMBERS.get(t, 10) < 10
+		var is_written := t.is_valid_int() and not t.begins_with("-")
+		if not (is_word or is_written) or (not mixed and is_written != written):
 			break
 		n += 1
 	return n
+
+
+static func _is_rounds(tokens: PackedStringArray, at: int) -> bool:
+	return at < tokens.size() and tokens[at] in ["round", "rounds"]

@@ -91,6 +91,25 @@ func test_fire_engineer_and_route_orders() -> void:
 	assert_int(alpha.mover.route).is_equal(PathGrid.Route.COVER)
 
 
+func test_fire_discipline_orders() -> void:
+	var alpha := _unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
+	alpha.mover.start(PackedVector2Array([Vector2(500, 1000)]), Vector2(500, 1000), 0, false)
+	var net := _net()
+	net.transmit("alpha hold fire")
+	assert_int(alpha.combat_mode).is_equal(Stance.CombatMode.FORCED_HOLD_FIRE)
+	assert_bool(alpha.mover.has_destination()).is_true()  # keeps moving
+	net.transmit("alpha return fire only")
+	assert_int(alpha.combat_mode).is_equal(Stance.CombatMode.DO_NOT_FIRE_UNLESS_FIRED_UPON)
+	net.transmit("alpha weapons free")
+	assert_int(alpha.combat_mode).is_equal(Stance.CombatMode.OPEN_FIRE)
+	_drain(net)
+	var lines := Content.voice_lines()
+	(
+		assert_bool(lines.acknowledgements_for("OPEN_FIRE").has(sent[2].trim_prefix("ALPHA, ")))
+		. is_true()
+	)
+
+
 func test_refusals_are_answered() -> void:
 	_unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
 	var net := _net()

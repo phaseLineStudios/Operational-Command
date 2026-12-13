@@ -72,6 +72,12 @@ func execute(o: RadioOrder) -> Failure:
 			r = orders.fire(u, dest, o.fire_kind, o.rounds)
 		RadioOrder.Kind.ENGINEER:
 			r = orders.engineer(u, o.engineer_task, dest if dest.is_finite() else u.position_m)
+		RadioOrder.Kind.HOLD_FIRE:
+			r = orders.set_combat_mode(u, Stance.CombatMode.FORCED_HOLD_FIRE)
+		RadioOrder.Kind.OPEN_FIRE:
+			r = orders.set_combat_mode(u, Stance.CombatMode.OPEN_FIRE)
+		RadioOrder.Kind.RETURN_FIRE:
+			r = orders.set_combat_mode(u, Stance.CombatMode.DO_NOT_FIRE_UNLESS_FIRED_UPON)
 	return _failure(r)
 
 

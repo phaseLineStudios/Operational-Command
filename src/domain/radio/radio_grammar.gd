@@ -75,6 +75,9 @@ const ACTIONS: Dictionary[String, RadioOrder.Kind] = {
 	"engineer": RadioOrder.Kind.ENGINEER,
 	"blow": RadioOrder.Kind.ENGINEER,
 	"demolish": RadioOrder.Kind.ENGINEER,
+	"@holdfire": RadioOrder.Kind.HOLD_FIRE,
+	"@openfire": RadioOrder.Kind.OPEN_FIRE,
+	"@returnfire": RadioOrder.Kind.RETURN_FIRE,
 }
 ## Compass directions: token -> unit vector (north is -y).
 const DIRECTIONS: Dictionary[String, Vector2] = {
@@ -206,6 +209,15 @@ const PHRASES: Dictionary[String, String] = {
 	"keep to cover": "@cover",
 	"use cover": "@cover",
 	"stay in cover": "@cover",
+	"hold fire": "@holdfire",
+	"cease fire": "@holdfire",
+	"weapons hold": "@holdfire",
+	"open fire": "@openfire",
+	"weapons free": "@openfire",
+	"fire at will": "@openfire",
+	"return fire": "@returnfire",
+	"return fire only": "@returnfire",
+	"weapons tight": "@returnfire",
 }
 ## Words that mean nothing to an order (radio procedure, articles, prepositions).
 const IGNORED: Array[String] = [

@@ -6,16 +6,15 @@ extends RefCounted
 ## Word list of the speech model, one word per line.
 const WORDS_PATH := "res://third_party/vosk/small-en-us/words.txt"
 
-static var _known: Dictionary[String, bool] = {}
 
-
-## Words of [param words] the model cannot recognise ([code][unk][/code] aside).
+## Words of [param words] the model cannot recognise ([code][unk][/code] aside). Reads the
+## list once per call and keeps only the words asked about (the full list is ~150k words).
 static func missing(words: PackedStringArray) -> PackedStringArray:
-	if _known.is_empty():
-		for w in FileAccess.get_file_as_string(WORDS_PATH).split("\n", false):
-			_known[w] = true
-	var out := PackedStringArray()
+	var wanted: Dictionary[String, bool] = {}
 	for w in words:
-		if w != "[unk]" and not _known.has(w):
-			out.append(w)
-	return out
+		if w != "[unk]":
+			wanted[w] = true
+	var file := FileAccess.open(WORDS_PATH, FileAccess.READ)
+	while file != null and not wanted.is_empty() and not file.eof_reached():
+		wanted.erase(file.get_line())
+	return PackedStringArray(wanted.keys())
