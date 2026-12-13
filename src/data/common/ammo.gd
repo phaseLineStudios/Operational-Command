@@ -48,3 +48,13 @@ static func all() -> Array[Type]:
 		if v != Type.NONE:
 			out.append(v as Type)
 	return out
+
+
+## Mortar and artillery rounds, fired as fire missions rather than direct fire.
+static func is_indirect(type: Type) -> bool:
+	return type >= Type.MORTAR_AP and type <= Type.ARTILLERY_ILLUM
+
+
+## Engineer stores (mines, demolition charges, bridging), used by engineer tasks.
+static func is_engineer(type: Type) -> bool:
+	return type >= Type.ENGINEER_MINE and type <= Type.ENGINEER_BRIDGE

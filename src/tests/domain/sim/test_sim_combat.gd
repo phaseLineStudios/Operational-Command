@@ -1,0 +1,175 @@
+extends GdUnitTestSuite
+## Spotting, direct fire, fire discipline, postures and morale.
+
+const Fixture := preload("res://tests/domain/sim/sim_fixture.gd")
+
+var fx := Fixture.new()
+
+
+func test_spotting_range_woods_night_fog_and_smoke() -> void:
+	var w := fx.world()
+	var a := fx.add(w, Fixture.infantry(), Vector2(100, 1500))
+	var near := fx.add(w, Fixture.infantry(), Vector2(100, 1000), Stance.Side.ENEMY)
+	var far := fx.add(w, Fixture.infantry(), Vector2(100, 2000 - 1), Stance.Side.ENEMY)
+	assert_bool(w.los.can_see(a, near)).is_true()
+	far.position_m = Vector2(1900, 100)
+	assert_bool(w.los.can_see(a, far)).is_false()
+	var hidden := fx.add(w, Fixture.infantry(), Vector2(300, 300), Stance.Side.ENEMY)
+	var watcher := fx.add(w, Fixture.infantry(), Vector2(300, 1100))
+	assert_bool(w.los.can_see(watcher, hidden)).is_false()
+	w.start_time_of_day_s = 23.0 * 3600.0
+	near.position_m = Vector2(100, 900)
+	assert_bool(w.los.can_see(a, near)).is_false()
+	w.start_time_of_day_s = 12.0 * 3600.0
+	w.weather.fog_m = 300.0
+	assert_bool(w.los.can_see(a, near)).is_false()
+	w.weather.fog_m = 8000.0
+	w.add_zone(SimZone.new(SimZone.Kind.SMOKE, Vector2(100, 1200), 75.0, 0, INF))
+	assert_bool(w.los.can_see(a, near)).is_false()
+
+
+func test_contacts_are_reported_and_lost() -> void:
+	var w := fx.world()
+	var a := fx.add(w, Fixture.infantry(), Vector2(100, 1900))
+	var e := fx.add(w, Fixture.infantry(), Vector2(100, 1400), Stance.Side.ENEMY)
+	e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	a.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	var gained: Array[SimUnit] = []
+	w.events.contact_gained.connect(func(o: SimUnit, _t: SimUnit) -> void: gained.append(o))
+	w.step()
+	assert_array(gained).contains_exactly_in_any_order([a, e])
+	assert_array(w.spotting.targets_of(a)).contains_exactly([e])
+	assert_bool(w.spotting.is_spotted(e)).is_true()
+	w.orders.move(e, Vector2(100, 100), 0.0, true)
+	Fixture.run(w, 300.0)
+	assert_array(w.spotting.targets_of(a)).is_empty()
+
+
+func test_fire_discipline() -> void:
+	var w := fx.world()
+	var hold := fx.add(w, Fixture.infantry(), Vector2(100, 1500))
+	var ret := fx.add(w, Fixture.infantry(), Vector2(200, 1400))
+	var e := fx.add(w, Fixture.infantry(), Vector2(200, 1000), Stance.Side.ENEMY)
+	hold.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	ret.combat_mode = Stance.CombatMode.DO_NOT_FIRE_UNLESS_FIRED_UPON
+	e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	var shooters: Array[SimUnit] = []
+	w.events.unit_fired.connect(
+		func(a: SimUnit, _t: SimUnit, _x: Ammo.Type) -> void: shooters.append(a)
+	)
+	Fixture.run(w, 30.0)
+	assert_array(shooters).is_empty()
+	e.combat_mode = Stance.CombatMode.OPEN_FIRE
+	Fixture.run(w, 30.0)
+	assert_array(shooters).contains([e, ret]).not_contains([hold])
+
+
+func test_direct_fire_uses_ammo_and_hurts() -> void:
+	var w := fx.world()
+	var a := fx.add(w, Fixture.infantry(), Vector2(100, 1500))
+	var e := fx.add(w, Fixture.infantry(), Vector2(100, 1000), Stance.Side.ENEMY)
+	e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	Fixture.run(w, 60.0)
+	assert_int(a.ammo[Ammo.Type.SMALL_ARMS]).is_less(900)
+	assert_float(e.strength).is_less(36.0)
+	assert_float(e.injured).is_greater(0.0)
+	assert_float(e.cohesion).is_less(1.0)
+	assert_float(e.morale).is_less(0.9)
+
+
+func test_out_of_ammo_stops_firing() -> void:
+	var w := fx.world()
+	var a := fx.add(w, Fixture.infantry(), Vector2(100, 1500))
+	var e := fx.add(w, Fixture.infantry(), Vector2(100, 1000), Stance.Side.ENEMY)
+	e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	a.ammo[Ammo.Type.SMALL_ARMS] = 0
+	Fixture.run(w, 60.0)
+	assert_float(e.strength).is_equal(36.0)
+
+
+func test_tanks_wreck_vehicles() -> void:
+	var w := fx.world()
+	var a := fx.add(w, Fixture.tanks(), Vector2(100, 1500))
+	var e := fx.add(w, Fixture.tanks(), Vector2(100, 1000), Stance.Side.ENEMY)
+	e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	Fixture.run(w, 60.0)
+	assert_float(e.equipment).is_less(0.9)
+	assert_int(a.ammo[Ammo.Type.TANK_GUN]).is_less(160)
+
+
+func test_dug_in_defenders_take_less_damage() -> void:
+	var w := fx.world()
+	var d := fx.add(w, Fixture.infantry(), Vector2(100, 1000), Stance.Side.ENEMY)
+	var a := fx.add(w, Fixture.infantry(), Vector2(100, 1500))
+	var open := w.combat.factors(w, a, d)
+	w.orders.defend(d)
+	Fixture.run(w, CombatSystem.DUG_IN_AFTER_S + 1.0)
+	assert_bool(CombatSystem.is_dug_in(d)).is_true()
+	assert_float(w.combat.factors(w, a, d).y).is_less(open.y)
+
+
+func test_recon_sees_further_and_only_returns_fire() -> void:
+	var w := fx.world()
+	var r := fx.add(w, Fixture.infantry(), Vector2(100, 1500))
+	var e := fx.add(w, Fixture.infantry(), Vector2(100, 1000), Stance.Side.ENEMY)
+	var normal := w.los.spot_range_m(r, e, 500.0)
+	w.orders.recon(r)
+	assert_float(w.los.spot_range_m(r, e, 500.0)).is_greater(normal)
+	assert_bool(CombatSystem.may_fire_at(w, r, e)).is_false()
+	r.fired_on_by[e.id] = w.time_s
+	assert_bool(CombatSystem.may_fire_at(w, r, e)).is_true()
+
+
+func test_shaken_then_broken_unit_refuses_orders_and_falls_back() -> void:
+	var w := fx.world()
+	var u := fx.add(w, Fixture.infantry(), Vector2(500, 1000))
+	var e := fx.add(w, Fixture.infantry(), Vector2(500, 600), Stance.Side.ENEMY)
+	e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	u.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	var bands: Array[SimUnit.MoraleState] = []
+	w.events.morale_changed.connect(
+		func(_u: SimUnit, _p: SimUnit.MoraleState, n: SimUnit.MoraleState) -> void: bands.append(n)
+	)
+	w.morale.shift(w, u, -0.4)
+	assert_array(bands).contains_exactly([SimUnit.MoraleState.SHAKEN])
+	w.morale.shift(w, u, -0.3)
+	assert_int(u.morale_state()).is_equal(SimUnit.MoraleState.BROKEN)
+	assert_int(w.orders.move(u, Vector2(100, 100))).is_equal(SimOrders.Result.BROKEN)
+	Fixture.run(w, 30.0)
+	assert_float(u.position_m.y).is_greater(1050.0)
+	assert_bool(u.surrendered).is_false()
+
+
+func test_broken_and_weak_in_contact_surrenders() -> void:
+	var w := fx.world()
+	var u := fx.add(w, Fixture.infantry(), Vector2(500, 1000))
+	var e := fx.add(w, Fixture.infantry(), Vector2(500, 600), Stance.Side.ENEMY)
+	e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	var gave_up: Array[SimUnit] = []
+	w.events.unit_surrendered.connect(func(x: SimUnit) -> void: gave_up.append(x))
+	u.strength = 10.0
+	u.morale = 0.1
+	var e_morale := e.morale
+	Fixture.run(w, 1.0)
+	assert_array(gave_up).contains_exactly([u])
+	assert_bool(u.is_active()).is_false()
+	assert_float(e.morale).is_greater(e_morale)
+	assert_int(w.orders.hold(u)).is_equal(SimOrders.Result.OUT_OF_ACTION)
+
+
+func test_rest_out_of_contact_restores_morale() -> void:
+	var w := fx.world()
+	var u := fx.add(w, Fixture.infantry(), Vector2(500, 1000))
+	u.morale = 0.5
+	Fixture.run(w, MoraleSystem.REST_AFTER_S + 30.0)
+	assert_float(u.morale).is_greater(0.6)
+	Fixture.run(w, 300.0)
+	assert_float(u.morale).is_equal_approx(0.9, 0.001)
+
+
+func test_retreat_moves_away_from_the_enemy() -> void:
+	var w := fx.world()
+	var u := fx.add(w, Fixture.infantry(), Vector2(500, 1000))
+	fx.add(w, Fixture.infantry(), Vector2(500, 1800), Stance.Side.ENEMY)
+	var p := w.orders.retreat_point(u, 500.0)
+	assert_vector(p).is_equal_approx(Vector2(500, 500), Vector2(1, 1))

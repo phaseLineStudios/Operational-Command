@@ -1,0 +1,196 @@
+class_name SimUnit
+extends RefCounted
+## One unit during a mission: where it is, what it has left and what it is doing.
+##
+## Its [member template] is shared with every unit of the same type and is never changed;
+## everything that changes in play lives here and is saved through [method to_state].
+
+## Combat posture set by attack / defend / recon orders.
+enum Posture { NONE, ATTACK, DEFEND, RECON }
+## Morale band; see [method morale_state].
+enum MoraleState { STEADY, SHAKEN, BROKEN }
+## How full a supply (ammunition or fuel) is, against the template's thresholds.
+enum Level { OK, LOW, CRITICAL, EMPTY }
+## Movement trouble from the environment.
+enum Hazard { NONE, LOST, BOGGED, STUCK }
+
+## Morale below this is shaken.
+const SHAKEN_BELOW := 0.6
+## Morale below this is broken.
+const BROKEN_BELOW := 0.3
+## Fuel every fuel-using unit carries (the old game's default for all units).
+const FUEL_CAPACITY := 100.0
+## Fuel fraction at or below which fuel is low / critical.
+const FUEL_LOW := 0.25
+const FUEL_CRITICAL := 0.1
+
+## Mission-unique id (the scenario's placement id or the deployed unit id).
+var id: String
+var callsign: String
+## The unit type. Read-only.
+var template: UnitData
+var side: Stance.Side
+## True for units the player commands.
+var playable: bool
+var position_m: Vector2
+var combat_mode: Stance.CombatMode = Stance.CombatMode.OPEN_FIRE
+var behaviour: Stance.Behaviour = Stance.Behaviour.SAFE
+var posture: Posture = Posture.NONE
+## Soldiers able to fight.
+var strength: float
+## Soldiers wounded so far (for the debrief).
+var injured: float = 0.0
+## Fraction of vehicles and heavy equipment working, 0–1.
+var equipment: float = 1.0
+## How well the unit holds together, 0–1; falls with casualties.
+var cohesion: float = 1.0
+## 0–1; see [method morale_state].
+var morale: float
+var experience: float = 0.0
+## Rounds left per ammunition type.
+var ammo: Dictionary[Ammo.Type, int] = {}
+## Fuel left; only meaningful when [method uses_fuel].
+var fuel: float = FUEL_CAPACITY
+## Stock a supply unit can hand out ("fuel", or anything else as ammunition), copied from the
+## template so each supply unit has its own.
+var stock: Dictionary[String, float] = {}
+## Gave up; out of action but not destroyed.
+var surrendered: bool = false
+## Movement state and path.
+var mover := UnitMover.new()
+## Metres moved in the last tick (fuel use).
+var moved_m: float = 0.0
+## Metres climbed in the last tick (fuel use).
+var climb_m: float = 0.0
+## Seconds since the unit last moved (digging in).
+var stationary_s: float = 0.0
+## Mission time this unit was last hit, or -INF.
+var last_hit_s: float = -INF
+## Mission time each enemy last fired at this unit, by unit id (return fire).
+var fired_on_by: Dictionary[String, float] = {}
+## Mission time the unit may fire again.
+var next_shot_s: float = 0.0
+var hazard: Hazard = Hazard.NONE
+## Seconds spent in the current hazard.
+var hazard_s: float = 0.0
+## Wander while lost, metres per second.
+var drift_mps: Vector2 = Vector2.ZERO
+
+
+## A unit at full strength placed by the scenario, or carrying [param state] over from the
+## campaign.
+static func create(placed: PlacedUnit, p_template: UnitData, state: UnitState = null) -> SimUnit:
+	var u := SimUnit.new()
+	u.id = placed.id
+	u.callsign = placed.callsign
+	u.template = p_template
+	u.side = placed.side
+	u.playable = placed.playable
+	u.position_m = placed.position_m
+	u.combat_mode = placed.combat_mode
+	u.behaviour = placed.behaviour
+	u.morale = p_template.morale
+	u.strength = p_template.strength
+	u.ammo = p_template.ammo_caps.duplicate()
+	u.stock = p_template.throughput.duplicate()
+	u.experience = p_template.base_experience
+	if state:
+		u.strength = state.strength
+		u.injured = state.injured
+		u.equipment = state.equipment
+		u.cohesion = state.cohesion
+		u.experience = state.experience
+		for t: Ammo.Type in state.ammo:
+			u.ammo[t] = state.ammo[t]
+	return u
+
+
+## The state to carry into the next mission of a campaign.
+func to_state() -> UnitState:
+	var s := UnitState.new()
+	s.strength = strength
+	s.injured = injured
+	s.equipment = equipment
+	s.cohesion = cohesion
+	s.experience = experience
+	s.ammo = ammo.duplicate()
+	return s
+
+
+## Still fighting: not destroyed and not surrendered.
+func is_active() -> bool:
+	return strength > 0.0 and not surrendered
+
+
+## Strength left as a fraction of the template's, 0–1.
+func strength_ratio() -> float:
+	return clampf(strength / maxf(template.strength, 1.0), 0.0, 1.0)
+
+
+func morale_state() -> MoraleState:
+	if morale < BROKEN_BELOW:
+		return MoraleState.BROKEN
+	if morale < SHAKEN_BELOW:
+		return MoraleState.SHAKEN
+	return MoraleState.STEADY
+
+
+## True when moving this tick, false when stopped, paused or blocked.
+func is_moving() -> bool:
+	return mover.state == UnitMover.State.MOVING
+
+
+## Foot units walk; everything else burns fuel.
+func uses_fuel() -> bool:
+	return template.mobility != Mobility.Profile.FOOT
+
+
+## Has vehicles in its equipment list (armour damage applies).
+func is_vehicle() -> bool:
+	for item in template.equipment_in(EquipmentItem.Category.VEHICLE):
+		if item.count > 0:
+			return true
+	return false
+
+
+## Can fire missions: carries mortar or artillery rounds.
+func is_artillery() -> bool:
+	for t: Ammo.Type in template.ammo_caps:
+		if template.ammo_caps[t] > 0 and Ammo.is_indirect(t):
+			return true
+	return false
+
+
+## Can lay mines, blow crossings or bridge gaps.
+func is_engineer() -> bool:
+	if template.is_engineer:
+		return true
+	for t: Ammo.Type in template.ammo_caps:
+		if template.ammo_caps[t] > 0 and Ammo.is_engineer(t):
+			return true
+	return false
+
+
+## Level of ammunition [param t] against the template's cap; OK when the type has no cap.
+func ammo_level(t: Ammo.Type) -> Level:
+	var cap: int = template.ammo_caps.get(t, 0)
+	if cap <= 0:
+		return Level.OK
+	var have: int = ammo.get(t, 0)
+	return _level(float(have) / cap, template.ammo_low_threshold, template.ammo_critical_threshold)
+
+
+func fuel_level() -> Level:
+	if not uses_fuel():
+		return Level.OK
+	return _level(fuel / FUEL_CAPACITY, FUEL_LOW, FUEL_CRITICAL)
+
+
+static func _level(ratio: float, low: float, critical: float) -> Level:
+	if ratio <= 0.0:
+		return Level.EMPTY
+	if ratio <= critical:
+		return Level.CRITICAL
+	if ratio <= low:
+		return Level.LOW
+	return Level.OK

@@ -105,6 +105,19 @@ func cell_center_m(c: Vector2i) -> Vector2:
 	return (Vector2(c) + Vector2(0.5, 0.5)) * CELL_M
 
 
+## Make passable cells within [param radius_m] of [param centre_m] [param factor] times as costly
+## to path through (e.g. a side's own minefield).
+func scale_cost_in_circle(centre_m: Vector2, radius_m: float, factor: float) -> void:
+	var lo := cell_at(centre_m - Vector2(radius_m, radius_m))
+	var hi := cell_at(centre_m + Vector2(radius_m, radius_m))
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			var c := Vector2i(x, y)
+			if _astar.is_point_solid(c) or cell_center_m(c).distance_to(centre_m) > radius_m:
+				continue
+			_astar.set_point_weight_scale(c, _astar.get_point_weight_scale(c) * factor)
+
+
 # [param c], or the nearest passable cell within SNAP_CELLS rings (c itself if none).
 func _passable_near(c: Vector2i) -> Vector2i:
 	if not _astar.is_point_solid(c):
