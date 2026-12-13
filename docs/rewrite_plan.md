@@ -221,7 +221,7 @@ Built bottom-up, one layer at a time, each phase ending with tests passing. A **
 | 2 ✅ | Terrain model, pathfinding, map renderer, NATO symbols | Maps render identically; pathfinding tests pass |
 | 3 ✅ | Simulation: world, unit state, movement, line of sight, combat, morale, ammo, fuel, artillery, engineers, environmental behaviour | Headless mission tests pass |
 | 4 ✅ | Radio: grammar, parser, order execution, speech wrappers, unit replies | Every order type parses and executes in tests |
-| 5 | Triggers and AI | The existing scenarios' triggers and tasks behave as before |
+| 5 ✅ | Triggers and AI | The existing scenarios' triggers and tasks behave as before |
 | 6 | HQ table: camera, props, map, drawing, counters, documents, timer, radio, subtitles, environment | A mission can be played end to end with voice |
 | 7 | Flow screens, saves, scoring, debrief | Full campaign loop from main menu to debrief and back |
 | 8 | Editors: shared framework, terrain, scenario, unit, campaign | Existing content can be opened, edited and saved; play-test works |
@@ -345,3 +345,31 @@ Changed or dropped:
 Carried to later phases:
 - Phase 5: reinforcements with callsigns outside the NATO alphabet must be added to the radio (`RadioNet.grammar.add_callsign` and a new vocabulary for `SpeechToText`); triggers read `RadioNet.last_transmission` and `custom_command_heard`.
 - Phase 6: the radio prop calls `SpeechToText.start/stop` on push-to-talk, feeds `result` to `RadioNet.transmit`, calls `RadioNet.update` while `TextToSpeech` is not speaking, plays squelch / static (old `RadioSfx`, `RadioSignalModulator`), and shows `RadioNet.suggestions` in the subtitles. Optional: a Piper "finished" signal and Linux builds of both extensions (they are ours, in `dependencies/`).
+
+### Phase 5 findings (2026-12-13)
+
+Decided with the user:
+- Trigger scripts keep the old language (statements, `var`, `if` / `elif` / `else`, `;`, `#`, sleep / sleep_ui, blocking dialogs, every old API function). A new interpreter (`ScriptProgram` / `ScriptRun`) parses them once and checks every function and name at mission load; problems are logged and listed in `TriggerSystem.problems`. Scripts can only call the API's own functions and a few built-ins.
+- The mission ends when every objective is decided and no script is still running (2 s grace), when a script calls `end_mission()`, or when the player ends it. The old game ended only when all succeeded or all failed.
+- A patrol loops while it is the last task or the next task waits on a trigger; otherwise it walks one lap.
+- Each side has a commander (`Commander`) for the non-player units with no task left. Authors steer it with a `CommanderIntent` per side (posture DEFEND / ATTACK / DELAY / SCREEN, HOLD / TAKE / FALL_BACK areas), per-unit `PlacedUnit.control` (tasks then commander, tasks only, commander only) and `stay_put`, and trigger functions (`set_posture`, `add_commander_area`, `clear_commander_areas`, `give_to_commander`, `take_from_commander`). It plans from what its side has seen, fires its guns at what it sees now (never danger close), and difficulty only changes how often it re-plans and when the reserve joins. Old units default to stay put (exact position, author's fire discipline).
+- Allies (non-player friendly units) call contacts on the radio, nothing else.
+
+Old features that did not work:
+- `fail_objective` completed the objective.
+- Statements were split on every `;`, also inside strings; `var x := ...` declared a variable named "x :"; a line ending in a word like "command" was joined to the next ("and" matched its end).
+- Two transmissions in one frame: triggers only saw the second. Triggers are now checked as each one is heard.
+- A defend task's hold time was ignored; the patrol loop flag could not be set in the editor; enemy units without tasks stood still.
+
+Changed or dropped:
+- A trigger's required duration counts mission time only (not real time while paused). Presence counts units still fighting; `is_unit_destroyed` is also true for surrendered units.
+- The old runner's "wait until contact" (not settable in the editor) and `synced_units` (editor-only, unused) are not used.
+- Scripted tasks never re-order a player's unit; enemy and allied tasks are re-issued after a unit is turned aside (morale fall-back, stuck).
+
+Content problems found (not changed; the author decides):
+- us_crested_cap: `tutorial_unit_monitor` uses `armor_cs`, which is never set. `tutorial_units_dead_fail`'s condition `... and get_global("armor_callsign", "BRAVO")` is always true, so losing the recon unit alone fails the tutorial. `ambush_reports` calls `show_dialog(text, pos)` with the position where the pause flag goes, so that dialog never shows (also in the old game).
+- Rhine_Bridge asks for terrain `rhine_bridge` but the file is `Rhine_Bridge.json`: it loads on Windows only.
+
+Carried to later phases:
+- Phase 6: the HQ table owns the `Mission`: calls `update(delta)` every frame, starts / pauses the world, shows `triggers.dialog_opened` dialogs (`ScriptDialog.target` names a table item, e.g. "%Radio") and calls `close_dialog()`, and sets `triggers.drawings` / `triggers.counters`. Build the path grids while loading (the first commander plan builds them: about 160 ms on Rhine_Bridge).
+- Phase 8: the scenario editor needs the unit control mode and stay-put toggle, and an editor for each side's commander intent and areas.
