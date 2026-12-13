@@ -116,9 +116,12 @@ static func from_dict(r: DictReader) -> TerrainData:
 	var elev := r.child("elevation")
 	t.base_elevation_m = elev.integer("base_m")
 	t.contour_interval_m = elev.integer("contour_interval_m", t.contour_interval_m)
-	t.elevation = decode_elevation(
-		elev.integer("width"), elev.integer("height"), elev.string("data")
-	)
+	var w := elev.integer("width")
+	var h := elev.integer("height")
+	var data := elev.string("data")
+	t.elevation = decode_elevation(w, h, data)
+	if t.elevation == null and not data.is_empty():
+		elev.issues.append("%s: data does not decode to %dx%d samples" % [t.id, w, h])
 	t.fit_elevation()
 	for s in r.children("surfaces"):
 		t.surfaces.append(TerrainSurface.from_dict(s))

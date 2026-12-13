@@ -13,6 +13,14 @@ const _CATEGORY := "Content"
 ## Folder holding terrain brush resources.
 @export_dir var brush_dir: String = "res://assets/terrain_brushes"
 
+## Each content kind (its folder under [member data_dir]) -> [its migrator, its builder].
+var _kinds: Dictionary[String, Array] = {
+	"units": [UnitData.migrator, UnitData.from_dict],
+	"unit_categories": [UnitCategory.migrator, UnitCategory.from_dict],
+	"campaigns": [CampaignData.migrator, CampaignData.from_dict],
+	"scenarios": [ScenarioData.migrator, ScenarioData.from_dict],
+	"terrains": [TerrainData.migrator, TerrainData.from_dict],
+}
 var _cache: Dictionary[String, Dictionary] = {}
 var _ammo_damage: AmmoDamageTable = preload("res://assets/configs/ammo_damage.tres")
 var _terrain_effects: TerrainEffectsConfig = preload("res://assets/configs/terrain_effects.tres")
@@ -157,42 +165,15 @@ func _kind_cache(kind: String) -> Dictionary:
 
 
 func _load(kind: String, path: String) -> Resource:
-	var result := DataFile.read(path, _migrator(kind))
+	var steps: Array = _kinds[kind]
+	var migrator: Callable = steps[0]
+	var build: Callable = steps[1]
+	var schema: SchemaMigrator = migrator.call()
+	var result := DataFile.read(path, schema)
 	if not result.ok:
 		Log.error(_CATEGORY, result.error)
 		return null
-	var res := _build(kind, result.reader)
+	var res: Resource = build.call(result.reader)
 	for issue in result.reader.issues:
 		Log.warn(_CATEGORY, issue)
 	return res
-
-
-static func _migrator(kind: String) -> SchemaMigrator:
-	match kind:
-		"units":
-			return UnitData.migrator()
-		"unit_categories":
-			return UnitCategory.migrator()
-		"campaigns":
-			return CampaignData.migrator()
-		"scenarios":
-			return ScenarioData.migrator()
-		"terrains":
-			return TerrainData.migrator()
-	push_error("Unknown content kind %s" % kind)
-	return SchemaMigrator.new(kind, [])
-
-
-static func _build(kind: String, r: DictReader) -> Resource:
-	match kind:
-		"units":
-			return UnitData.from_dict(r)
-		"unit_categories":
-			return UnitCategory.from_dict(r)
-		"campaigns":
-			return CampaignData.from_dict(r)
-		"scenarios":
-			return ScenarioData.from_dict(r)
-		"terrains":
-			return TerrainData.from_dict(r)
-	return null

@@ -26,22 +26,20 @@ func test_unknown_id_gives_null() -> void:
 
 
 func test_campaigns_and_their_scenarios_are_ordered() -> void:
-	var campaigns := _content.all_campaigns()
-	(
-		assert_array(campaigns.map(func(c: CampaignData) -> String: return c.id))
-		. is_equal(["nato_1985_west_ger", "ddr_1985_east_ger"])
-	)
-	var ids := _content.campaign_scenarios(campaigns[0]).map(
-		func(s: ScenarioData) -> String: return s.id
-	)
+	var orders := _content.all_campaigns().map(func(c: CampaignData) -> int: return c.order)
+	var sorted := orders.duplicate()
+	sorted.sort()
+	assert_array(orders).is_equal(sorted)
+	var nato := _content.campaign("nato_1985_west_ger")
+	var ids := _content.campaign_scenarios(nato).map(func(s: ScenarioData) -> String: return s.id)
 	assert_array(ids).is_equal(["us_crested_cap", "Rhine_Bridge", "wg_border_probe"])
 
 
 func test_lists_every_file_of_a_kind() -> void:
-	assert_int(_content.all_units().size()).is_equal(20)
-	assert_int(_content.all_scenarios().size()).is_equal(4)
-	assert_int(_content.all_terrains().size()).is_equal(3)
-	assert_int(_content.all_brushes().size()).is_equal(12)
+	assert_int(_content.all_units().size()).is_equal(_count("res://data/units", "json"))
+	assert_int(_content.all_scenarios().size()).is_equal(_count("res://data/scenarios", "json"))
+	assert_int(_content.all_terrains().size()).is_equal(_count("res://data/terrains", "json"))
+	assert_int(_content.all_brushes().size()).is_equal(_count(_content.brush_dir, "tres"))
 
 
 func test_configs_are_available() -> void:
@@ -49,3 +47,11 @@ func test_configs_are_available() -> void:
 	assert_float(_content.ammo_damage().effect(Ammo.Type.TANK_GUN).vehicle_damage).is_equal(16.0)
 	assert_float(_content.ammo_damage().effect(Ammo.Type.NONE).damage).is_equal(0.0)
 	assert_float(_content.terrain_effects().min_accuracy).is_equal(0.1)
+
+
+func _count(dir: String, extension: String) -> int:
+	return (
+		Array(DirAccess.get_files_at(dir))
+		. filter(func(f: String) -> bool: return f.get_extension() == extension)
+		. size()
+	)

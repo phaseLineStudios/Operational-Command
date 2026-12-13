@@ -33,6 +33,11 @@ func keys() -> Array[String]:
 	return out
 
 
+## A deep copy of the whole object.
+func to_dict() -> Dictionary:
+	return _data.duplicate(true)
+
+
 ## The value under [param key] without any type check.
 func raw(key: String, default: Variant = null) -> Variant:
 	return _data.get(key, default)
@@ -174,7 +179,8 @@ func child(key: String) -> DictReader:
 	return DictReader.new({}, _join(key), issues)
 
 
-## Readers over each object in the list under [param key]; other entries are reported and skipped.
+## Readers over each object in the list under [param key]. Other entries are reported and
+## read as empty objects, so list positions (which other data may refer to) stay the same.
 func children(key: String) -> Array[DictReader]:
 	var out: Array[DictReader] = []
 	var list := _list(key)
@@ -185,6 +191,7 @@ func children(key: String) -> Array[DictReader]:
 			out.append(DictReader.new(d, "%s[%d]" % [_join(key), i], issues))
 		else:
 			_issue("%s[%d]" % [key, i], "object", item)
+			out.append(DictReader.new({}, "%s[%d]" % [_join(key), i], issues))
 	return out
 
 

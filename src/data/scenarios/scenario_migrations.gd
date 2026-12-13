@@ -168,6 +168,6 @@ static func _map(list: Variant, step: Callable) -> Array:
 	var out := []
 	if list is Array:
 		for item: Variant in list:
-			if item is Dictionary:
-				out.append(step.call(item))
+			# Malformed entries become empty ones so positions referred to by index stay put.
+			out.append(step.call(SchemaMigrator.dict_or_empty(item)))
 	return out

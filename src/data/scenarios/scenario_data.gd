@@ -100,13 +100,9 @@ static func from_dict(r: DictReader) -> ScenarioData:
 	for t in r.children("triggers"):
 		s.triggers.append(ScenarioTrigger.from_dict(t))
 	for t in r.children("tasks"):
-		var task := ScenarioTask.from_dict(t)
-		if task:
-			s.tasks.append(task)
+		s.tasks.append(ScenarioTask.from_dict(t))
 	for d in r.children("drawings"):
-		var drawing := ScenarioDrawing.from_dict(d)
-		if drawing:
-			s.drawings.append(drawing)
+		s.drawings.append(ScenarioDrawing.from_dict(d))
 	for c in r.children("custom_commands"):
 		s.custom_commands.append(CustomCommand.from_dict(c))
 	return s

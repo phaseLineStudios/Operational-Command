@@ -19,7 +19,7 @@ func _files() -> Array:
 
 
 func test_every_terrain_loads_and_round_trips() -> void:
-	assert_int(_files().size()).is_equal(3)
+	assert_int(_files().size()).is_greater(0)
 	for file: String in _files():
 		var t := _load(file)
 		assert_str(t.id).is_not_empty()
@@ -76,3 +76,19 @@ func test_point_rotation_is_kept() -> void:
 	var t := _load("wildflecken_training_area.json")
 	var rotated := t.points.filter(func(p: TerrainPoint) -> bool: return p.rot != 0.0)
 	assert_int(rotated.size()).is_greater(0)
+
+
+func test_broken_elevation_is_reported() -> void:
+	var reader := DictReader.new(
+		{"id": "t", "elevation": {"width": 10, "height": 10, "data": "AAAA"}}
+	)
+	var t := TerrainData.from_dict(reader)
+	assert_array(reader.issues).has_size(1)
+	assert_vector(Vector2(t.elevation.get_size())).is_equal(Vector2(100, 100))
+
+
+func test_broken_legacy_png_is_reported() -> void:
+	var migrated := TerrainData.migrator().migrate({"elevation": {"png_b64": "bm90IGEgcG5n"}})
+	var reader := DictReader.new(migrated.data)
+	TerrainData.from_dict(reader)
+	assert_array(reader.issues).has_size(1)

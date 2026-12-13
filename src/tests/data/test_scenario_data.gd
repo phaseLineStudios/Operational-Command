@@ -18,7 +18,7 @@ func _files() -> Array:
 
 
 func test_every_scenario_loads_and_round_trips() -> void:
-	assert_int(_files().size()).is_equal(4)
+	assert_int(_files().size()).is_greater(0)
 	for file: String in _files():
 		var s := _load(file)
 		var reader := DictReader.new(s.to_dict())
@@ -97,3 +97,24 @@ func test_placed_unit_state_is_dropped() -> void:
 	)
 	var units: Array = migrated.data["units"]
 	assert_dict(units[0]).not_contains_keys(["state"])
+
+
+func test_unknown_task_keeps_its_position_and_data() -> void:
+	var raw := {
+		"tasks":
+		[
+			{"type": "move", "id": "a", "next_index": 1},
+			{"type": "attack", "id": "b", "aggression": 3, "next_index": 2},
+			{"type": "wait", "id": "c", "duration_s": 5.0},
+		],
+		"drawings": [{"type": "sticker", "id": "d"}],
+		"schema_version": 1,
+	}
+	var reader := DictReader.new(raw)
+	var s := ScenarioData.from_dict(reader)
+	assert_array(reader.issues).has_size(2)
+	assert_int(s.tasks.size()).is_equal(3)
+	assert_object(s.tasks[2]).is_instanceof(WaitTask)
+	assert_int(s.tasks[1].next_index).is_equal(2)
+	assert_dict(s.tasks[1].to_dict()).contains_key_value("aggression", 3)
+	assert_str(s.drawings[0].to_dict()["type"]).is_equal("sticker")

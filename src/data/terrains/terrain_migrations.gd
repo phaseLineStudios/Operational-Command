@@ -47,6 +47,8 @@ static func _legacy_elevation(old: Dictionary) -> Dictionary:
 		var img := Image.new()
 		if img.load_png_from_buffer(Marshalls.base64_to_raw(b64)) == OK:
 			return TerrainData.encode_elevation(img)
+		# Keep the bytes and an impossible size so the loader reports the broken heightmap.
+		return {"width": 0, "height": 0, "data": b64}
 	return {"width": 0, "height": 0, "data": ""}
 
 

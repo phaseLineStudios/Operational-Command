@@ -18,6 +18,11 @@ extends Resource
 ## Next task in the unit's chain; -1 when this is the last.
 @export var next_index: int = -1
 
+## The file's data when its type is unknown to this build; written back unchanged.
+## Such a task keeps its list position, so indices into the list stay valid; the
+## task runner skips it.
+var unknown_data: Dictionary = {}
+
 
 ## Name used in files, e.g. "move". Every subclass overrides this.
 func type_name() -> String:
@@ -25,6 +30,8 @@ func type_name() -> String:
 
 
 func to_dict() -> Dictionary:
+	if not unknown_data.is_empty():
+		return unknown_data.duplicate(true)
 	var d := {
 		"type": type_name(),
 		"id": id,
@@ -37,13 +44,15 @@ func to_dict() -> Dictionary:
 	return d
 
 
-## The task subclass for a file's "type", or null (with an issue recorded) when unknown.
+## The task subclass for a file's "type". An unknown type gives a plain [ScenarioTask]
+## holding [member unknown_data], and an issue is recorded.
 static func from_dict(r: DictReader) -> ScenarioTask:
 	var type := r.string("type")
 	var task := _create(type)
 	if task == null:
 		r.issues.append("task %s: unknown type '%s'" % [r.string("id"), type])
-		return null
+		task = ScenarioTask.new()
+		task.unknown_data = r.to_dict()
 	task.id = r.string("id")
 	task.unit_index = r.integer("unit_index", -1)
 	task.position_m = r.vec2("position_m")

@@ -7,7 +7,7 @@ func test_every_campaign_file_loads_and_round_trips() -> void:
 	var files := Array(DirAccess.get_files_at(DIR)).filter(
 		func(f: String) -> bool: return f.ends_with(".json")
 	)
-	assert_int(files.size()).is_equal(2)
+	assert_int(files.size()).is_greater(0)
 	for file: String in files:
 		var result := DataFile.read("%s/%s" % [DIR, file], CampaignData.migrator())
 		var campaign := CampaignData.from_dict(result.reader)

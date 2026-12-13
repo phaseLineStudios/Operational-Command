@@ -11,6 +11,10 @@ extends Resource
 @export var order: int = 0
 @export_range(0.0, 1.0, 0.01) var opacity: float = 1.0
 
+## The file's data when its type is unknown to this build; written back unchanged
+## and not drawn.
+var unknown_data: Dictionary = {}
+
 
 ## Name used in files: "stroke" or "stamp". Every subclass overrides this.
 func type_name() -> String:
@@ -18,6 +22,8 @@ func type_name() -> String:
 
 
 func to_dict() -> Dictionary:
+	if not unknown_data.is_empty():
+		return unknown_data.duplicate(true)
 	var d := {
 		"type": type_name(),
 		"id": id,
@@ -30,7 +36,8 @@ func to_dict() -> Dictionary:
 	return d
 
 
-## The drawing subclass for a file's "type", or null (with an issue recorded) when unknown.
+## The drawing subclass for a file's "type". An unknown type gives a plain
+## [ScenarioDrawing] holding [member unknown_data], and an issue is recorded.
 static func from_dict(r: DictReader) -> ScenarioDrawing:
 	var type := r.string("type")
 	var drawing: ScenarioDrawing = null
@@ -41,7 +48,8 @@ static func from_dict(r: DictReader) -> ScenarioDrawing:
 			drawing = DrawingStamp.new()
 		_:
 			r.issues.append("drawing %s: unknown type '%s'" % [r.string("id"), type])
-			return null
+			drawing = ScenarioDrawing.new()
+			drawing.unknown_data = r.to_dict()
 	drawing.id = r.string("id")
 	drawing.visible = r.boolean("visible", true)
 	drawing.layer = r.integer("layer")

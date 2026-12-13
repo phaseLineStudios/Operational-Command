@@ -39,9 +39,11 @@ func test_enums_read_by_name_or_legacy_index() -> void:
 	assert_array(r.issues).has_size(1)
 
 
-func test_children_share_issues_and_skip_non_objects() -> void:
-	var r := DictReader.new({"items": [{"n": 1}, 5]})
+func test_children_share_issues_and_keep_positions() -> void:
+	var r := DictReader.new({"items": [5, {"n": "x"}]})
 	var items := r.children("items")
-	assert_array(items).has_size(1)
-	items[0].string("n")
+	assert_array(items).has_size(2)
+	assert_bool(items[0].has("n")).is_false()
+	assert_str(items[1].string("n")).is_equal("x")
+	items[1].integer("n")
 	assert_array(r.issues).has_size(2)
