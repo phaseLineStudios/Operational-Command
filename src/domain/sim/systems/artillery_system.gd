@@ -67,6 +67,8 @@ func request(world: SimWorld, u: SimUnit, target_m: Vector2, ammo: Ammo.Type, ro
 
 func tick(world: SimWorld, _dt: float) -> void:
 	for m: FireMission in missions.duplicate():
+		if not m.unit.is_active():
+			m.rounds = m.shot  # destroyed or surrendered: rounds in the air still land
 		var el := world.time_s - m.started_s
 		while m.shot < m.rounds and el >= m.shot_times_s[m.shot]:
 			world.events.rounds_shot.emit(m, m.shot)
@@ -79,7 +81,8 @@ func tick(world: SimWorld, _dt: float) -> void:
 			m.landed += 1
 		if m.landed == m.rounds:
 			missions.erase(m)
-			_schedule_report(world, m)
+			if m.landed > 0:
+				_schedule_report(world, m)
 	for r: Report in _reports.duplicate():
 		if world.time_s >= r.due_s:
 			_reports.erase(r)

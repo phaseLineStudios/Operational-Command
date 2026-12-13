@@ -173,3 +173,21 @@ func test_retreat_moves_away_from_the_enemy() -> void:
 	fx.add(w, Fixture.infantry(), Vector2(500, 1800), Stance.Side.ENEMY)
 	var p := w.orders.retreat_point(u, 500.0)
 	assert_vector(p).is_equal_approx(Vector2(500, 500), Vector2(1, 1))
+
+
+func test_rifles_do_not_wreck_tanks() -> void:
+	var w := fx.world()
+	var t := Fixture.infantry()
+	t.equipment.append(
+		EquipmentItem.new("M72", EquipmentItem.Category.WEAPON, 3, Ammo.Type.AT_ROCKET)
+	)
+	t.ammo_caps[Ammo.Type.AT_ROCKET] = 6
+	var a := fx.add(w, t, Vector2(100, 1500))
+	a.ammo[Ammo.Type.AT_ROCKET] = 0
+	var e := fx.add(w, Fixture.tanks(), Vector2(100, 1000), Stance.Side.ENEMY)
+	e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	for i in 10:
+		w.combat.fire(w, a, e)
+	# Only the casualty share of equipment loss, no armour damage on top.
+	var lost := 16.0 - e.strength
+	assert_float(e.equipment).is_equal_approx(1.0 - Casualties.EQUIPMENT_PER_LOSS * lost, 0.0001)

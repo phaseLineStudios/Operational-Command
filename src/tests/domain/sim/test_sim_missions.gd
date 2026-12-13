@@ -6,7 +6,7 @@ extends GdUnitTestSuite
 func test_every_scenario_runs_and_repeats() -> void:
 	var ran := 0
 	for s in Content.all_scenarios():
-		if Content.terrain(s.terrain_id) == null:
+		if s.terrain_id.is_empty() or Content.terrain(s.terrain_id) == null:
 			continue
 		var first := _run(s, 11)
 		assert_array(first).override_failure_message("%s differs on rerun" % s.id).is_equal(

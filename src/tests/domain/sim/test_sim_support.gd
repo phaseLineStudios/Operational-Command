@@ -151,3 +151,39 @@ func test_engineer_refusals() -> void:
 	assert_int(w.orders.engineer(engr, EngineerTask.Kind.MINE, Vector2.ZERO)).is_equal(
 		SimOrders.Result.NO_AMMO
 	)
+
+
+func test_bridge_ordered_mid_river_is_built_from_the_bank() -> void:
+	var w := fx.world()
+	var engr := fx.add(w, Fixture.engineers(), Vector2(700, 400))
+	var done: Array[bool] = []
+	w.events.engineer_task_completed.connect(
+		func(t: EngineerTask) -> void: done.append(t.succeeded)
+	)
+	w.orders.engineer(engr, EngineerTask.Kind.BRIDGE, Vector2(1000, 400))
+	Fixture.run(w, 600.0)
+	assert_array(done).contains_exactly([true])
+
+
+func test_refused_engineer_order_keeps_its_stores() -> void:
+	var w := fx.world()
+	w.terrain_data.lines.clear()
+	w.terrain_changed()
+	var engr := fx.add(w, Fixture.engineers(), Vector2(500, 1000))
+	var r := w.orders.engineer(engr, EngineerTask.Kind.MINE, Vector2(1500, 1000))
+	assert_int(r).is_equal(SimOrders.Result.NO_PATH)
+	assert_int(engr.ammo[Ammo.Type.ENGINEER_MINE]).is_equal(2)
+	assert_array(w.engineers.tasks).is_empty()
+
+
+func test_destroyed_guns_stop_firing() -> void:
+	var w := fx.world()
+	var guns := fx.add(w, Fixture.mortar(), Vector2(100, 1900))
+	var shots: Array[int] = []
+	w.events.rounds_shot.connect(func(_m: FireMission, i: int) -> void: shots.append(i))
+	w.orders.fire(guns, Vector2(1500, 300), SimOrders.FireKind.HE, 10)
+	Fixture.run(w, 1.0)
+	guns.strength = 0.0
+	Fixture.run(w, 60.0)
+	assert_array(shots).is_empty()
+	assert_array(w.artillery.missions).is_empty()

@@ -14,6 +14,8 @@ enum State { INIT, RUNNING, PAUSED, COMPLETED }
 
 ## Fixed simulation step in seconds (5 Hz, as before).
 const TICK_S := 0.2
+## Most ticks [method advance] runs per call; time beyond that is dropped.
+const MAX_CATCH_UP_TICKS := 25
 ## Light level at night, as a fraction of daylight spotting range.
 const NIGHT_LIGHT := 0.35
 ## Hours of the dawn and dusk ramps between night and day light.
@@ -188,7 +190,8 @@ func complete() -> void:
 func advance(real_dt: float) -> void:
 	if state != State.RUNNING:
 		return
-	_accum_s += real_dt * time_scale
+	# At most MAX_CATCH_UP_TICKS per call, so one long frame cannot snowball into a freeze.
+	_accum_s = minf(_accum_s + real_dt * time_scale, (MAX_CATCH_UP_TICKS + 0.5) * TICK_S)
 	while _accum_s >= TICK_S:
 		_accum_s -= TICK_S
 		step()

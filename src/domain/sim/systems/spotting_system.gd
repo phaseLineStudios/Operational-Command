@@ -16,7 +16,8 @@ var _full_due := true
 
 
 func tick(world: SimWorld, _dt: float) -> void:
-	var full := _full_due or world.ticks % roundi(FULL_CHECK_S / SimWorld.TICK_S) == 0
+	var full_ticks := roundi(FULL_CHECK_S / SimWorld.TICK_S)
+	var refresh := _full_due
 	_full_due = false
 	for i in world.units.size():
 		var obs := world.units[i]
@@ -28,6 +29,8 @@ func tick(world: SimWorld, _dt: float) -> void:
 				_lose(world, obs, t)
 		if not obs.is_active():
 			continue
+		# Each observer gets its full check on its own tick, so the work is spread out.
+		var full := refresh or (world.ticks + i) % full_ticks == 0
 		var my_turn := (world.ticks + i) % MOVED_CHECK_TICKS == 0
 		for t in world.enemies_of(obs):
 			if full or (my_turn and _moved_recently(obs, t)):
@@ -40,6 +43,8 @@ func tick(world: SimWorld, _dt: float) -> void:
 
 
 ## Check every pair on the next tick (smoke landed, the map changed).
+## shortcut: all pairs in one tick (~0.2 s at 40 units in contact); fine for the odd smoke
+## round, spread it out like the periodic check if smoke missions get frequent.
 func refresh_all() -> void:
 	_full_due = true
 

@@ -61,7 +61,7 @@ func fire(world: SimWorld, a: SimUnit, d: SimUnit) -> int:
 	var loss := Casualties.apply(
 		world, d, maxi(1, floori(hit * 0.1 / maxf(d.strength, 1.0))), SimEvents.Cause.DIRECT_FIRE, a
 	)
-	_damage_vehicles(world, a, d, hit)
+	_damage_vehicles(world, a, d, hit, type)
 	return loss
 
 
@@ -183,17 +183,14 @@ func _pick_ammo(world: SimWorld, a: SimUnit, d: SimUnit) -> Vector2i:
 	return Vector2i(best, clampi(weapons, 1, MAX_ROUNDS))
 
 
-func _damage_vehicles(world: SimWorld, a: SimUnit, d: SimUnit, hit: float) -> void:
-	if not d.is_active() or not d.is_vehicle():
+# Armour damage from the ammunition actually fired; rifles (NONE) and soft rounds do none.
+func _damage_vehicles(world: SimWorld, a: SimUnit, d: SimUnit, hit: float, ammo: Ammo.Type) -> void:
+	if not d.is_active() or not d.is_vehicle() or ammo == Ammo.Type.NONE:
 		return
-	var best := 0.0
-	for item in a.template.equipment_in(EquipmentItem.Category.WEAPON):
-		var e := world.ammo_table.effect(item.ammo)
-		if e.anti_vehicle:
-			best = maxf(best, e.vehicle_damage)
-	if best <= 0.0:
+	var e := world.ammo_table.effect(ammo)
+	if not e.anti_vehicle or e.vehicle_damage <= 0.0:
 		return
-	var vd := hit * clampf(best * 0.05, 0.25, 3.0)
+	var vd := hit * clampf(e.vehicle_damage * 0.05, 0.25, 3.0)
 	d.equipment = maxf(d.equipment - clampf(vd * 0.01, 0.0, 1.0), 0.0)
 	if d.equipment <= 0.05:
 		Casualties.apply(world, d, maxi(1, floori(vd * 0.02)), SimEvents.Cause.DIRECT_FIRE, a)

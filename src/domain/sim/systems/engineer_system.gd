@@ -57,7 +57,7 @@ func tick(world: SimWorld, dt: float) -> void:
 		if not u.is_active():
 			tasks.erase(task)
 			continue
-		if u.is_moving() or u.position_m.distance_to(task.target_m) > ON_SITE_M:
+		if not _on_site(u, task):
 			continue
 		if not task.started:
 			task.started = true
@@ -67,6 +67,16 @@ func tick(world: SimWorld, dt: float) -> void:
 			tasks.erase(task)
 			_complete(world, task)
 	_mine_strikes(world)
+
+
+## [param u] can work on [param task]: standing near the site, or arrived as close as the
+## ground allows (a bridge site is in the water, so the path ends on the bank).
+static func _on_site(u: SimUnit, task: EngineerTask) -> bool:
+	if u.is_moving():
+		return false
+	if u.position_m.distance_to(task.target_m) <= ON_SITE_M:
+		return true
+	return u.mover.state == UnitMover.State.ARRIVED and u.mover.destination_m == task.target_m
 
 
 ## Seconds of work on site a [param kind] task takes.

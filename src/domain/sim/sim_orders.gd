@@ -88,9 +88,13 @@ func engineer(u: SimUnit, kind: EngineerTask.Kind, target_m: Vector2) -> Result:
 		return r
 	if not u.is_engineer():
 		return Result.NOT_ENGINEER
-	if not _world.engineers.request(_world, u, kind, target_m):
+	if u.ammo.get(EngineerTask.ammo_for(kind), 0) < 1:
 		return Result.NO_AMMO
-	return move(u, target_m)
+	# Move first, so a refused move costs no engineer stores.
+	r = move(u, target_m)
+	if r == Result.OK:
+		_world.engineers.request(_world, u, kind, target_m)
+	return r
 
 
 func set_combat_mode(u: SimUnit, mode: Stance.CombatMode) -> Result:

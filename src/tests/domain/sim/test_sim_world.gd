@@ -62,3 +62,10 @@ func test_template_never_changes_and_state_carries_over() -> void:
 	var again := SimUnit.create(p, t, s)
 	assert_float(again.strength).is_equal(a.strength)
 	assert_int(again.ammo[Ammo.Type.SMALL_ARMS]).is_equal(a.ammo[Ammo.Type.SMALL_ARMS])
+
+
+func test_one_long_frame_runs_a_bounded_number_of_ticks() -> void:
+	var w := fx.world()
+	w.time_scale = 4.0
+	w.advance(30.0)
+	assert_int(w.ticks).is_equal(SimWorld.MAX_CATCH_UP_TICKS)
