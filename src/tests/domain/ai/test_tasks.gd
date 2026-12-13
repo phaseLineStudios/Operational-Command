@@ -115,3 +115,34 @@ func test_patrol_walks_one_lap_when_more_follows_and_loops_when_last() -> void:
 	assert_float(left_first).is_greater(0.0)
 	assert_int(r.current).is_equal(1)  # still patrolling the last one
 	assert_float(unit.position_m.distance_to(Vector2(700, 1500))).is_less(100.0)
+
+
+func test_move_resumes_after_falling_back_broken() -> void:
+	_task(MoveTask.new(), Vector2(600, 1500))
+	var m := _mission()
+	var r := m.tasks.runner_for(unit)
+	Fixture.run(w, 5.0)
+	unit.morale = 0.1
+	var away := Vector2(150, 1800)
+	w.movement.plan(w, unit, away, PathGrid.Route.SHORTEST, false)
+	Fixture.run(w, 30.0)
+	assert_float(unit.mover.destination_m.distance_to(away)).is_less(1.0)
+	unit.morale = 1.0
+	for i in 1000:
+		w.step()
+		if r.is_done():
+			break
+	assert_bool(r.is_done()).is_true()
+	assert_float(unit.position_m.distance_to(Vector2(600, 1500))).is_less(TaskRunner.ARRIVE_M + 1)
+
+
+func test_player_orders_are_not_overridden() -> void:
+	unit.playable = true
+	_task(MoveTask.new(), Vector2(600, 1500))
+	var m := _mission()
+	Fixture.run(w, 2.0)
+	var elsewhere := Vector2(100, 1900)
+	w.orders.move(unit, elsewhere)
+	Fixture.run(w, 30.0)
+	assert_float(unit.mover.destination_m.distance_to(elsewhere)).is_less(1.0)
+	assert_bool(m.tasks.runner_for(unit).is_done()).is_false()

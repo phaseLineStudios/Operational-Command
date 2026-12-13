@@ -150,8 +150,10 @@ func _arrived() -> bool:
 
 
 ## Restart the move if something stopped or turned the unit aside (it broke and fell back,
-## got stuck), once it can move again.
+## got stuck), once it can move again. A player's unit is left alone: the turn may be an order.
 func _keep_going(world: SimWorld) -> void:
+	if unit.playable:
+		return
 	var on_way := (
 		unit.mover.state in [UnitMover.State.MOVING, UnitMover.State.PAUSED]
 		and unit.mover.destination_m.distance_to(_goal) <= ARRIVE_M
