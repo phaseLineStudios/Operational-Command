@@ -108,7 +108,7 @@ I read every one of the 221 scripts (about 51,000 lines) at the level of their d
 |---|---|---|---|
 | G1 | Map renderer | OK | Layers: surfaces, lines, points, labels, elevation contours, coordinate grid, margins with title, scenario stamps, pathfinding debug view. |
 | G2 | Terrain types ("brushes") | OK | 12 types (woodland, brushland, marsh, water, built-up area, building, primary road, secondary road, trail, creek, power line, bridge), each with movement, line-of-sight and defence modifiers and its own drawing style. |
-| G3 | NATO symbols | OK | Generated textures: four affiliations, 14 unit types, unit sizes, HQ / bridge / EOD and supply / air-defence / airborne / amphibious / tracked modifiers, planned or present status, reinforced / reduced. |
+| G3 | NATO symbols | Partial | Generated textures: four affiliations, 14 unit types, unit sizes. **The modifier (HQ / bridge / EOD, supply / air-defence / airborne / amphibious / tracked ...), planned / present and reinforced / reduced options were only enum lists in a test scene; the renderer never drew them.** |
 
 ### H. Editors
 
@@ -218,7 +218,7 @@ Built bottom-up, one layer at a time, each phase ending with tests passing. A **
 |---|---|---|
 | 0 ✅ | Foundations: test framework, stricter lint and typing rules, folder skeleton, logging, events, serialisation and versioning | Tests and CI run on an empty skeleton |
 | 1 ✅ | Data model and content loading, including migration of the existing JSON | Every existing campaign, scenario, terrain and unit file loads and round-trips |
-| 2 | Terrain model, pathfinding, map renderer, NATO symbols | Maps render identically; pathfinding tests pass |
+| 2 ✅ | Terrain model, pathfinding, map renderer, NATO symbols | Maps render identically; pathfinding tests pass |
 | 3 | Simulation: world, unit state, movement, line of sight, combat, morale, ammo, fuel, artillery, engineers, environmental behaviour | Headless mission tests pass |
 | 4 | Radio: grammar, parser, order execution, speech wrappers, unit replies | Every order type parses and executes in tests |
 | 5 | Triggers and AI | The existing scenarios' triggers and tasks behave as before |
@@ -275,3 +275,21 @@ Carried to later phases:
 - Phase 3: a unit with no ammunition cap for a type its weapons use (e.g. `infantry_plt_1`, which has none) fires without using stock, as before.
 - Phase 4: `data/voice/*.json` (radio suggestions, acknowledgements, auto responses) is converted with the radio.
 - Phase 7: campaign "furthest mission" should follow campaign order, not the old numeric-suffix guess; unit states stay keyed by template id.
+
+### Phase 2 findings (2026-12-13)
+
+Decided with the user:
+- Creeks (line cost 0) are impassable except where a bridge or road crosses; the old grid let units walk through them. Path starts and goals on blocked ground move to the nearest passable cell (up to 200 m).
+- Symbol modifiers, planned status and reinforced / reduced marks are built for real. Modifiers are part of a unit type (`UnitData.modifier_1` / `modifier_2`, saved by name); status and strength are set per symbol by whoever shows it.
+
+Changed on purpose:
+- Contours: both marching-squares saddle cases are resolved correctly (the old code drew one wrong), lines are joined whole and really smoothed; labels every 400 m give about the old density (the old 200 m only looked sparse because lines were broken into short pieces).
+- Holes inside merged areas are no longer filled twice (darker patch); tiled area symbols (marsh) get texture coordinates (the old fill sampled one texel); travel-time estimates sample every cell along a leg, not just its midpoint.
+- The grid is baked with `Image.fill_rect` instead of one `set_pixel` per pixel; grids are built synchronously (~0.1-0.2 s per map and profile).
+
+Content:
+- Fulda Gap's height map is flat (0-1 m, from an 8-bit PNG); it was just as flat in the old game, so it has no contours. Repaint it in the terrain editor if hills were intended.
+- Two brush files pointed at their symbol images with stale UIDs.
+
+Carried to later phases:
+- Phase 3: `Navigation` caches one grid per profile and road weight; keep road weights to a few fixed values (roads / cover / shortest).
