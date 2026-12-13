@@ -19,7 +19,8 @@ def _iter_tscn_files(paths: Iterable[str]) -> Iterable[Path]:
             yield p
         elif p.is_dir():
             for f in p.rglob("*.tscn"):
-                if f.name.endswith(".tscn"):
+                # Third-party addons follow their own naming; skip them like .gdlintrc does.
+                if "addons" not in f.relative_to(p).parts:
                     yield f
 
 

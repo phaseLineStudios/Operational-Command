@@ -215,7 +215,7 @@ Built bottom-up, one layer at a time, each phase ending with tests passing. A **
 
 | Phase | Scope | Done when |
 |---|---|---|
-| 0 | Foundations: test framework, stricter lint and typing rules, folder skeleton, logging, events, serialisation and versioning | Tests and CI run on an empty skeleton |
+| 0 ✅ | Foundations: test framework, stricter lint and typing rules, folder skeleton, logging, events, serialisation and versioning | Tests and CI run on an empty skeleton |
 | 1 | Data model and content loading, including migration of the existing JSON | Every existing campaign, scenario, terrain and unit file loads and round-trips |
 | 2 | Terrain model, pathfinding, map renderer, NATO symbols | Maps render identically; pathfinding tests pass |
 | 3 | Simulation: world, unit state, movement, line of sight, combat, morale, ammo, fuel, artillery, engineers, environmental behaviour | Headless mission tests pass |

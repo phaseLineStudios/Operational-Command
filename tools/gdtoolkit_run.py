@@ -299,7 +299,21 @@ def _run_smoke(color: bool, project_root: str, godot_bin_cli: str | None = None,
     enable_spinner = (spinner_mode == "on") or (spinner_mode == "auto" and sys.stdout.isatty())
     return _run_stream(color, "godot-smoke", cmd, env=env, suppress_logs=True, enable_spinner=enable_spinner)
 
+def _run_tests(color: bool, project_root: str, godot_bin_cli: str | None = None) -> int:
+    """Run the gdUnit4 test suites under res://tests headless."""
+    godot = _resolve_godot_bin(godot_bin_cli)
+    if not godot:
+        print(_colorize(color, "Godot binary not found.", Ansi.RED))
+        _hint_godot_setup()
+        return 3
+    cmd = [godot, "--headless", "--path", project_root, "-s",
+           "res://addons/gdUnit4/bin/GdUnitCmdTool.gd", "-a", "res://tests", "--ignoreHeadlessMode", "-c"]
+    return _run(color, "gdunit4", cmd)
+
 def main() -> None:
+    # Windows consoles default to a legacy code page that cannot print the status symbols.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description="Format & lint GDScript.")
     ap.add_argument("--check", action="store_true", help="Check formatting instead of writing (good for CI).",)
     ap.add_argument(
@@ -318,6 +332,7 @@ def main() -> None:
     ap.add_argument("--lint-only", action="store_true", help="Run linter only.")
     ap.add_argument("--scene-lint-only", action="store_true", help="Run scene linter only.")
     ap.add_argument("--smoke-only", action="store_true", help="Run Godot smoke-compile only.")
+    ap.add_argument("--test-only", action="store_true", help="Run gdUnit4 tests only.")
     ap.add_argument(
         "--pip-quiet", 
         type=int, 
@@ -342,7 +357,7 @@ def main() -> None:
     )
     args = ap.parse_args()
 
-    single_modes = sum(bool(x) for x in (args.format_only, args.lint_only, args.scene_lint_only, args.smoke_only))
+    single_modes = sum(bool(x) for x in (args.format_only, args.lint_only, args.scene_lint_only, args.smoke_only, args.test_only))
     if single_modes > 1:
         print("Choose only one of --format-only, --lint-only, --only-scene-linter, --smoke-only.", file=sys.stderr)
         sys.exit(2)
@@ -354,7 +369,7 @@ def main() -> None:
     else:
         color = sys.stdout.isatty() and os.environ.get("NO_COLOR") is None
 
-    print(_colorize(color, f"[1/{ '2' if single_modes == 1 else '5' }] Ensuring gdtoolkit 4.*", Ansi.BOLD, Ansi.CYAN))
+    print(_colorize(color, f"[1/{ '2' if single_modes == 1 else '6' }] Ensuring gdtoolkit 4.*", Ansi.BOLD, Ansi.CYAN))
     _ensure_pkg(color, args.pip_quiet)
 
     if which("gdformat") is None or which("gdlint") is None:
@@ -383,26 +398,34 @@ def main() -> None:
         print(_colorize(color, "[2/2] Running smoke compile", Ansi.BOLD, Ansi.CYAN))
         sys.exit(_run_smoke(color, args.project_root, args.godot_bin, args.smoke_report_every, args.smoke_exclude, args.smoke_spinner))
 
-    print(_colorize(color, "[2/5] Running formatter", Ansi.BOLD, Ansi.CYAN))
+    if args.test_only:
+        print(_colorize(color, "[2/2] Running tests", Ansi.BOLD, Ansi.CYAN))
+        sys.exit(_run_tests(color, args.project_root, args.godot_bin))
+
+    print(_colorize(color, "[2/6] Running formatter", Ansi.BOLD, Ansi.CYAN))
     rc_fmt = _run_format(color, args.paths, args.check, args.line_length)
     if rc_fmt != 0:
         if args.check:
             print(_colorize(color, "Hint: run without --check to apply formatting.", Ansi.DIM))
         sys.exit(rc_fmt)
 
-    print(_colorize(color, "[3/5] Running linter", Ansi.BOLD, Ansi.CYAN))
+    print(_colorize(color, "[3/6] Running linter", Ansi.BOLD, Ansi.CYAN))
     rc_lint = _run_lint(color, args.paths)
     if rc_lint != 0:
         sys.exit(rc_lint)
 
-    print(_colorize(color, "[4/5] Running scene linter", Ansi.BOLD, Ansi.CYAN))
+    print(_colorize(color, "[4/6] Running scene linter", Ansi.BOLD, Ansi.CYAN))
     rc_scene = _run_scene_lint(color, args.paths)
     if rc_scene != 0:
         sys.exit(rc_scene)
 
-    print(_colorize(color, "[5/5] Running smoke compile", Ansi.BOLD, Ansi.GREEN))
+    print(_colorize(color, "[5/6] Running smoke compile", Ansi.BOLD, Ansi.GREEN))
     rc_smoke = _run_smoke(color, args.project_root, args.godot_bin, args.smoke_report_every, args.smoke_exclude, args.smoke_spinner)
-    sys.exit(rc_smoke)
+    if rc_smoke != 0:
+        sys.exit(rc_smoke)
+
+    print(_colorize(color, "[6/6] Running tests", Ansi.BOLD, Ansi.GREEN))
+    sys.exit(_run_tests(color, args.project_root, args.godot_bin))
 
 if __name__ == "__main__":
     main()

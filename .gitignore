@@ -2,7 +2,6 @@
 src/.export/
 src/.import/
 src/.import/**/*
-*.import
 *.translation
 *.translation.import
 *.stex
@@ -13,6 +12,9 @@ src/.godot/tmp/**
 src/.godot/editor_settings-*.tres
 src/.godot/editor_state-*.cfg
 build
+
+# gdUnit4 test reports
+src/reports/
 
 # Godot cache
 src/.cache/
