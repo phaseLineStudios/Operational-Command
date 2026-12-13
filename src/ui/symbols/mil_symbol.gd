@@ -2,10 +2,12 @@ class_name MilSymbol
 extends RefCounted
 ## NATO-style ground unit symbols (APP-6 / MIL-STD-2525 look) as textures.
 ##
-## A symbol is a frame (shape by affiliation), an icon (by unit kind) and an
-## echelon mark above the frame (by unit size). It is built as SVG on a 200 x 200
-## canvas and rasterised synchronously, so it works headless and needs no
-## viewport. Results are cached.
+## A symbol is a frame (shape by affiliation, dashed when planned), an icon (by
+## unit kind), an echelon mark above the frame (by unit size), optional
+## modifiers in the top and bottom of the frame, a headquarters staff, and a
+## reinforced / reduced mark. Set the fields, then call [method texture]. It is
+## built as SVG on a 200 x 200 canvas and rasterised synchronously, so it works
+## headless and needs no viewport. Textures are cached.
 
 ## Affiliation; sets the frame shape and colour.
 enum Affiliation { FRIEND, ENEMY, NEUTRAL, UNKNOWN }
@@ -14,10 +16,18 @@ enum Affiliation { FRIEND, ENEMY, NEUTRAL, UNKNOWN }
 ## transparent, for tinting with modulate (counters on the map).
 enum Style { FILLED, OUTLINE }
 
+## PRESENT: solid frame. PLANNED (anticipated, not yet there): dashed frame.
+enum Status { PRESENT, PLANNED }
+
+## Strength compared with the unit's establishment, shown as (+), (-) or (±).
+enum Strength { NORMAL, REINFORCED, REDUCED, REINFORCED_AND_REDUCED }
+
 ## Canvas size the geometry is defined on.
 const CANVAS := 200.0
 const STROKE := 4.0
 const ICON_STROKE := 3.0
+## Dash pattern of a planned unit's frame.
+const PLANNED_DASH := "14 9"
 
 const _FILL := {
 	Affiliation.FRIEND: Color(0.5, 0.8, 1.0),
@@ -114,21 +124,47 @@ const _ICONS := {
 	},
 }
 
+## Lower-left point of each frame, where a headquarters staff hangs.
+const _STAFF_ANCHOR := {
+	Affiliation.FRIEND: Vector2(25, 150),
+	Affiliation.ENEMY: Vector2(28, 100),
+	Affiliation.NEUTRAL: Vector2(45, 155),
+	Affiliation.UNKNOWN: Vector2(30, 100),
+}
+
 static var _cache: Dictionary[String, ImageTexture] = {}
 
+var affiliation := Affiliation.FRIEND
+var kind := UnitData.Kind.INFANTRY
+var size := UnitData.Size.PLATOON
+var modifier_1 := UnitData.Modifier1.NONE
+var modifier_2 := UnitData.Modifier2.NONE
+var status := Status.PRESENT
+var strength := Strength.NORMAL
+var style := Style.FILLED
 
-## The symbol as a texture [param pixels] wide and high.
-static func texture(
-	affiliation: Affiliation,
-	kind: UnitData.Kind,
-	size: UnitData.Size,
-	style: Style = Style.FILLED,
-	pixels: int = 128
-) -> ImageTexture:
-	var key := "%d:%d:%d:%d:%d" % [affiliation, kind, size, style, pixels]
+
+## The symbol of [param unit] (kind, size and modifiers) as seen by [param side]'s player.
+static func for_unit(unit: UnitData, side: Stance.Side, p_style: Style = Style.FILLED) -> MilSymbol:
+	var s := MilSymbol.new()
+	s.affiliation = Affiliation.FRIEND if side == Stance.Side.FRIEND else Affiliation.ENEMY
+	s.kind = unit.kind
+	s.size = unit.size
+	s.modifier_1 = unit.modifier_1
+	s.modifier_2 = unit.modifier_2
+	s.style = p_style
+	return s
+
+
+## The symbol as a texture [param pixels] wide and high; null if it cannot be drawn.
+func texture(pixels: int = 128) -> ImageTexture:
+	var key := (
+		"%d:%d:%d:%d:%d:%d:%d:%d:%d"
+		% [affiliation, kind, size, modifier_1, modifier_2, status, strength, style, pixels]
+	)
 	if not _cache.has(key):
 		var img := Image.new()
-		var err := img.load_svg_from_string(svg(affiliation, kind, size, style), pixels / CANVAS)
+		var err := img.load_svg_from_string(svg(), pixels / CANVAS)
 		if err != OK:
 			push_error("MilSymbol: SVG rasterisation failed (%s)" % error_string(err))
 			return null
@@ -136,36 +172,37 @@ static func texture(
 	return _cache[key]
 
 
-## The affiliation a unit on [param side] is drawn with.
-static func affiliation_for(side: Stance.Side) -> Affiliation:
-	return Affiliation.FRIEND if side == Stance.Side.FRIEND else Affiliation.ENEMY
-
-
 ## The symbol as an SVG document.
-static func svg(
-	affiliation: Affiliation, kind: UnitData.Kind, size: UnitData.Size, style: Style
-) -> String:
+func svg() -> String:
 	var outline := style == Style.OUTLINE
 	var frame_color: Color = Color.WHITE if outline else _FRAME[affiliation]
-	var ink := Color.WHITE if outline else Color.BLACK
+	var ink := _hex(Color.WHITE if outline else Color.BLACK)
 	var fill_color: Color = _FILL[affiliation]
 	var fill := "none" if outline else _hex(fill_color)
 	var bounds: Rect2 = _BOUNDS[affiliation]
 	var parts: PackedStringArray = [
 		'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">',
-		_frame(affiliation, fill, _hex(frame_color)),
-		'<g fill="none" stroke="%s" stroke-width="%s">' % [_hex(ink), ICON_STROKE],
+		_frame(affiliation, fill, _hex(frame_color), status == Status.PLANNED),
+		'<g fill="none" stroke="%s" stroke-width="%s">' % [ink, ICON_STROKE],
 	]
-	parts.append_array(_icon(kind, affiliation, _hex(ink)))
+	parts.append_array(_icon(kind, affiliation, ink))
 	parts.append("</g>")
-	parts.append_array(_echelon(size, bounds, _hex(ink)))
+	parts.append_array(MilSymbolMarks.top(modifier_1, bounds, ink))
+	parts.append_array(MilSymbolMarks.bottom(modifier_2, bounds, ink))
+	if modifier_1 == UnitData.Modifier1.HQ:
+		var anchor: Vector2 = _STAFF_ANCHOR[affiliation]
+		parts.append(MilSymbolMarks.staff(anchor, ink))
+	parts.append_array(_echelon(size, bounds, ink))
+	parts.append_array(MilSymbolMarks.strength(strength, bounds, ink))
 	parts.append("</svg>")
 	return "".join(parts)
 
 
-static func _frame(affiliation: Affiliation, fill: String, stroke: String) -> String:
+static func _frame(a: Affiliation, fill: String, stroke: String, dashed: bool) -> String:
 	var style := 'fill="%s" stroke="%s" stroke-width="%s"' % [fill, stroke, STROKE]
-	match affiliation:
+	if dashed:
+		style += ' stroke-dasharray="%s"' % PLANNED_DASH
+	match a:
 		Affiliation.FRIEND:
 			return '<rect x="25" y="50" width="150" height="100" %s/>' % style
 		Affiliation.ENEMY:
@@ -177,13 +214,13 @@ static func _frame(affiliation: Affiliation, fill: String, stroke: String) -> St
 
 ## Echelon mark centred above the frame: dots (team to platoon), bars (company to
 ## regiment) or crosses (brigade and up).
-static func _echelon(size: UnitData.Size, bounds: Rect2, ink: String) -> PackedStringArray:
+static func _echelon(echelon: UnitData.Size, bounds: Rect2, ink: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	var cx := bounds.get_center().x
 	var y := bounds.position.y - 16.0
 	var marks: int
 	var shape: String
-	match size:
+	match echelon:
 		UnitData.Size.TEAM:
 			out.append(
 				(
@@ -194,13 +231,13 @@ static func _echelon(size: UnitData.Size, bounds: Rect2, ink: String) -> PackedS
 			out.append(_line(Vector2(cx - 9, y + 9), Vector2(cx + 9, y - 9), ink, 3.0))
 			return out
 		UnitData.Size.SQUAD, UnitData.Size.SECTION, UnitData.Size.PLATOON:
-			marks = size - UnitData.Size.TEAM
+			marks = echelon - UnitData.Size.TEAM
 			shape = "dot"
 		UnitData.Size.COMPANY, UnitData.Size.BATTALION, UnitData.Size.REGIMENT:
-			marks = size - UnitData.Size.PLATOON
+			marks = echelon - UnitData.Size.PLATOON
 			shape = "bar"
 		UnitData.Size.BRIGADE, UnitData.Size.DIVISION, UnitData.Size.CORPS, UnitData.Size.ARMY:
-			marks = size - UnitData.Size.REGIMENT
+			marks = echelon - UnitData.Size.REGIMENT
 			shape = "cross"
 		_:
 			return out
@@ -230,11 +267,11 @@ static func _hex(c: Color) -> String:
 	return "#" + c.to_html(false)
 
 
-## SVG elements of the icon for [param kind]; empty for NONE. [param ink] fills solid shapes.
-static func _icon(kind: UnitData.Kind, affiliation: Affiliation, ink: String) -> PackedStringArray:
+# SVG elements of the icon for [param k] in frame [param a]; empty for NONE.
+static func _icon(k: UnitData.Kind, a: Affiliation, ink: String) -> PackedStringArray:
 	var out := PackedStringArray()
-	var variants: Dictionary = _ICONS.get(kind, {})
-	var shapes: Array = variants.get(affiliation, variants.get(_ANY, []))
+	var variants: Dictionary = _ICONS.get(k, {})
+	var shapes: Array = variants.get(a, variants.get(_ANY, []))
 	for shape: Array in shapes:
 		out.append(_element(shape, ink))
 	return out

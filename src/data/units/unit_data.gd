@@ -40,6 +40,12 @@ enum Size {
 	NONE
 }
 
+## Symbol modifier drawn in the top of the frame (APP-6 sector 1); HQ is drawn as a staff.
+enum Modifier1 { NONE, HQ, BRIDGE, EOD }
+
+## Symbol modifier drawn in the bottom of the frame (APP-6 sector 2).
+enum Modifier2 { NONE, SUPPLY, AIR_DEFENCE, DEMOLITION, AIRBORNE, AMPHIBIOUS, RIVERINE, TRACKED }
+
 ## Unique id; equals the content file name.
 @export var id: String = ""
 @export var title: String = ""
@@ -52,6 +58,8 @@ enum Size {
 @export var mobility: Mobility.Profile = Mobility.Profile.FOOT
 @export var size: Size = Size.PLATOON
 @export var kind: Kind = Kind.INFANTRY
+@export var modifier_1: Modifier1 = Modifier1.NONE
+@export var modifier_2: Modifier2 = Modifier2.NONE
 ## Personnel at full strength.
 @export var strength: int = 36
 @export var is_engineer: bool = false
@@ -109,6 +117,8 @@ func to_dict() -> Dictionary:
 		"mobility": Mobility.Profile.find_key(mobility),
 		"size": Size.find_key(size),
 		"kind": Kind.find_key(kind),
+		"modifier_1": Modifier1.find_key(modifier_1),
+		"modifier_2": Modifier2.find_key(modifier_2),
 		"strength": strength,
 		"is_engineer": is_engineer,
 		"is_medical": is_medical,
@@ -155,6 +165,8 @@ static func from_dict(r: DictReader) -> UnitData:
 	u.mobility = r.enum_index("mobility", Mobility.Profile.keys(), u.mobility) as Mobility.Profile
 	u.size = r.enum_index("size", Size.keys(), u.size) as Size
 	u.kind = r.enum_index("kind", Kind.keys(), u.kind) as Kind
+	u.modifier_1 = r.enum_index("modifier_1", Modifier1.keys(), u.modifier_1) as Modifier1
+	u.modifier_2 = r.enum_index("modifier_2", Modifier2.keys(), u.modifier_2) as Modifier2
 	u.strength = r.integer("strength", u.strength)
 	u.is_engineer = r.boolean("is_engineer")
 	u.is_medical = r.boolean("is_medical")

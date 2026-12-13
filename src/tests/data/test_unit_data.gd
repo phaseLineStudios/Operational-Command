@@ -36,6 +36,18 @@ func test_legacy_enum_indices_become_names() -> void:
 	assert_str(tank.to_dict()["kind"]).is_equal("ARMOR")
 
 
+func test_symbol_modifiers_round_trip_by_name() -> void:
+	var tank := _load("us_11acr_a_trp_2plt_tank_m60a3.json")
+	assert_int(tank.modifier_1).is_equal(UnitData.Modifier1.NONE)
+	tank.modifier_1 = UnitData.Modifier1.HQ
+	tank.modifier_2 = UnitData.Modifier2.AMPHIBIOUS
+	var d := tank.to_dict()
+	assert_str(d["modifier_2"]).is_equal("AMPHIBIOUS")
+	var again := UnitData.from_dict(DictReader.new(d))
+	assert_int(again.modifier_1).is_equal(UnitData.Modifier1.HQ)
+	assert_int(again.modifier_2).is_equal(UnitData.Modifier2.AMPHIBIOUS)
+
+
 func test_legacy_equipment_maps_count_and_ammo() -> void:
 	var scout := _load("scout_plt_1a111_acr.json")
 	var m2: Array = scout.equipment.filter(func(e: EquipmentItem) -> bool: return e.name == "M2HB")
