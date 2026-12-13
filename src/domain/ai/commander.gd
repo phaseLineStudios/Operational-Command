@@ -45,6 +45,7 @@ var reserve_at: float
 var _jobs: Dictionary[SimUnit, Job] = {}
 var _spots: Dictionary[SimUnit, Vector2] = {}
 var _anchors: Dictionary[SimUnit, Vector2] = {}
+var _hold_areas: Dictionary[SimUnit, Vector2] = {}
 var _given: Dictionary[SimUnit, bool] = {}
 var _withheld: Dictionary[SimUnit, bool] = {}
 var _ambushes := Ambushes.new()
@@ -91,10 +92,12 @@ func job_of(u: SimUnit) -> Job:
 	return _jobs.get(u, Job.NONE)
 
 
-## Re-plan at the next tick (the orders changed).
-func replan() -> void:
+## Re-plan at the next tick (the orders changed); [param new_posture] also puts the reserve
+## back in reserve.
+func replan(new_posture := false) -> void:
 	_next_plan_s = 0.0
-	_reserve_in = false
+	if new_posture:
+		_reserve_in = false
 
 
 func tick(world: SimWorld, tasks: TaskSystem) -> void:
@@ -114,6 +117,7 @@ func tick(world: SimWorld, tasks: TaskSystem) -> void:
 		else:
 			troops.append(u)
 	_fires.plan(world, guns)
+	_share_hold_areas(troops)
 	for u in guns + rear:
 		_hold(world, u, _anchors[u])
 	match intent.posture:
@@ -163,15 +167,30 @@ func _release(world: SimWorld, u: SimUnit) -> void:
 
 
 func _hold_anchor(u: SimUnit) -> Vector2:
-	var best := _anchors[u]
-	if u.stay_put:
-		return best
-	var best_d := INF
-	for a in _areas(IntentArea.Kind.HOLD):
-		if a.center_m.distance_to(u.position_m) < best_d:
-			best_d = a.center_m.distance_to(u.position_m)
-			best = a.center_m
-	return best
+	return _anchors[u] if u.stay_put else _hold_areas.get(u, _anchors[u])
+
+
+## Share the free units out over the HOLD areas, nearest first, at most an even share each.
+func _share_hold_areas(troops: Array[SimUnit]) -> void:
+	_hold_areas.clear()
+	var areas := _areas(IntentArea.Kind.HOLD)
+	var free := troops.filter(func(u: SimUnit) -> bool: return not u.stay_put)
+	if areas.is_empty() or free.is_empty():
+		return
+	var cap := ceili(float(free.size()) / areas.size())
+	var pairs: Array[Array] = []  # [distance, unit, area index]
+	for u: SimUnit in free:
+		for i in areas.size():
+			pairs.append([u.position_m.distance_to(areas[i].center_m), u, i])
+	pairs.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var counts: Array[int] = []
+	counts.resize(areas.size())
+	for p in pairs:
+		var u: SimUnit = p[1]
+		var i: int = p[2]
+		if not _hold_areas.has(u) and counts[i] < cap:
+			_hold_areas[u] = areas[i].center_m
+			counts[i] += 1
 
 
 func _attack(world: SimWorld, troops: Array[SimUnit]) -> void:
@@ -268,7 +287,12 @@ func _delay(world: SimWorld, troops: Array[SimUnit]) -> void:
 			_anchors[u] = _spots[u]
 		var threat := knowledge.nearest(u.position_m)
 		var near := threat.is_finite() and u.position_m.distance_to(threat) < withdraw_m
-		var worn := not screen and u.strength_ratio() < 0.5 and threat.is_finite()
+		var worn := (
+			not screen
+			and u.strength_ratio() < 0.5
+			and threat.is_finite()
+			and u.position_m.distance_to(threat) < 2.0 * withdraw_m
+		)
 		var line := _fall_back_area(u, threat) if near or worn else null
 		if line:
 			var spot := (

@@ -150,7 +150,7 @@ func set_posture(side: String, posture: String) -> bool:
 	if c == null or p < 0:
 		return false
 	c.intent.posture = p as CommanderIntent.Posture
-	c.replan()
+	c.replan(true)
 	return true
 
 

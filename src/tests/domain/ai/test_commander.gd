@@ -168,3 +168,50 @@ func test_control_modes_and_trigger_functions() -> void:
 	assert_int(scenario.commander_for(Stance.Side.ENEMY).posture).is_equal(
 		CommanderIntent.Posture.DEFEND
 	)  # the scenario data is not changed
+
+
+func test_free_defenders_share_the_hold_areas() -> void:
+	_area(IntentArea.Kind.HOLD, Vector2(1500, 300))
+	_area(IntentArea.Kind.HOLD, Vector2(1500, 1700))
+	var units: Array[SimUnit] = []
+	for i in 4:
+		units.append(_enemy(Vector2(1400 + i * 50, 400), Fixture.infantry(), false))
+	var m := _mission()
+	Fixture.run(w, 1500.0)
+	var south := units.filter(
+		func(u: SimUnit) -> bool: return u.position_m.distance_to(Vector2(1500, 1700)) < 300.0
+	)
+	assert_int(south.size()).is_equal(2)
+	assert_object(m).is_not_null()
+
+
+func test_reserve_joins_when_the_assault_is_worn() -> void:
+	intent.posture = CommanderIntent.Posture.ATTACK
+	_area(IntentArea.Kind.TAKE, Vector2(1500, 300))
+	var units: Array[SimUnit] = []
+	for i in 4:
+		units.append(_enemy(Vector2(1400 + i * 50, 1800)))
+	var m := _mission()
+	var c := _enemy_commander(m)
+	Fixture.run(w, 10.0)
+	var reserve: Array = units.filter(
+		func(u: SimUnit) -> bool: return c.job_of(u) == Commander.Job.RESERVE
+	)
+	assert_int(reserve.size()).is_equal(1)
+	for u in units:
+		if c.job_of(u) in [Commander.Job.FLANK, Commander.Job.ASSAULT]:
+			u.strength = u.template.strength * 0.5
+	Fixture.run(w, 10.0)
+	assert_int(c.job_of(reserve[0] as SimUnit)).is_in([Commander.Job.FLANK, Commander.Job.ASSAULT])
+
+
+func test_worn_delayers_hold_against_far_enemies() -> void:
+	intent.posture = CommanderIntent.Posture.DELAY
+	_area(IntentArea.Kind.FALL_BACK, Vector2(1700, 300))
+	var u := _enemy(Vector2(1300, 600))
+	u.strength = u.template.strength * 0.4
+	_player(Vector2(1300, 1900))  # seen at 1300 m: beyond twice the 600 m withdraw distance
+	var m := _mission()
+	var c := _enemy_commander(m)
+	Fixture.run(w, 20.0)
+	assert_int(c.job_of(u)).is_equal(Commander.Job.HOLD)

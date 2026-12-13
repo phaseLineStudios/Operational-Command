@@ -333,7 +333,7 @@ func _on_engineer_done(task: EngineerTask) -> void:
 
 
 func _on_fire_mission(m: FireMission) -> void:
-	if m.unit.side == Stance.Side.FRIEND:
+	if m.unit.playable:  # the player's calls, not allied guns run by the commander
 		artillery_calls += 1
 
 
