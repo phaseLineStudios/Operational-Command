@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Every real scenario's trigger scripts load, and only the known content problems remain.
+## Every real scenario's trigger scripts load without problems, and play.
 
 
 func test_every_scenario_script_loads() -> void:
@@ -7,8 +7,7 @@ func test_every_scenario_script_loads() -> void:
 		var m := MissionFixture.mission_for(s)
 		if m == null:
 			continue
-		for p in m.triggers.problems:
-			prints("PROBLEM", s.id, p)
+		assert_array(Array(m.triggers.problems)).override_failure_message(s.id).is_empty()
 
 
 ## The tutorial's first lanes, played through the radio and the table with every dialog

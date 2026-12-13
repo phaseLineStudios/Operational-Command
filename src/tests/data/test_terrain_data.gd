@@ -29,11 +29,11 @@ func test_every_terrain_loads_and_round_trips() -> void:
 
 
 func test_raw_elevation_keeps_every_sample() -> void:
-	var raw := JsonFile.read(DIR + "/Rhine_Bridge.json")
+	var raw := JsonFile.read(DIR + "/rhine_bridge.json")
 	var old: Dictionary = raw.data["elevation"]["raw"]
 	var b64: String = old["data"]
 	var bytes := Marshalls.base64_to_raw(b64)
-	var t := _load("Rhine_Bridge.json")
+	var t := _load("rhine_bridge.json")
 	assert_int(t.elevation.get_width()).is_equal(100)
 	for i: int in [0, 1, 777, 9999]:
 		var px := t.elevation.get_pixel(i % 100, i / 100).r
