@@ -63,13 +63,15 @@ func refresh() -> void:
 			_areas.append(area)
 			_index_area(area)
 	for l in data.lines:
-		var brush := _brush(l.brush_id)
+		var brush := find_brush(l.brush_id)
 		if brush and l.points.size() >= 2:
 			var line := Line.new()
 			line.line = l
 			line.brush = brush
 			line.bounds = _bounds(l.points)
 			_lines.append(line)
+	for pt in data.points:
+		find_brush(pt.brush_id)
 
 
 ## Map size in metres.
@@ -146,8 +148,16 @@ static func distance_to_polyline(p: Vector2, points: PackedVector2Array) -> floa
 	return best
 
 
+## The brush named [param id]; null (and listed in [member missing_brushes]) if unknown.
+func find_brush(id: String) -> TerrainBrush:
+	var brush: TerrainBrush = _brushes.get(id)
+	if brush == null and not missing_brushes.has(id):
+		missing_brushes.append(id)
+	return brush
+
+
 func _make_area(s: TerrainSurface, order: int) -> Area:
-	var brush := _brush(s.brush_id)
+	var brush := find_brush(s.brush_id)
 	var pts := s.points
 	if s.closed and pts.size() >= 2 and pts[0].is_equal_approx(pts[pts.size() - 1]):
 		pts = pts.slice(0, pts.size() - 1)
@@ -171,13 +181,6 @@ func _index_area(area: Area) -> void:
 			if not _area_index.has(key):
 				_area_index[key] = []
 			_area_index[key].append(area)
-
-
-func _brush(id: String) -> TerrainBrush:
-	var brush: TerrainBrush = _brushes.get(id)
-	if brush == null and not missing_brushes.has(id):
-		missing_brushes.append(id)
-	return brush
 
 
 static func _cell(p_m: Vector2) -> Vector2i:

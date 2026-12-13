@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="TerrainBrush" load_steps=3 format=3 uid="uid://ch6ncg35qvycp"]
 
 [ext_resource type="Script" uid="uid://c8tm5edxa6cdw" path="res://data/terrains/terrain_brush.gd" id="1_ftqm2"]
-[ext_resource type="Texture2D" uid="uid://cn3cmaa80htcj" path="res://assets/terrain_brushes/terrain_marsh_symbol.png" id="2_gouwn"]
+[ext_resource type="Texture2D" uid="uid://b4nmv33m0jsja" path="res://assets/terrain_brushes/terrain_marsh_symbol.png" id="2_gouwn"]
 
 [resource]
 script = ExtResource("1_ftqm2")

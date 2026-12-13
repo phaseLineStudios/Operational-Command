@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/map/terrain_map.gd" id="1_map"]
+[ext_resource type="Script" path="res://ui/map/layers/map_frame.gd" id="2_frame"]
+[ext_resource type="Script" path="res://ui/map/layers/surface_layer.gd" id="3_surfaces"]
+[ext_resource type="Script" path="res://ui/map/layers/line_layer.gd" id="4_lines"]
+[ext_resource type="Script" path="res://ui/map/layers/point_layer.gd" id="5_points"]
+[ext_resource type="Script" path="res://ui/map/layers/contour_layer.gd" id="6_contours"]
+[ext_resource type="Script" path="res://ui/map/layers/grid_layer.gd" id="7_grid"]
+[ext_resource type="Script" path="res://ui/map/layers/label_layer.gd" id="8_labels"]
+[ext_resource type="Script" path="res://ui/map/layers/stamp_layer.gd" id="9_stamps"]
+[ext_resource type="Script" path="res://ui/map/layers/path_grid_overlay.gd" id="10_path"]
+
+[node name="TerrainMap" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 1152.0
+offset_bottom = 648.0
+mouse_filter = 1
+script = ExtResource("1_map")
+
+[node name="Frame" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("2_frame")
+
+[node name="Terrain" type="Control" parent="."]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="Surfaces" type="Control" parent="Terrain"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_surfaces")
+
+[node name="Lines" type="Control" parent="Terrain"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_lines")
+
+[node name="Points" type="Control" parent="Terrain"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5_points")
+
+[node name="Contours" type="Control" parent="Terrain"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_contours")
+
+[node name="Grid" type="Control" parent="Terrain"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("7_grid")
+
+[node name="Labels" type="Control" parent="Terrain"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("8_labels")
+
+[node name="Stamps" type="Control" parent="Terrain"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("9_stamps")
+
+[node name="PathGrid" type="Control" parent="Terrain"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("10_path")
