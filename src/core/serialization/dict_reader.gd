@@ -25,6 +25,14 @@ func has(key: String) -> bool:
 	return _data.has(key)
 
 
+## Keys of the object, as strings (JSON object keys always are).
+func keys() -> Array[String]:
+	var out: Array[String] = []
+	for k: Variant in _data:
+		out.append(str(k))
+	return out
+
+
 ## The value under [param key] without any type check.
 func raw(key: String, default: Variant = null) -> Variant:
 	return _data.get(key, default)
