@@ -160,3 +160,24 @@ func test_real_maps_build() -> void:
 		var ms := Time.get_ticks_msec() - start
 		assert_int(grid.cols * grid.rows).is_greater(0)
 		assert_int(ms).override_failure_message("%s took %d ms" % [t.id, ms]).is_less(2000)
+
+
+func test_blocked_start_or_goal_moves_to_nearest_bank() -> void:
+	var t := _map()
+	t.lines.append(_line("creek", [Vector2(200, 0), Vector2(200, 1000)]))
+	var nav := Navigation.new(TerrainModel.new(t, _brushes))
+	# 5 m east of the creek: that cell is blocked, the next one east is not.
+	var to_bank := nav.find_path_m(Mobility.Profile.FOOT, Vector2(350, 100), Vector2(205, 100))
+	assert_int(to_bank.size()).is_greater(0)
+	assert_float(to_bank[to_bank.size() - 1].x).is_greater(200.0)
+	var from_bank := nav.find_path_m(Mobility.Profile.FOOT, Vector2(205, 100), Vector2(350, 100))
+	assert_int(from_bank.size()).is_greater(0)
+
+
+func test_straight_leg_across_water_is_blocked() -> void:
+	var grid := PathGrid.new(TerrainModel.new(_map(false), _brushes), Mobility.Profile.FOOT)
+	# The midpoint (645 m) is dry; only sampling along the leg sees the river at 400-600 m.
+	var leg := PackedVector2Array([Vector2(300, 112.5), Vector2(990, 112.5)])
+	assert_float(grid.travel_time_s(leg, 2.0)).is_equal(INF)
+	var dry := PackedVector2Array([Vector2(612.5, 112.5), Vector2(912.5, 112.5)])
+	assert_float(grid.travel_time_s(dry, 2.0)).is_equal(150.0)

@@ -17,6 +17,8 @@ const MAX_GRADE := 1.2
 const LINE_RADIUS_M := 17.0
 ## Lowest road preference a road brush can give.
 const MIN_ROAD_BIAS := 0.05
+## How far (in cells) a blocked start or goal is moved to reach passable ground.
+const SNAP_CELLS := 8
 
 ## Mobility profile the costs are for.
 var profile: Mobility.Profile
@@ -49,10 +51,15 @@ func _init(model: TerrainModel, p_profile: Mobility.Profile, p_road_weight: floa
 
 
 ## Path from [param from_m] to [param to_m] as cell centres in metres; empty when unreachable.
-## Points outside the map are clamped to its edge.
+## Points outside the map are clamped to its edge; a start or goal on blocked ground (a
+## creek bank, a cliff) moves to the nearest passable cell within [constant SNAP_CELLS].
 func find_path_m(from_m: Vector2, to_m: Vector2) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	for c in _astar.get_id_path(cell_at(from_m), cell_at(to_m)):
+	var from := _passable_near(cell_at(from_m))
+	var to := _passable_near(cell_at(to_m))
+	if _astar.is_point_solid(from) or _astar.is_point_solid(to):
+		return out
+	for c in _astar.get_id_path(from, to):
 		out.append(cell_center_m(c))
 	return out
 
@@ -66,10 +73,14 @@ func travel_time_s(path_m: PackedVector2Array, speed_mps: float) -> float:
 	for i in range(1, path_m.size()):
 		var a := path_m[i - 1]
 		var b := path_m[i]
-		var cost := cost_at((a + b) * 0.5)
-		if is_inf(cost):
-			return INF
-		t += a.distance_to(b) * cost / speed_mps
+		# Sample about once per cell, so a long straight leg sees what it crosses.
+		var steps := maxi(1, ceili(a.distance_to(b) / CELL_M))
+		var step_m := a.distance_to(b) / steps
+		for k in steps:
+			var cost := cost_at(a.lerp(b, (k + 0.5) / steps))
+			if is_inf(cost):
+				return INF
+			t += step_m * cost / speed_mps
 	return t
 
 
@@ -92,6 +103,27 @@ func cell_at(p_m: Vector2) -> Vector2i:
 
 func cell_center_m(c: Vector2i) -> Vector2:
 	return (Vector2(c) + Vector2(0.5, 0.5)) * CELL_M
+
+
+# [param c], or the nearest passable cell within SNAP_CELLS rings (c itself if none).
+func _passable_near(c: Vector2i) -> Vector2i:
+	if not _astar.is_point_solid(c):
+		return c
+	for r in range(1, SNAP_CELLS + 1):
+		var best := c
+		var best_d := INF
+		for y in range(c.y - r, c.y + r + 1):
+			for x in range(c.x - r, c.x + r + 1):
+				var n := Vector2i(x, y)
+				if maxi(absi(x - c.x), absi(y - c.y)) != r or not _astar.is_in_boundsv(n):
+					continue
+				var d := Vector2(n - c).length_squared()
+				if d < best_d and not _astar.is_point_solid(n):
+					best = n
+					best_d = d
+		if best != c:
+			return best
+	return c
 
 
 func _cell_cost(model: TerrainModel, c: Vector2i) -> float:

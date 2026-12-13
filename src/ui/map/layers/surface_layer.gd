@@ -21,6 +21,10 @@ class Group:
 var _groups: Array[Group] = []
 
 
+func _init() -> void:
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+
+
 ## Merge [param polygons] into separate outlines plus the holes inside them.
 static func union(polygons: Array[PackedVector2Array]) -> Array[Array]:
 	var outlines: Array[PackedVector2Array] = []
@@ -82,10 +86,14 @@ func _draw() -> void:
 		for poly in g.outlines:
 			if Geometry2D.triangulate_polygon(poly).is_empty():
 				continue
-			if tex:
-				draw_colored_polygon(poly, Color.WHITE, PackedVector2Array(), tex)
-			elif b.fill_color.a > 0.0:
+			if b.fill_color.a > 0.0:
 				draw_colored_polygon(poly, b.fill_color)
+			if tex:
+				# One texture repeat per symbol spacing; needs texture_repeat on this layer.
+				var uvs := PackedVector2Array()
+				for p in poly:
+					uvs.append(p / maxf(1.0, b.symbol_spacing_px))
+				draw_colored_polygon(poly, Color.WHITE, uvs, tex)
 		if b.stroke_color.a <= 0.0 or b.stroke_width_px <= 0.0:
 			continue
 		for poly in g.outlines + g.holes:
