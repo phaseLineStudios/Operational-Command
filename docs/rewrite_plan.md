@@ -1,0 +1,256 @@
+# Operational Command rewrite: feature inventory and plan
+
+Draft for review, 2026-12-13. Nothing has been rewritten yet.
+
+## How this was built
+
+I read every one of the 221 scripts (about 51,000 lines) at the level of their doc comments, signals and functions. I followed the code wherever behaviour mattered: the command grammar, order execution, combat, scoring, scene flow and the editors. I also read the 61 scenes, the content data, the design documents and the git history. I checked which scripts and scenes are actually created at runtime, because several exist in the repo but never run.
+
+**Status key**
+
+- **OK**: exists and is wired into the game. I have not play-tested each of these, so "OK" means "present and connected", not "bug-free".
+- **Partial**: works, but part of it is missing or broken (details given).
+- **Dead**: the code exists but nothing ever creates or reaches it.
+- **Stub**: a placeholder with almost no behaviour.
+- **Missing**: referenced, but the file does not exist.
+
+---
+
+## 1. Feature inventory
+
+### A. Game flow and campaign
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| A1 | Main menu | Partial | Campaign, Editor submenu (Scenario / Terrain / Campaign), Settings, Quit, animated Germany map, music. **Scenarios** and **Multiplayer** buttons point to scenes that don't exist. |
+| A2 | Campaign select | OK | Campaign list and details; new save, continue last save, pick a save (load / delete). |
+| A3 | Mission select | OK | Campaign map with mission pins positioned from scenario data; missions locked until the previous ones are completed; details card; start. |
+| A4 | Mission intro video | OK | Video with subtitle track, hold Space to skip, mouse auto-hide. Skipped when the scenario has no video. |
+| A5 | Briefing | OK | Whiteboard with pinned documents and photos; click to open a zoomable viewer. FRAG-order structure (enemy, friendly, terrain, weather, start time, mission, objectives, execution, logistics). |
+| A6 | Unit selection / deployment | OK | Mission slots with role restrictions; recruitable unit pool with role filters and text search; drag-and-drop; points budget; unit stats inspector; logistics (equipment and ammo pools, resupply); replacements (personnel reinforcements); deploy produces the mission loadout. |
+| A7 | Loading screen | OK | Shown while the simulation initialises, with mission card details. |
+| A8 | HQ mission | OK | See sections B–G. |
+| A9 | Debrief | OK | Outcome, objective results, score, casualties, unit performance table, award a commendation (gives +25 XP to the recipient), Continue / Retry. |
+| A10 | Unit management screen | Dead | `unit_mgmt.tscn` with a reinforcement panel. Nothing navigates to it; replacements were folded into unit selection instead. |
+| A11 | Pause menu | OK | Resume, Restart, Settings, back to Scenarios, Main Menu, Exit to Editor (when playtesting). |
+| A12 | Settings | OK | Video: window mode, resolution, vsync, render scale, FPS cap. Audio: per-bus volume, output device, input (microphone) device. Controls: rebind actions including push-to-talk, reset to defaults. Saved to `user://settings.cfg`. |
+| A13 | Campaign saves | OK | Multiple saves per campaign. Stores completed / current / furthest mission, playtime, mission start states and per-unit state (strength, injured, equipment, experience). Surviving units earn experience after each mission. **Bug: experience, like morale (D4), is written to the shared unit template.** Disbanding or merging understrength units is in the design document but was never built. |
+| A14 | Mission resolution and scoring | OK | Objectives (pending / success / failed) each worth a score; outcome Success / Partial / Failed / Aborted; casualties and units lost recorded and written back to the save. |
+| A15 | Play-test mode | OK | Launch a scenario from the scenario editor and return to it afterwards. |
+
+### B. HQ table (the diegetic command post)
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| B1 | Table camera | OK | First-person pan within bounds, tilt, smoothing. |
+| B2 | Physical props | OK | Pick up, carry and drop with physics; inspect mode for documents; collision sounds. Props: three documents, field manual, protractor, three pens, eraser. The field manual and protractor have no behaviour beyond being props. |
+| B3 | Tactical map on the table | OK | Terrain rendered into a viewport on the table mesh; grid-coordinate readout under the mouse. |
+| B4 | Drawing on the map | OK | Black, blue and red pens and an eraser; held as physical props; session-only; scenario drawings preloaded. |
+| B5 | Unit counters (manual markers) | OK | Click the drawer to open a dialog, then spawn physical NATO-symbol counters; counters for the player's units are created at start. |
+| B6 | Clipboard documents | OK | Intel document, live radio transcript, briefing; paginated. |
+| B7 | Mission timer | OK | Physical buttons: pause, 1× and 2× speed. |
+| B8 | Radio and push-to-talk | OK | Radio prop; PTT key opens the microphone to speech recognition. |
+| B9 | Radio subtitles | OK | Shows partial and final recognition text and suggests valid next words for the command being spoken. |
+| B10 | Mission dialogs | OK | Modal messages raised by scenario triggers, optionally pausing the game. |
+| B11 | Environment | OK | Time of day (sun and moon), sky presets, rain, fog, wind, forest environment with level-of-detail tree spawning, post-processing. |
+
+### C. Voice and radio
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| C1 | Speech to text | Partial | Vosk via the `vosk_gd` extension; recognition limited to the command vocabulary. Several grammar words aren't in the speech model's vocabulary and are dropped: "xray", "sitrep", "illum", "frag", "juliett", the hyphenated directions and the digits 0–9. |
+| C2 | Command grammar | OK | NATO-alphabet callsigns plus scenario callsigns, action synonyms, compass directions, spoken numbers, distances (m, km, "clicks", grids), terrain label names, multiple orders in one transmission, filler words ignored. |
+| C3 | Order types | Partial | MOVE (direction and distance, to a grid, to a named place, to another unit, "direct" for a straight line), HOLD, CANCEL, ATTACK, DEFEND, RECON, FIRE (artillery: ammo type and number of rounds), REPORT (status / position / contact / supply), ENGINEER (mines / demolition / bridge), RETREAT (moves at least 500 m away from threats), CUSTOM. **ATTACK, DEFEND and RECON never change the unit's posture**: they call methods that don't exist, so they act as plain moves. |
+| C4 | Custom mission commands | OK | Scenarios define extra keywords and grammar that fire a trigger or are routed as an order. |
+| C5 | Route preference | OK | Phrases such as "via roads" bias pathfinding. |
+| C6 | Unit acknowledgements | OK | Voice lines per order type, read from data. |
+| C7 | Automatic unit reports | OK | Ammo and fuel low / critical, resupply and refuel started or exhausted, movement blocked, order failures. |
+| C8 | Text to speech | OK | Piper via the `piper_gd` extension, streaming voice for unit replies. |
+| C9 | Radio effects | OK | Squelch, static, signal fading and dropout on the radio audio bus. |
+
+### D. Simulation
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| D1 | Simulation loop | OK | Fixed-step and deterministic (seeded random numbers); states Init / Running / Paused / Completed; time scale; unit snapshots; contact list. |
+| D2 | Movement and pathfinding | OK | A* over a terrain grid with separate profiles for foot, wheeled, tracked and riverine units; costs from surfaces, slope and roads; asynchronous grid rebuild; arrival estimates; direct moves; patrol; hold area. |
+| D3 | Line of sight and spotting | OK | Attenuated by terrain and elevation. |
+| D4 | Combat | Partial | Damage from attack power, defence, range, terrain, elevation and weather; ammo gating; anti-vehicle weapons; retreat, surrender and destruction. **Bug: combat changes morale on the shared unit template, so every instance of that unit type is affected.** |
+| D5 | Morale | Partial | Steady / Shaken / Broken, nearby-ally effects. Only partly connected to combat (see D4). |
+| D6 | Ammunition | OK | Capacities per ammo type, consumption, low / critical / empty thresholds, resupply from supply units within range. |
+| D7 | Fuel | OK | Consumption from movement and slope, low / critical / empty, units immobilised when empty, refuelling. |
+| D8 | Artillery | OK | Fire missions, ammo types, shot / splash / impact events, damage-assessment reports from observers. |
+| D9 | Engineers | OK | Lay mines, place demolitions, build bridges. |
+| D10 | Environmental behaviour | Dead | Units getting lost in poor visibility, bogging down, terrain slowdowns. Code and data classes exist, but nothing ever creates the system. |
+| D11 | Combat modes and behaviours | OK | Hold fire / return fire / open fire; careless / safe / aware / combat / stealth. |
+| D12 | Mission end | OK | Completing the mission leads to the debrief. |
+
+### E. Enemy and friendly AI
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| E1 | Scripted unit tasks | OK | Per-unit task chains authored in the scenario editor: move, defend, patrol, wait, set behaviour, set combat mode. |
+| E2 | Trigger-synced tasks | OK | Tasks held back until a trigger fires. |
+| E3 | Doctrine behaviour | Partial | The design document and code comments promise flanking, delaying and ambushes, but the AI only executes authored tasks. |
+| E4 | Non-playable friendly units | OK | Allied units placed in a scenario run their own tasks. |
+
+### F. Scenario scripting (triggers)
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| F1 | Area triggers | OK | Circle or rectangle areas; presence modes (player / friend / enemy inside or not inside); required duration; run once; timers. |
+| F2 | Trigger expressions | OK | Condition, on-activate and on-deactivate expressions run in a restricted sandbox. |
+| F3 | Trigger API | OK | Mission time and state, objectives (complete / fail / set / query), units in an area, find a callsign by role, last radio command, global variables, dialogs and tutorial dialogs, drawing checks, scheduled actions. |
+
+### G. Map and symbology
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| G1 | Map renderer | OK | Layers: surfaces, lines, points, labels, elevation contours, coordinate grid, margins with title, scenario stamps, pathfinding debug view. |
+| G2 | Terrain types ("brushes") | OK | 12 types (woodland, brushland, marsh, water, built-up area, building, primary road, secondary road, trail, creek, power line, bridge), each with movement, line-of-sight and defence modifiers and its own drawing style. |
+| G3 | NATO symbols | OK | Generated textures: four affiliations, 14 unit types, unit sizes, HQ / bridge / EOD and supply / air-defence / airborne / amphibious / tracked modifiers, planned or present status, reinforced / reduced. |
+
+### H. Editors
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| H1 | Terrain editor | OK | New / open / save / save as; terrain settings; tools for elevation (raise / lower / smooth), surface polygons, lines, points and labels; brush preview; undo / redo; exit confirmation. |
+| H2 | Scenario editor | OK | New scenario (pick a terrain); weather and date; briefing editor (FRAG text and board items); objectives; deployment slots (roles, callsigns); place friendly and enemy units, playable or not; unit settings (callsign, affiliation, combat mode, behaviour); place tasks and link them into chains; task settings; place and configure triggers; custom commands; drawing (freehand, stamp, eraser); scene-tree panel; selection, dragging and linking; delete with reference repair; undo / redo; save / open / save as (JSON); unsaved-changes check; notifications; play-test. |
+| H3 | Unit editor | OK | Create and edit unit types (stats, equipment, ammo, icons) and save them to `data/units`. |
+| H4 | Campaign editor | Stub | Only a Back button. |
+
+### I. Audio
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| I1 | UI sounds and music | OK | Persistent manager; random UI sound variants; music crossfades. |
+| I2 | Combat audio | OK | Artillery outgoing and impact sounds; distant combat. |
+| I3 | Environment ambience | OK | Changes with time of day and weather. |
+
+### J. Debug and developer tools
+
+| # | Feature | Status | Notes |
+|---|---|---|---|
+| J1 | Debug menu | OK | Log tab with filtering; scene loader; per-scene options discovered from nodes; save-file editor; mission tab. |
+| J2 | Overlays | OK | Metrics display; simulation overlay on the map (paths, labels, strength / morale / fuel bars, recent combat). |
+| J3 | Performance profiler | OK | F12 prints frame statistics. |
+| J4 | Logging service | OK | Levels, captured engine log. |
+| J5 | Test scenes | OK | Nine manual test scenes: ammo ×2, combat, fuel, NATO symbols, pathfinding, reinforcements, subtitle editor, TTS. |
+| J6 | Dev utilities | OK | Subtitle editor, NATO symbol drawing tool, terrain serializer. |
+| J7 | Unused UI | Dead | `HUD.gd`, `UnitMarkers.gd` and `InputSchema.gd` are never used. Their jobs are done by the 3D table instead. |
+
+### K. Content and native code
+
+- **Content**: 2 campaigns, 4 scenarios, 3 terrains, 20 unit types, 3 unit categories (US Army, Bundeswehr, NVA), 1 briefing, voice-line tables, default ammo capacities. All JSON.
+- **Native extensions**: `vosk_gd` and `piper_gd` (C++). Treated as stable libraries and not rewritten (see assumptions).
+
+---
+
+## 2. Problems found in the current code
+
+These are the reasons a rewrite pays off; the inventory above flags the feature-level ones.
+
+1. **Silent no-ops.** 74 `has_method()` checks call methods only if they exist. At least three are missing (`set_posture`, `set_engagement_intent`, `clear_intent`), so orders silently do less than they claim.
+2. **Shared template state mutated**: morale (D4) and experience (A13).
+3. **Systems that are never created** (D10), plus dead screens and scripts (A10, J7).
+4. **Classes reaching into each other's private methods**, for example the orders router calling `movement_adapter._resolve_label_to_pos()`, and editor tools calling `editor._set_tool()`.
+5. **Orders and units passed around as loose dictionaries**, so typos and missing keys fail at runtime instead of at load.
+6. **Very large classes** mixing concerns: `HQTable.gd` sets up terrain, simulation, radio, documents, counters, TTS and logistics warnings, and nine scripts exceed 700 lines.
+7. **Debug prints left in gameplay code**, and a duplicate misspelled scene (`fual_refuel_panel.tscn`).
+8. **Repository hygiene**: `*.import` files are git-ignored, so every fresh checkout regenerates resource IDs. The filename case mismatch (`ocMenuConfirmation.gd`) would break exports on Linux and macOS.
+
+---
+
+## 3. Architecture for the rewrite
+
+### Principles
+
+- **Layers with one-way dependencies.**
+  - **Data**: Resources plus serialisation.
+  - **Domain**: pure simulation, plain objects, no scene-tree access; runs headless and is deterministic.
+  - **Services**: a few autoloads for engine-facing concerns (audio, speech, settings, saves, scene routing).
+  - **Presentation**: scenes and UI.
+
+  Presentation reads the domain and sends it commands; the domain never knows about presentation.
+- **Signals up, calls down.** A node calls its children and listens to their signals. Siblings are connected by their parent, never by reaching across the tree.
+- **Explicit dependencies.** Objects receive what they need through a `setup()` / constructor; no `get_node("../../..")`, no `has_method`, no calls to private methods.
+- **Typed everywhere.** Static typing is enforced with GDScript warnings set to errors (untyped declarations, unsafe property access and calls). Orders, unit state and events become small typed classes instead of dictionaries.
+- **Templates versus runtime state.** `UnitData` (the type) is never changed during play; each unit in a mission gets its own state object.
+- **One interface for simulation systems.** Movement, line of sight, combat, morale, ammo, fuel, artillery, engineers and environmental behaviour each implement `tick(dt)` in a fixed order owned by the simulation world, so adding a system never touches the others.
+- **Commands for undo.** Both editors share one undo / redo command framework instead of two separate history wrappers.
+- **Versioned data.** Every saved file carries a schema version; loaders migrate older versions forward.
+- **Small files.** Target under ~300 lines per script; the lint limit is lowered accordingly.
+
+### Proposed layout (`src/`)
+
+```
+core/        logging, typed events, serialisation and versioning, scene router
+data/        Resources: unit types, scenarios, terrain, campaigns, saves (+ migrations)
+domain/
+  sim/       world, unit runtime state, systems (movement, los, combat, morale, ammo, fuel,
+             artillery, engineers, environment), orders
+  terrain/   terrain model, pathfinding grid
+  scripting/ triggers, sandbox, trigger API
+  ai/        task runner, AI controller
+  radio/     grammar, parser, order mapping (no audio)
+services/    autoloads: audio, speech-to-text, text-to-speech, settings, saves, content database
+ui/          menus, flow screens, shared controls, theme
+hq/          the HQ table scene and its props, map, documents, radio
+editors/     terrain, scenario, unit and campaign editors + shared editor framework
+debug/       debug menu, overlays, profiler
+tests/       unit tests for data, domain and editors
+```
+
+### Testing
+
+- A unit-test framework covers the data and domain layers: serialisation round trips, grammar and parser, pathfinding, every simulation system, triggers and AI.
+- The simulation is deterministic, so whole-mission tests can replay a scenario with scripted orders and check the outcome.
+- Scenes are checked through the existing smoke compile and live through Godot AI (run, screenshot, simulated input).
+
+---
+
+## 4. Phases
+
+Built bottom-up, one layer at a time, each phase ending with tests passing. A **parity checklist** generated from section 1 is ticked off feature by feature; nothing old is deleted until its replacement is checked.
+
+| Phase | Scope | Done when |
+|---|---|---|
+| 0 | Foundations: test framework, stricter lint and typing rules, folder skeleton, logging, events, serialisation and versioning | Tests and CI run on an empty skeleton |
+| 1 | Data model and content loading, including migration of the existing JSON | Every existing campaign, scenario, terrain and unit file loads and round-trips |
+| 2 | Terrain model, pathfinding, map renderer, NATO symbols | Maps render identically; pathfinding tests pass |
+| 3 | Simulation: world, unit state, movement, line of sight, combat, morale, ammo, fuel, artillery, engineers, environmental behaviour | Headless mission tests pass |
+| 4 | Radio: grammar, parser, order execution, speech wrappers, unit replies | Every order type parses and executes in tests |
+| 5 | Triggers and AI | The existing scenarios' triggers and tasks behave as before |
+| 6 | HQ table: camera, props, map, drawing, counters, documents, timer, radio, subtitles, environment | A mission can be played end to end with voice |
+| 7 | Flow screens, saves, scoring, debrief | Full campaign loop from main menu to debrief and back |
+| 8 | Editors: shared framework, terrain, scenario, unit, campaign | Existing content can be opened, edited and saved; play-test works |
+| 9 | Audio, debug tools, polish; final parity pass; old code removed | Every checklist item ticked |
+
+---
+
+## 5. Assumptions (correct me if any are wrong)
+
+- The game stays in **GDScript** on **Godot 4.7**, Forward+ renderer.
+- Existing **assets** (models, textures, audio, fonts, videos) are kept as they are.
+- The **native extensions** (`vosk_gd`, `piper_gd`) are kept; only their GDScript wrappers are rewritten.
+- The manual **test scenes** (J5) become automated tests where possible. The subtitle editor and NATO symbol drawing tool stay as developer tools.
+- Unused code with no feature behind it (`HUD.gd`, `UnitMarkers.gd`, `InputSchema.gd`, `SimEvent.gd`, the duplicate refuel panel scene) is not carried over.
+
+## 6. Decisions (2026-12-13)
+
+| Decision | Choice |
+|---|---|
+| Broken or unfinished features | **Build all four out fully**: attack / defend / recon postures (C3), environmental behaviour (D10), campaign editor (H4), AI doctrine behaviour (E3). |
+| Existing content and saves | **Convert automatically**: new typed, versioned formats; loaders upgrade old JSON on load. |
+| Repository workflow | **Clean branch**: old scripts removed on the rewrite branch; the old game stays runnable from `main` in a separate git worktree for comparison. |
+| Test framework | **gdUnit4**. |
+| Main menu "Scenarios" (A1) | **Build quick play**: standalone and custom scenarios outside a campaign, with nothing written to a save. |
+| Main menu "Multiplayer" (A1) | **Keep as a disabled button**. The simulation stays deterministic and command-driven so co-op remains possible later. |
+| Unit management screen (A10) | **Stays inside unit selection**; the dead screen is not carried over. |
+
+### New work this adds to the phases
+
+- Phase 3: real attack / defend / recon postures that change engagement, movement and spotting; environmental behaviour enabled and tested.
+- Phase 5: doctrine-driven AI (flank, delay, ambush) on top of authored tasks, using the same task framework.
+- Phase 7: quick-play screen; disabled Multiplayer button.
+- Phase 8: full campaign editor (missions, order, map pins, briefing and video links).
