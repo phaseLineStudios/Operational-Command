@@ -242,7 +242,14 @@ def _run_format(color: bool, paths: list[str], check: bool, line_length: int) ->
     if check:
         cmd.append("--check")
         cmd.append("--diff")
-    cmd += ["--line-length", str(line_length), *paths]
+    # gdformat has no exclude option; skip third-party addons/ like .gdlintrc does.
+    files = []
+    for p in map(Path, paths):
+        if p.is_dir():
+            files += [str(f) for f in sorted(p.rglob("*.gd")) if "addons" not in f.relative_to(p).parts]
+        else:
+            files.append(str(p))
+    cmd += ["--line-length", str(line_length), *files]
     return _run(color, "gdformat", cmd)
 
 def _run_lint(color: bool, paths: list[str]) -> int:
