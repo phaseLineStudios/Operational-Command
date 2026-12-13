@@ -59,6 +59,14 @@ func transmit(text: String) -> Array[RadioOrder]:
 	return orders
 
 
+## Put [param text] on the net as written (scenario scripts). [param unit] speaks it; null
+## is HQ.
+func broadcast(text: String, unit: SimUnit = null) -> void:
+	var m := RadioMessage.new(unit, text, VoiceLine.Priority.HIGH, clock_s)
+	m.plain = true
+	queue.push(m)
+
+
 ## Advance the radio clock by [param real_dt] seconds and send a message if one is due.
 func update(real_dt: float) -> void:
 	clock_s += real_dt

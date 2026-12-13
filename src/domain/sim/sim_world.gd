@@ -8,6 +8,8 @@ extends RefCounted
 
 ## Emitted when the mission starts, pauses, resumes or ends.
 signal state_changed(previous: State, current: State)
+## A tick finished; everything that happened in it has been signalled.
+signal stepped
 
 ## Mission lifecycle.
 enum State { INIT, RUNNING, PAUSED, COMPLETED }
@@ -192,7 +194,7 @@ func advance(real_dt: float) -> void:
 		return
 	# At most MAX_CATCH_UP_TICKS per call, so one long frame cannot snowball into a freeze.
 	_accum_s = minf(_accum_s + real_dt * time_scale, (MAX_CATCH_UP_TICKS + 0.5) * TICK_S)
-	while _accum_s >= TICK_S:
+	while _accum_s >= TICK_S and state == State.RUNNING:
 		_accum_s -= TICK_S
 		step()
 
@@ -206,6 +208,7 @@ func step() -> void:
 	zones = zones.filter(func(z: SimZone) -> bool: return z.expires_s > time_s)
 	for s in _systems:
 		s.tick(self, TICK_S)
+	stepped.emit()
 
 
 ## Seconds after midnight of an ISO time such as "1983-01-01T05:30:00"; noon if unreadable.

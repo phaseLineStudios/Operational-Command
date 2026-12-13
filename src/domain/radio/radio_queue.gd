@@ -35,13 +35,16 @@ func push(m: RadioMessage) -> bool:
 func pop(now_s: float) -> RadioMessage:
 	if now_s - _last_s < GAP_S:
 		return null
-	_waiting = _waiting.filter(func(m: RadioMessage) -> bool: return m.unit.is_active())
+	_waiting = _waiting.filter(
+		func(m: RadioMessage) -> bool: return m.unit == null or m.unit.is_active()
+	)
 	for i in _waiting.size():
 		var m := _waiting[i]
-		if now_s - _unit_last_s.get(m.unit, -INF) >= UNIT_GAP_S:
+		if m.unit == null or now_s - _unit_last_s.get(m.unit, -INF) >= UNIT_GAP_S:
 			_waiting.remove_at(i)
 			_last_s = now_s
-			_unit_last_s[m.unit] = now_s
+			if m.unit:
+				_unit_last_s[m.unit] = now_s
 			return m
 	return null
 
