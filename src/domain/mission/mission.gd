@@ -18,6 +18,8 @@ var radio: RadioNet
 var objectives: MissionObjectives
 var triggers: TriggerSystem
 var tasks: TaskSystem
+## One per side, running the units the player and the scenario tasks do not.
+var commanders: Dictionary[Stance.Side, Commander] = {}
 
 var _decided_s := 0.0
 
@@ -34,6 +36,10 @@ func _init(p_world: SimWorld, scenario: ScenarioData, lines: VoiceLines, seed :=
 	objectives = MissionObjectives.new(briefed)
 	triggers = TriggerSystem.new(world, scenario, objectives, radio)
 	tasks = TaskSystem.new(world, scenario)
+	for side: Stance.Side in [Stance.Side.FRIEND, Stance.Side.ENEMY]:
+		commanders[side] = Commander.new(scenario.commander_for(side), scenario.difficulty)
+	triggers.tasks = tasks
+	triggers.commanders = commanders
 	world.stepped.connect(_on_step)
 	triggers.trigger_activated.connect(tasks.release)
 	triggers.end_requested.connect(end)
@@ -60,6 +66,8 @@ func end() -> void:
 
 func _on_step() -> void:
 	tasks.tick(world)
+	for c: Commander in commanders.values():
+		c.tick(world, tasks)
 	triggers.evaluate(SimWorld.TICK_S)
 	if objectives.all_decided() and not triggers.busy():
 		_decided_s += SimWorld.TICK_S

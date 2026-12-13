@@ -8,6 +8,9 @@ extends RefCounted
 ## cooldown. A contact is called when the side first sees an enemy and when the side loses
 ## it, not once per observer. Messages go into a [RadioQueue].
 
+## Lines allies (the side's non-player units) say.
+const ALLY_EVENTS: Array[String] = ["CONTACT_NEW", "CONTACT_KNOWN", "CONTACT_LOST"]
+
 ## Side whose units talk.
 var side: Stance.Side
 ## Clock of the radio net, in seconds; cooldowns and queue times use it.
@@ -74,10 +77,13 @@ func answer(o: RadioOrder, u: SimUnit, failure: OrderExecutor.Failure) -> void:
 		_queue.push(RadioMessage.new(u, text, VoiceLine.Priority.URGENT, now_s))
 
 
-## Queue line [param event] from [param u], filling [param args] into the phrase. Only the
-## side's playable units speak, and not again within the line's cooldown. True if queued.
+## Queue line [param event] from [param u], filling [param args] into the phrase. The side's
+## playable units speak; other units of the side (allies) only call contacts. Not again
+## within the line's cooldown. True if queued.
 func say(u: SimUnit, event: String, args: Dictionary = {}) -> bool:
-	if u == null or not u.playable or u.side != side or not _lines.events.has(event):
+	if u == null or u.side != side or not _lines.events.has(event):
+		return false
+	if not u.playable and event not in ALLY_EVENTS:
 		return false
 	var line := _lines.events[event]
 	if line.phrases.is_empty():

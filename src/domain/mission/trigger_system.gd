@@ -33,6 +33,9 @@ const CONTEXT_NAMES: Array[String] = [
 
 var objectives: MissionObjectives
 var radio: RadioNet
+## Set by the mission, for the commander functions.
+var tasks: TaskSystem
+var commanders: Dictionary[Stance.Side, Commander] = {}
 var api: TriggerApi
 ## Values scripts share, by name.
 var globals: Dictionary = {}

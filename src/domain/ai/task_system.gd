@@ -13,7 +13,7 @@ func _init(world: SimWorld, scenario: ScenarioData) -> void:
 	for ui in scenario.units.size():
 		var u := world.unit(scenario.units[ui].id)
 		var chain := TaskSystem.chain_for(scenario.tasks, ui)
-		if u and not chain.is_empty():
+		if u and not chain.is_empty() and u.control != PlacedUnit.RunBy.COMMANDER:
 			runners.append(TaskRunner.new(u, chain))
 	for t in scenario.triggers:
 		for idx in t.synced_tasks:

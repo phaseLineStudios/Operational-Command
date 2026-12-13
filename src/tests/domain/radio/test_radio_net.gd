@@ -180,6 +180,17 @@ func test_contacts_are_described_once_then_called_by_designation() -> void:
 	assert_str(sent[0]).contains("1 hostile contact. BORIS, grid")
 
 
+func test_allies_only_call_contacts() -> void:
+	var ally := _unit(Fixture.infantry(), Vector2(500, 1500), "RANGE")
+	ally.playable = false
+	_unit(Fixture.infantry(), Vector2(500, 1100), "BORIS", Stance.Side.ENEMY)
+	var net := _net()
+	Fixture.run(w, 20.0)  # they see each other and fight
+	_drain(net)
+	assert_bool(sent.any(func(s: String) -> bool: return s.begins_with("RANGE, Contact"))).is_true()
+	assert_bool(sent.all(func(s: String) -> bool: return s.contains("Contact"))).is_true()
+
+
 func test_custom_commands_are_signalled() -> void:
 	_unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
 	var check := CustomCommand.new()

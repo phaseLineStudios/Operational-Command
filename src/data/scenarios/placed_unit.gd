@@ -5,6 +5,10 @@ extends Resource
 ## Placed units always start from their template at full strength; the player's
 ## own units come from deployment slots and carry campaign state through saves.
 
+## Who runs a non-player unit: its scenario tasks, then its side's commander (the default),
+## its tasks only, or the commander from the start (tasks ignored).
+enum RunBy { TASKS_THEN_COMMANDER, TASKS_ONLY, COMMANDER }
+
 ## Unique id within the scenario.
 @export var id: String = ""
 ## Id of the [UnitData] template.
@@ -17,6 +21,10 @@ extends Resource
 @export var behaviour: Stance.Behaviour = Stance.Behaviour.SAFE
 ## True when the player commands this unit by radio.
 @export var playable: bool = false
+@export var control: RunBy = RunBy.TASKS_THEN_COMMANDER
+## The commander keeps the unit exactly where it is and leaves its fire discipline alone;
+## off, it may move the unit to better ground nearby and set ambushes.
+@export var stay_put: bool = true
 
 
 func to_dict() -> Dictionary:
@@ -29,6 +37,8 @@ func to_dict() -> Dictionary:
 		"combat_mode": Stance.CombatMode.find_key(combat_mode),
 		"behaviour": Stance.Behaviour.find_key(behaviour),
 		"playable": playable,
+		"control": RunBy.find_key(control),
+		"stay_put": stay_put,
 	}
 
 
@@ -46,4 +56,6 @@ static func from_dict(r: DictReader) -> PlacedUnit:
 		r.enum_index("behaviour", Stance.Behaviour.keys(), u.behaviour) as Stance.Behaviour
 	)
 	u.playable = r.boolean("playable")
+	u.control = r.enum_index("control", RunBy.keys(), u.control) as RunBy
+	u.stay_put = r.boolean("stay_put", u.stay_put)
 	return u

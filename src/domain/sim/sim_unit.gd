@@ -32,6 +32,10 @@ var template: UnitData
 var side: Stance.Side
 ## True for units the player commands.
 var playable: bool
+## Who runs the unit when the player does not (see [enum PlacedUnit.RunBy]).
+var control: PlacedUnit.RunBy = PlacedUnit.RunBy.TASKS_THEN_COMMANDER
+## The commander keeps the unit where it is (see [member PlacedUnit.stay_put]).
+var stay_put: bool = true
 var position_m: Vector2
 var combat_mode: Stance.CombatMode = Stance.CombatMode.OPEN_FIRE
 var behaviour: Stance.Behaviour = Stance.Behaviour.SAFE
@@ -86,6 +90,8 @@ static func create(placed: PlacedUnit, p_template: UnitData, state: UnitState = 
 	u.template = p_template
 	u.side = placed.side
 	u.playable = placed.playable
+	u.control = placed.control
+	u.stay_put = placed.stay_put
 	u.position_m = placed.position_m
 	u.combat_mode = placed.combat_mode
 	u.behaviour = placed.behaviour

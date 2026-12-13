@@ -37,6 +37,8 @@ enum Difficulty { EASY, NORMAL, HARD }
 @export var tasks: Array[ScenarioTask] = []
 @export var drawings: Array[ScenarioDrawing] = []
 @export var custom_commands: Array[CustomCommand] = []
+## Orders for each side's commander; a side without one defends where it stands.
+@export var commanders: Array[CommanderIntent] = []
 
 
 ## Schema history of scenario files; see [ScenarioMigrations].
@@ -74,6 +76,7 @@ func to_dict() -> Dictionary:
 		"drawings": drawings.map(func(d: ScenarioDrawing) -> Dictionary: return d.to_dict()),
 		"custom_commands":
 		custom_commands.map(func(c: CustomCommand) -> Dictionary: return c.to_dict()),
+		"commanders": commanders.map(func(c: CommanderIntent) -> Dictionary: return c.to_dict()),
 	}
 
 
@@ -105,4 +108,16 @@ static func from_dict(r: DictReader) -> ScenarioData:
 		s.drawings.append(ScenarioDrawing.from_dict(d))
 	for c in r.children("custom_commands"):
 		s.custom_commands.append(CustomCommand.from_dict(c))
+	for c in r.children("commanders"):
+		s.commanders.append(CommanderIntent.from_dict(c))
 	return s
+
+
+## The commander orders for [param side]; a default (defend in place) if the scenario has none.
+func commander_for(side: Stance.Side) -> CommanderIntent:
+	for c in commanders:
+		if c.side == side:
+			return c
+	var c := CommanderIntent.new()
+	c.side = side
+	return c

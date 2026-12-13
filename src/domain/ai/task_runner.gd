@@ -34,6 +34,11 @@ func is_done() -> bool:
 	return current >= tasks.size()
 
 
+## Drop the tasks not yet finished.
+func cancel() -> void:
+	current = tasks.size()
+
+
 ## Hold [param task] until [method release].
 func hold(task: ScenarioTask) -> void:
 	_held[task] = true
