@@ -80,7 +80,7 @@ I read every one of the 221 scripts (about 51,000 lines) at the level of their d
 | D6 | Ammunition | OK | Capacities per ammo type, consumption, low / critical / empty thresholds, resupply from supply units within range. |
 | D7 | Fuel | OK | Consumption from movement and slope, low / critical / empty, units immobilised when empty, refuelling. |
 | D8 | Artillery | OK | Fire missions, ammo types, shot / splash / impact events, damage-assessment reports from observers. |
-| D9 | Engineers | OK | Lay mines, place demolitions, build bridges. |
+| D9 | Engineers | OK | Lay mines, place demolitions, build bridges. (Rewrite adds: clear a minefield.) |
 | D10 | Environmental behaviour | Dead | Units getting lost in poor visibility, bogging down, terrain slowdowns. Code and data classes exist, but nothing ever creates the system. |
 | D11 | Combat modes and behaviours | OK | Hold fire / return fire / open fire; careless / safe / aware / combat / stealth. |
 | D12 | Mission end | OK | Completing the mission leads to the debrief. |
@@ -222,7 +222,7 @@ Built bottom-up, one layer at a time, each phase ending with tests passing. A **
 | 3 ✅ | Simulation: world, unit state, movement, line of sight, combat, morale, ammo, fuel, artillery, engineers, environmental behaviour | Headless mission tests pass |
 | 4 ✅ | Radio: grammar, parser, order execution, speech wrappers, unit replies | Every order type parses and executes in tests |
 | 5 ✅ | Triggers and AI | The existing scenarios' triggers and tasks behave as before |
-| 6 | HQ table: camera, props, map, drawing, counters, documents, timer, radio, subtitles, environment | A mission can be played end to end with voice |
+| 6 ✅ | HQ table: camera, props, map, drawing, counters, documents, timer, radio, subtitles, environment | A mission can be played end to end with voice |
 | 7 | Flow screens, saves, scoring, debrief | Full campaign loop from main menu to debrief and back |
 | 8 | Editors: shared framework, terrain, scenario, unit, campaign | Existing content can be opened, edited and saved; play-test works |
 | 9 | Audio, debug tools, polish; final parity pass; old code removed | Every checklist item ticked |
@@ -373,3 +373,27 @@ Content problems found (not changed; the author decides):
 Carried to later phases:
 - Phase 6: the HQ table owns the `Mission`: calls `update(delta)` every frame, starts / pauses the world, shows `triggers.dialog_opened` dialogs (`ScriptDialog.target` names a table item, e.g. "%Radio") and calls `close_dialog()`, and sets `triggers.drawings` / `triggers.counters`. Build the path grids while loading (the first commander plan builds them: about 160 ms on Rhine_Bridge).
 - Phase 8: the scenario editor needs the unit control mode and stay-put toggle, and an editor for each side's commander intent and areas.
+
+### Phase 6 findings (2026-12-14)
+
+Decided with the user:
+- The table copies the old layout exactly. Typed orders are a fallback beside voice: Enter opens a line under the subtitles, Enter sends it, Esc cancels.
+- Minefields: engineers can clear a known field (takes twice as long as laying, 60 s, uses no stores, works from just outside the edge). Engineers spot enemy fields they can see within 300 m of the edge; other units learn of a field only when they hit a mine. Paths avoid every field a side knows of. Scenario authors can place fields (`ScenarioData.minefields`); a defending, delaying or screening commander sends engineers with mine stores to mine the nearest road ahead of their spot. The map marks known fields with a dashed outline, triangles pointing inward and "MINE", blue for own and red for the enemy's. Smoke is not drawn.
+- Cloud cover follows the scenario (full cover in rain); the old game always showed full cover.
+
+Old features that did not work:
+- Enemy units showed only in the debug overlay; the new map puts an enemy counter where a player unit first sees each enemy (the counter drawer's counters still count for `has_created_counter`).
+- Wind speed was read from the wind direction; scenario fog was never applied; scenario pen strokes were drawn offset by the map margin.
+- Transcript times used real ticks (now mission time). Briefing sections that overflowed a page never split (now paginated).
+- Clicks on document paper only worked through a negative array index; the counter dialog was open (and ate clicks) at start in an early port.
+- At 4K the table ran at 5 fps on a 4 GB GPU (MSAA 8x at full resolution); the `Display` service caps the render size and MSAA (25 fps there).
+
+Changed:
+- The mission starts paused; the clock runs mission time (the old timer used real time times speed). Closing a script dialog puts the mission back in the clock's state.
+- A voice line that produces no audio within 5 s is given up, so the radio is never stuck on air.
+
+Carried to later phases:
+- Phase 7: pause menu (A11), music and the old AudioManager's other jobs.
+- Phase 8: the scenario editor needs a minefield tool.
+- Open: the intel clipboard still shows the old placeholder text; ask whether it should list the briefing's intel items.
+- Speech: the Vosk model does not know the place name "wildflecken".
