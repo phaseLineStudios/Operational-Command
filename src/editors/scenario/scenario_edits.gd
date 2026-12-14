@@ -74,11 +74,7 @@ static func snapshot(data: ScenarioData) -> Dictionary:
 ## Put [param data] back to [param state] from [method snapshot].
 static func restore(data: ScenarioData, state: Dictionary) -> void:
 	var fresh := ScenarioData.from_dict(DictReader.new(state.duplicate(true)))
-	for p: Dictionary in data.get_property_list():
-		var usage: int = p["usage"]
-		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_STORAGE:
-			var prop: StringName = p["name"]
-			data.set(prop, fresh.get(prop))
+	EditorDocument.copy_stored(fresh, data)
 
 
 ## The first free callsign for [param side]: ALPHA, BRAVO, ... then ALPHA-1, ...

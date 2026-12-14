@@ -48,6 +48,16 @@ func act(action_name: String, do: Callable, undo: Callable, done := false, merge
 	history.commit_action(not done)
 
 
+## Copy every stored script property of [param from] onto [param to] (undo puts a resource
+## back this way, keeping the object editors hold).
+static func copy_stored(from: Object, to: Object) -> void:
+	for p: Dictionary in to.get_property_list():
+		var usage: int = p["usage"]
+		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_STORAGE:
+			var prop: StringName = p["name"]
+			to.set(prop, from.get(prop))
+
+
 ## Changed since it was opened or last saved.
 func dirty() -> bool:
 	return history.get_version() != _saved_version

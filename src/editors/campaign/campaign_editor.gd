@@ -111,11 +111,7 @@ func _restore(state: Dictionary) -> void:
 	var campaign_state: Dictionary = state["campaign"]
 	var fresh := CampaignData.from_dict(DictReader.new(campaign_state.duplicate(true)))
 	var c := campaign()
-	for p: Dictionary in c.get_property_list():
-		var usage: int = p["usage"]
-		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_STORAGE:
-			var prop: StringName = p["name"]
-			c.set(prop, fresh.get(prop))
+	EditorDocument.copy_stored(fresh, c)
 	for id in missions:
 		if state.has(id):
 			var mission_state: Dictionary = state[id]

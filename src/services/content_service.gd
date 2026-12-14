@@ -5,8 +5,8 @@ extends Node
 ## Loads JSON content on first use: reads it, migrates it to the current
 ## schema, builds the typed resource and caches it by id. Problems in a file are
 ## logged as warnings; a missing or unreadable file gives null and an error.
-## Content comes from [member data_dir] (shipped) and [member user_dir] (made by players, wins
-## when both have an id); editors write with [method save].
+## Content comes from [member data_dir] (shipped) and [member user_dir] (made by players); when
+## both have an id, the one in [method save_dir] wins. Editors write with [method save].
 
 const _CATEGORY := "Content"
 
@@ -214,9 +214,11 @@ func _fetch(kind: String, id: String) -> Resource:
 
 
 func _read(kind: String, id: String) -> Resource:
-	var path := "%s/%s/%s.json" % [user_dir, kind, id]
+	# The folder editors save to wins, so a save is what opens next (player content in a game).
+	var first := save_dir()
+	var path := "%s/%s/%s.json" % [first, kind, id]
 	if not FileAccess.file_exists(path):
-		path = "%s/%s/%s.json" % [data_dir, kind, id]
+		path = "%s/%s/%s.json" % [user_dir if first == data_dir else data_dir, kind, id]
 	var res := _load(kind, path)
 	# Content is looked up by file name, so that is its id whatever the file says.
 	if res and "id" in res and res.get("id") != id:

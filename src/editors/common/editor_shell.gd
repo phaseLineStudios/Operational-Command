@@ -19,8 +19,9 @@ const NOTICE_S := 3.0
 ## Allowed ids: lower case letters, digits and underscores.
 const ID_PATTERN := "^[a-z0-9_]+$"
 
-## Shells in the tree; the game quits by itself again once the last one leaves.
-static var _count := 0
+## Shells in the tree, oldest first (an editor can open another inside it); the game quits by
+## itself again once the last one leaves.
+static var _shells: Array[EditorShell] = []
 
 ## Content kind edited, e.g. "terrains".
 @export var kind := ""
@@ -37,6 +38,8 @@ var _list: OCMenuContentLoad
 var _name_dialog: OCMenuWindow
 var _name: LineEdit
 var _ask: OCMenuConfirmation
+var _replace: OCMenuConfirmation
+var _replace_id := ""
 var _discard: Button
 var _notice: Label
 var _after: Callable
@@ -46,12 +49,13 @@ var _id_check := RegEx.create_from_string(ID_PATTERN)
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_count += 1
+	_shells.append(self)
 	get_tree().set_auto_accept_quit(false)
 	_list = CONTENT_LOAD.instantiate()
 	_name_dialog = WINDOW.instantiate()
 	_ask = CONFIRMATION.instantiate()
-	for d: OCMenuWindow in [_list, _name_dialog, _ask]:
+	_replace = CONFIRMATION.instantiate()
+	for d: OCMenuWindow in [_list, _name_dialog, _ask, _replace]:
 		d.visible = false
 		add_child(d)
 		d.cancel_pressed.connect(d.hide)
@@ -65,7 +69,14 @@ func _ready() -> void:
 	(_name_dialog.get_node("%Slot") as Control).add_child(_name)
 	_name_dialog.window_title = "Save %s As" % noun.capitalize()
 	_name_dialog.ok_pressed.connect(_save_named)
-	for cancelled: Signal in [_name_dialog.cancel_pressed, _name_dialog.close_pressed]:
+	_replace.window_title = "Replace %s" % noun.capitalize()
+	_replace.ok_pressed.connect(func() -> void: _write_as(_replace_id))
+	for cancelled: Signal in [
+		_name_dialog.cancel_pressed,
+		_name_dialog.close_pressed,
+		_replace.cancel_pressed,
+		_replace.close_pressed,
+	]:
 		cancelled.connect(func() -> void: _after = Callable())
 	_ask.window_title = "Unsaved Changes"
 	_ask.ok_pressed.connect(_save_then_continue)
@@ -86,8 +97,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	_count -= 1
-	if _count == 0:
+	_shells.erase(self)
+	if _shells.is_empty():
 		get_tree().set_auto_accept_quit(true)
 
 
@@ -149,8 +160,16 @@ func request_exit() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		guard(get_tree().quit)
+	# Every shell hears the close; the newest asks for all of them in turn, then quits.
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _shells and _shells[-1] == self:
+		_close_from(_shells.size() - 1)
+
+
+static func _close_from(i: int) -> void:
+	if i < 0:
+		(Engine.get_main_loop() as SceneTree).quit()
+	else:
+		_shells[i].guard(_close_from.bind(i - 1))
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -220,6 +239,17 @@ func _save_named() -> void:
 		notify("Use lower case letters, digits and _ only")
 		return
 	_name_dialog.hide()
+	var own: String = document.resource.get("id")
+	if id in Content.ids(kind) and not (document.saved_before and id == own):
+		_replace_id = id
+		_replace.description = "'%s' already exists. Replace it?" % id
+		_replace.popup_centered()
+		return
+	_write_as(id)
+
+
+func _write_as(id: String) -> void:
+	_replace.hide()
 	document.resource.set("id", id)
 	_write()
 

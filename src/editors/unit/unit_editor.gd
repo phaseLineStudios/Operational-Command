@@ -233,11 +233,7 @@ func _on_ammo() -> void:
 func _restore(state: Dictionary) -> void:
 	var fresh := UnitData.from_dict(DictReader.new(state.duplicate(true)))
 	var u := unit()
-	for p: Dictionary in u.get_property_list():
-		var usage: int = p["usage"]
-		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_STORAGE:
-			var prop: StringName = p["name"]
-			u.set(prop, fresh.get(prop))
+	EditorDocument.copy_stored(fresh, u)
 	_build()
 
 

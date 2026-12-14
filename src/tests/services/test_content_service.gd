@@ -76,3 +76,18 @@ func test_saved_content_is_read_back_and_wins_over_shipped() -> void:
 	assert_bool("brand_new" in _content.ids("units")).is_true()
 	assert_int(_content.delete("units", "brand_new")).is_equal(OK)
 	assert_object(_content.unit("brand_new")).is_null()
+
+
+func test_the_save_folder_wins_over_a_stale_player_copy() -> void:
+	var u: UnitData = _content.fresh("units", "infantry_plt_1")
+	u.title = "Player copy"
+	assert_int(_content.save("units", u)).is_equal(OK)
+	# A developer saves into data/; the older copy in user:// must not hide it.
+	_content.save_to = "user://test_content_dev"
+	_content.data_dir = "user://test_content_dev"
+	u.title = "Developer save"
+	_content.save("units", u)
+	assert_str((_content.fresh("units", "infantry_plt_1") as UnitData).title).is_equal(
+		"Developer save"
+	)
+	_content.delete("units", "infantry_plt_1")
