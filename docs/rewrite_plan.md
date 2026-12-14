@@ -117,7 +117,7 @@ I read every one of the 221 scripts (about 51,000 lines) at the level of their d
 | H1 | Terrain editor | OK | New / open / save / save as; terrain settings; tools for elevation (raise / lower / smooth), surface polygons, lines, points and labels; brush preview; undo / redo; exit confirmation. |
 | H2 | Scenario editor | OK | New scenario (pick a terrain); weather and date; briefing editor (FRAG text and board items); objectives; deployment slots (roles, callsigns); place friendly and enemy units, playable or not; unit settings (callsign, affiliation, combat mode, behaviour); place tasks and link them into chains; task settings; place and configure triggers; custom commands; drawing (freehand, stamp, eraser); scene-tree panel; selection, dragging and linking; delete with reference repair; undo / redo; save / open / save as (JSON); unsaved-changes check; notifications; play-test. |
 | H3 | Unit editor | OK | Create and edit unit types (stats, equipment, ammo, icons) and save them to `data/units`. |
-| H4 | Campaign editor | Stub | Only a Back button. |
+| H4 | Campaign editor | Stub | Only a Back button. Built in phase 8 (see Phase 8 findings). |
 
 ### I. Audio
 
@@ -224,7 +224,7 @@ Built bottom-up, one layer at a time, each phase ending with tests passing. A **
 | 5 ✅ | Triggers and AI | The existing scenarios' triggers and tasks behave as before |
 | 6 ✅ | HQ table: camera, props, map, drawing, counters, documents, timer, radio, subtitles, environment | A mission can be played end to end with voice |
 | 7 ✅ | Flow screens, saves, scoring, debrief | Full campaign loop from main menu to debrief and back |
-| 8 | Editors: shared framework, terrain, scenario, unit, campaign | Existing content can be opened, edited and saved; play-test works |
+| 8 ✅ | Editors: shared framework, terrain, scenario, unit, campaign | Existing content can be opened, edited and saved; play-test works |
 | 9 | Audio, debug tools, polish; final parity pass; old code removed | Every checklist item ticked |
 
 ---
@@ -416,6 +416,20 @@ Carried to later phases:
 - The campaign editor edits missions, their order, map pins, briefing and video links, campaign details (title, description, poster, map background, list order), creates and deletes campaigns, and edits intro-video subtitles.
 - Steps: 8a editor framework + terrain editor, 8b scenario editor core, 8c scenario editor dialogs + unit editor + play-test, 8d campaign editor; ponytail review after 8d.
 
+### Phase 8 findings (2026-12-14)
+
+Built:
+- Shared framework (`editors/common/`): `EditorDocument` (one undo history per open file, dirty flag), `EditorShell` (New / Open / Save / Save As, unsaved-changes check on exit and window close, toasts, shortcuts), `EditorMapView`, `PropertyForm` (fields from a Resource's properties), `FormDialog`, `ResourceListField`.
+- Terrain, scenario, unit and campaign editors, each with its own main-menu entry; the unit editor also opens as a dialog in the scenario editor.
+- Scenario editor dialogs: unit, slot, task and trigger settings; weather; briefing (objectives and intel board items, which the old dialog could not edit); custom commands; commanders; scenario settings (deployment points and pools, recruits, ammo pools); a script check that uses the mission's own trigger compiler.
+- Commander areas and minefields can be placed and edited on the map (the old editor had no tool for them; they could only be written in JSON).
+- Play-test runs a copy of the open scenario without saving it first (the old editor forced a save). The pause menu and debrief go back to the editor with the undo history intact.
+- Campaign editor: campaign details, new and delete, mission order, map pins dragged on the campaign map, each mission's intro video and subtitle cues. Missions changed there are saved with the campaign.
+
+Changed on purpose:
+- Undo works on whole-scenario snapshots, so every edit (dialogs included) can be undone.
+- Renaming a trigger also renames it in custom commands, as one undo step.
+
 ### Phase 7 findings (2026-12-14)
 
 Old features that did not work, now working:
@@ -431,4 +445,4 @@ Changed on purpose:
 - Only the menu music loop is used (main menu, mission select, quick play); it stops for the video and the table.
 
 Carried to later phases:
-- Phase 8: "Back to Editor" in the briefing, pause menu and debrief (play-test) leaves like a quick-play mission until the editor exists.
+- Phase 8: "Back to Editor" in the briefing, pause menu and debrief (play-test) leaves like a quick-play mission until the editor exists. Done in phase 8.
