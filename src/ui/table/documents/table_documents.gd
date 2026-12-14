@@ -11,11 +11,9 @@ const PAGE_PX := 2048
 ## Transcript entries kept; older ones drop off.
 const MAX_TRANSCRIPT := 50
 const DOCUMENT_FACE := preload("res://ui/table/documents/document_face.tscn")
-const INTEL_TEXT := (
-	"[center][b]INTELLIGENCE SUMMARY[/b][/center]\n\n[i]No intelligence items available.[/i]\n\n"
-	+ "This document will contain mission-specific intelligence briefings, enemy force "
-	+ "estimates, terrain analysis, and other relevant information."
-)
+const INTEL_HEADER := "[center][b]INTELLIGENCE SUMMARY[/b][/center]\n"
+## Width of intel images on the page, in page pixels.
+const INTEL_IMAGE_PX := 1400
 const TRANSCRIPT_HEADER := "[center][b]RADIO TRANSCRIPT[/b]\nMission Communications Log[/center]\n"
 const OBJECTIVE_MARKS: Dictionary[MissionObjectives.State, String] = {
 	MissionObjectives.State.PENDING: "[   ]",
@@ -46,10 +44,29 @@ func show_mission(mission: Mission, p_briefing: Briefing) -> void:
 	mission.objectives.changed.connect(_on_objective_changed)
 	await get_tree().process_frame  # text is measured once laid out
 	_ready_to_draw = true
-	_faces[intel].show_pages(PackedStringArray([INTEL_TEXT]))
+	_faces[intel].show_pages(_faces[intel].paginate(intel_blocks(_briefing)))
 	_redraw(_faces[intel].get_parent() as SubViewport)
 	_draw_transcript()
 	_draw_briefing()
+
+
+## The intel summary: [param b]'s intel items in board order, each a title over its text or
+## picture.
+static func intel_blocks(b: Briefing) -> PackedStringArray:
+	var blocks := PackedStringArray([INTEL_HEADER])
+	var items: Array[IntelItem] = b.intel_items if b else []
+	if items.is_empty():
+		blocks.append("[i]No intelligence items available.[/i]")
+	for item in items:
+		var body := "[i]Item missing.[/i]"
+		if item.kind == IntelItem.Kind.IMAGE and ResourceLoader.exists(item.content_path):
+			body = "[center][img width=%d]%s[/img][/center]" % [INTEL_IMAGE_PX, item.content_path]
+		elif item.kind == IntelItem.Kind.DOCUMENT and FileAccess.file_exists(item.content_path):
+			body = FileAccess.get_file_as_string(item.content_path).strip_edges()
+		else:
+			Log.warn("documents", "intel item '%s' has no file '%s'" % [item.id, item.content_path])
+		blocks.append("[b]%s[/b]\n%s\n" % [item.title.to_upper(), body])
+	return blocks
 
 
 ## Log [param text] said by [param speaker] at the current mission time.

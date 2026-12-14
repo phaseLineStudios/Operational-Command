@@ -113,3 +113,26 @@ func test_the_map_marks_only_minefields_the_player_knows() -> void:
 	w.zones.erase(enemy)
 	w.events.minefield_changed.emit(enemy)
 	assert_array(layer._fields).is_empty()
+
+
+func test_intel_lists_the_briefing_items() -> void:
+	assert_str(TableDocuments.intel_blocks(Briefing.new())[1]).contains("No intelligence items")
+	var b := Briefing.new()
+	var doc := IntelItem.new()
+	doc.id = "doc"
+	doc.title = "Enemy strength"
+	doc.content_path = "res://tests/ui/intel_tmp.txt"
+	var pic := IntelItem.new()
+	pic.id = "pic"
+	pic.title = "Bridge photo"
+	pic.kind = IntelItem.Kind.IMAGE
+	pic.content_path = "res://icon.png"
+	b.intel_items.assign([doc, pic])
+	var f := FileAccess.open(doc.content_path, FileAccess.WRITE)
+	f.store_string("Two companies of motor rifles.\n")
+	f.close()
+	var blocks := TableDocuments.intel_blocks(b)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(doc.content_path))
+	assert_int(blocks.size()).is_equal(3)
+	assert_str(blocks[1]).contains("ENEMY STRENGTH").contains("Two companies of motor rifles.")
+	assert_str(blocks[2]).contains("BRIDGE PHOTO").contains("[img width=")
