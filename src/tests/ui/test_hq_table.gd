@@ -46,7 +46,8 @@ func test_pen_is_picked_up_and_snaps_back() -> void:
 	pen.global_position += Vector3(0.1, 0.0, 0.0)
 	_click(at, MOUSE_BUTTON_RIGHT, true)
 	assert_object(hand.held()).is_null()
-	assert_vector(pen.global_position).is_equal_approx(start, Vector3.ONE * 0.01)  # it settled a little since
+	# it settled a little after the origin was taken
+	assert_vector(pen.global_position).is_equal_approx(start, Vector3.ONE * 0.01)
 
 
 func _click(at: Vector2, button: MouseButton, pressed: bool) -> void:
