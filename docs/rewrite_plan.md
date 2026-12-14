@@ -409,6 +409,13 @@ Carried to later phases:
 - Briefing board: intel items are pinned at their board positions and open in a zoomable viewer (the old board only showed its title; items were a TODO).
 - Resupply and replacements keep the old preview-then-Commit flow; Reset gives back what that unit took.
 
+### Phase 8 decisions (2026-12-14)
+
+- Editors save into `src/data/<kind>/` when run from the project, and into `user://content/<kind>/` in an exported game; `Content` loads both, so player-made scenarios show in quick play.
+- The unit editor is a dialog in the scenario editor (as old) and also has its own entry in the main menu's Editor submenu.
+- The campaign editor edits missions, their order, map pins, briefing and video links, campaign details (title, description, poster, map background, list order), creates and deletes campaigns, and edits intro-video subtitles.
+- Steps: 8a editor framework + terrain editor, 8b scenario editor core, 8c scenario editor dialogs + unit editor + play-test, 8d campaign editor; ponytail review after 8d.
+
 ### Phase 7 findings (2026-12-14)
 
 Old features that did not work, now working:

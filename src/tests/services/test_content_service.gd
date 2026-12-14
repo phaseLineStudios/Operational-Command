@@ -5,6 +5,14 @@ var _content: ContentService
 
 func before_test() -> void:
 	_content = auto_free(ContentService.new())
+	_content.user_dir = "user://test_content"
+	_content.save_to = "user://test_content"
+
+
+func after_test() -> void:
+	var dir := ProjectSettings.globalize_path("user://test_content/units")
+	for f: String in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(f))
 
 
 func test_loads_typed_content_by_id() -> void:
@@ -55,3 +63,16 @@ func _count(dir: String, extension: String) -> int:
 		. filter(func(f: String) -> bool: return f.get_extension() == extension)
 		. size()
 	)
+
+
+func test_saved_content_is_read_back_and_wins_over_shipped() -> void:
+	var u: UnitData = _content.fresh("units", "infantry_plt_1")
+	assert_object(u).is_not_same(_content.unit("infantry_plt_1"))
+	u.title = "Edited"
+	assert_int(_content.save("units", u)).is_equal(OK)
+	assert_str(_content.unit("infantry_plt_1").title).is_equal("Edited")
+	u.id = "brand_new"
+	_content.save("units", u)
+	assert_bool("brand_new" in _content.ids("units")).is_true()
+	assert_int(_content.delete("units", "brand_new")).is_equal(OK)
+	assert_object(_content.unit("brand_new")).is_null()

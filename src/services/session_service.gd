@@ -17,6 +17,7 @@ enum Screen {
 	UNIT_SELECT,
 	TABLE,
 	DEBRIEF,
+	TERRAIN_EDITOR,
 }
 
 const SCENES: Dictionary[Screen, String] = {
@@ -30,6 +31,7 @@ const SCENES: Dictionary[Screen, String] = {
 	Screen.UNIT_SELECT: "res://ui/menus/unit_select.tscn",
 	Screen.TABLE: "res://ui/table/hq_table.tscn",
 	Screen.DEBRIEF: "res://ui/menus/debrief.tscn",
+	Screen.TERRAIN_EDITOR: "res://editors/terrain/terrain_editor.tscn",
 }
 
 var saves := SaveStore.new()

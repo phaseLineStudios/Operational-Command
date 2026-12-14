@@ -1,17 +1,24 @@
 class_name ContentService
 extends Node
-## Read-only access to the game's content (autoload [code]Content[/code]).
+## The game's content (autoload [code]Content[/code]).
 ##
 ## Loads JSON content on first use: reads it, migrates it to the current
 ## schema, builds the typed resource and caches it by id. Problems in a file are
 ## logged as warnings; a missing or unreadable file gives null and an error.
+## Content comes from [member data_dir] (shipped) and [member user_dir] (made by players, wins
+## when both have an id); editors write with [method save].
 
 const _CATEGORY := "Content"
 
 ## Folder holding one sub-folder per content kind; tests point this elsewhere.
 @export_dir var data_dir: String = "res://data"
+## Folder of player-made content, one sub-folder per kind like [member data_dir].
+@export_dir var user_dir: String = "user://content"
 ## Folder holding terrain brush resources.
 @export_dir var brush_dir: String = "res://assets/terrain_brushes"
+
+## Where [method save] writes; empty picks by build (see [method save_dir]). Tests set it.
+var save_to := ""
 
 ## Each content kind (its folder under [member data_dir]) -> [its migrator, its builder].
 var _kinds: Dictionary[String, Array] = {
@@ -147,25 +154,80 @@ func reload() -> void:
 	_cache.clear()
 
 
+## Where editors save: the project's [member data_dir] when run from the editor, else
+## [member user_dir] (an exported game cannot write res://).
+func save_dir() -> String:
+	if save_to:
+		return save_to
+	return data_dir if OS.has_feature("editor") else user_dir
+
+
+## Ids of every [param kind] content file, sorted.
+func ids(kind: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for dir: String in [data_dir, user_dir]:
+		for file in DirAccess.get_files_at("%s/%s" % [dir, kind]):
+			if file.get_extension() == "json" and not file.get_basename() in out:
+				out.append(file.get_basename())
+	out.sort()
+	return out
+
+
+## A copy of [param kind] [param id] read from its file, not shared with the game's cache: for
+## an editor to change.
+func fresh(kind: String, id: String) -> Resource:
+	return _read(kind, id)
+
+
+## Write [param res] as [param kind] content under its [code]id[/code] into [method save_dir];
+## the game reads it from the file again next time.
+func save(kind: String, res: Resource) -> Error:
+	var id: String = res.get("id")
+	var dir := "%s/%s" % [save_dir(), kind]
+	DirAccess.make_dir_recursive_absolute(dir)
+	var steps: Array = _kinds[kind]
+	var migrator: Callable = steps[0]
+	var data: Dictionary = res.call("to_dict")
+	var schema: SchemaMigrator = migrator.call()
+	var err := DataFile.write("%s/%s.json" % [dir, id], schema, data)
+	_kind_cache(kind).erase(id)
+	if err != OK:
+		Log.error(_CATEGORY, "cannot save %s '%s': %s" % [kind, id, error_string(err)])
+	return err
+
+
+## Delete [param kind] [param id] from [method save_dir]; OK when it is gone.
+func delete(kind: String, id: String) -> Error:
+	_kind_cache(kind).erase(id)
+	var path := ProjectSettings.globalize_path("%s/%s/%s.json" % [save_dir(), kind, id])
+	return DirAccess.remove_absolute(path)
+
+
 func _fetch(kind: String, id: String) -> Resource:
 	var cache := _kind_cache(kind)
 	if not cache.has(id):
-		var res := _load(kind, "%s/%s/%s.json" % [data_dir, kind, id])
-		# Content is looked up by file name, so that is its id whatever the file says.
-		if res and "id" in res and res.get("id") != id:
-			Log.warn(_CATEGORY, "%s '%s' says its id is '%s'" % [kind, id, res.get("id")])
-			res.set("id", id)
-		cache[id] = res
+		cache[id] = _read(kind, id)
 	return cache[id]
+
+
+func _read(kind: String, id: String) -> Resource:
+	var path := "%s/%s/%s.json" % [user_dir, kind, id]
+	if not FileAccess.file_exists(path):
+		path = "%s/%s/%s.json" % [data_dir, kind, id]
+	var res := _load(kind, path)
+	# Content is looked up by file name, so that is its id whatever the file says.
+	if res and "id" in res and res.get("id") != id:
+		Log.warn(_CATEGORY, "%s '%s' says its id is '%s'" % [kind, id, res.get("id")])
+		res.set("id", id)
+	return res
 
 
 func _all(kind: String) -> Array[Resource]:
 	var out: Array[Resource] = []
-	for file in DirAccess.get_files_at("%s/%s" % [data_dir, kind]):
-		if file.get_extension() == "json":
-			var res := _fetch(kind, file.get_basename())
-			if res:
-				out.append(res)
+	for id in ids(kind):
+		var res := _fetch(kind, id)
+		if res:
+			out.append(res)
 	return out
 
 
