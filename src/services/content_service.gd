@@ -166,7 +166,10 @@ func save_dir() -> String:
 func ids(kind: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	for dir: String in [data_dir, user_dir]:
-		for file in DirAccess.get_files_at("%s/%s" % [dir, kind]):
+		var folder := "%s/%s" % [dir, kind]
+		if not DirAccess.dir_exists_absolute(folder):
+			continue
+		for file in DirAccess.get_files_at(folder):
 			if file.get_extension() == "json" and not file.get_basename() in out:
 				out.append(file.get_basename())
 	out.sort()

@@ -31,7 +31,7 @@ func _build_editor_menu() -> void:
 	wrapper.add_child(_editors)
 	var editors: Dictionary[String, int] = {
 		"Campaign Editor": -1,
-		"Scenario Editor": -1,
+		"Scenario Editor": Session.Screen.SCENARIO_EDITOR,
 		"Unit Editor": -1,
 		"Terrain Editor": Session.Screen.TERRAIN_EDITOR,
 	}

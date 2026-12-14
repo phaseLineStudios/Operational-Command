@@ -1,0 +1,129 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" uid="uid://dy2ly8e3tggi0" path="res://assets/themes/menu.theme" id="1_theme"]
+[ext_resource type="Script" path="res://editors/scenario/scenario_editor.gd" id="2_editor"]
+[ext_resource type="Script" path="res://editors/common/editor_map_view.gd" id="3_view"]
+[ext_resource type="Script" path="res://editors/common/editor_shell.gd" id="4_shell"]
+[ext_resource type="Script" path="res://editors/scenario/scenario_tree.gd" id="5_tree"]
+[ext_resource type="Script" path="res://editors/scenario/scenario_palette.gd" id="6_palette"]
+
+[node name="ScenarioEditor" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_editor")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.13, 0.14, 0.13, 1)
+
+[node name="Root" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TopBar" type="PanelContainer" parent="Root"]
+layout_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="Root/TopBar"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="File" type="MenuButton" parent="Root/TopBar/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "File"
+
+[node name="Edit" type="MenuButton" parent="Root/TopBar/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Edit"
+
+[node name="Spacer" type="Control" parent="Root/TopBar/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="DocTitle" type="Label" parent="Root/TopBar/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="Root"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="LeftTray" type="PanelContainer" parent="Root/HBox"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+
+[node name="Tabs" type="TabContainer" parent="Root/HBox/LeftTray"]
+layout_mode = 2
+current_tab = 0
+
+[node name="SceneTree" type="Tree" parent="Root/HBox/LeftTray/Tabs"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_tree")
+metadata/_tab_index = 0
+
+[node name="History" type="ItemList" parent="Root/HBox/LeftTray/Tabs"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
+
+[node name="MapView" type="Control" parent="Root/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("3_view")
+
+[node name="RightTray" type="PanelContainer" parent="Root/HBox"]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+
+[node name="Palette" type="TabContainer" parent="Root/HBox/RightTray"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("6_palette")
+
+[node name="BottomBar" type="PanelContainer" parent="Root"]
+layout_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="Root/BottomBar"]
+layout_mode = 2
+
+[node name="ToolHint" type="Label" parent="Root/BottomBar/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MousePosition" type="Label" parent="Root/BottomBar/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="ContextMenu" type="PopupMenu" parent="."]
+unique_name_in_owner = true
+
+[node name="Shell" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_shell")
+kind = "scenarios"
+noun = "scenario"

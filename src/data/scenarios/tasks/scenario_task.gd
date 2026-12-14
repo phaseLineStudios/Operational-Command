@@ -48,7 +48,7 @@ func to_dict() -> Dictionary:
 ## holding [member unknown_data], and an issue is recorded.
 static func from_dict(r: DictReader) -> ScenarioTask:
 	var type := r.string("type")
-	var task := _create(type)
+	var task := create(type)
 	if task == null:
 		r.issues.append("task %s: unknown type '%s'" % [r.string("id"), type])
 		task = ScenarioTask.new()
@@ -77,7 +77,8 @@ func _read_params(_r: DictReader) -> void:
 	pass
 
 
-static func _create(type: String) -> ScenarioTask:
+## A new task of [param type] (e.g. "move"); null for an unknown type.
+static func create(type: String) -> ScenarioTask:
 	match type:
 		"move":
 			return MoveTask.new()
