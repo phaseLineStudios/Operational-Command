@@ -32,7 +32,7 @@ func _build_editor_menu() -> void:
 	var editors: Dictionary[String, int] = {
 		"Campaign Editor": -1,
 		"Scenario Editor": Session.Screen.SCENARIO_EDITOR,
-		"Unit Editor": -1,
+		"Unit Editor": Session.Screen.UNIT_EDITOR,
 		"Terrain Editor": Session.Screen.TERRAIN_EDITOR,
 	}
 	for title in editors:

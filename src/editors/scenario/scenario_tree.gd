@@ -41,6 +41,15 @@ func rebuild(data: ScenarioData, overlay: ScenarioOverlay) -> void:
 	for i in data.triggers.size():
 		var t := data.triggers[i]
 		_row(triggers, t.title, ScenarioOverlay.TRIGGER_ICON, ScenarioPick.Kind.TRIGGER, i)
+	var areas := _group(root, "Commander Areas")
+	var all_areas := ScenarioEdits.areas(data)
+	for i in all_areas.size():
+		_row(areas, all_areas[i].name, null, ScenarioPick.Kind.AREA, i)
+	var mines := _group(root, "Minefields")
+	for i in data.minefields.size():
+		var m := data.minefields[i]
+		var title := "%s minefield %d" % [ScenarioEdits.label(Stance.Side.keys(), m.side), i + 1]
+		_row(mines, title, null, ScenarioPick.Kind.MINEFIELD, i)
 
 
 ## Highlight the row of [param pick] (null: none).

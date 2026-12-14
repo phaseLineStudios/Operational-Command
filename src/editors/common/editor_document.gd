@@ -39,9 +39,10 @@ func _on_version_changed() -> void:
 
 
 ## Record a change named [param action_name]: [param do] makes it, [param undo] takes it back.
-## [param done] when the change is already made (e.g. painted while dragging).
-func act(action_name: String, do: Callable, undo: Callable, done := false) -> void:
-	history.create_action(action_name)
+## [param done] when the change is already made (e.g. painted while dragging). With [param merge]
+## a change right after one of the same name joins it (typing, dragging a slider).
+func act(action_name: String, do: Callable, undo: Callable, done := false, merge := false) -> void:
+	history.create_action(action_name, UndoRedo.MERGE_ENDS if merge else UndoRedo.MERGE_DISABLE)
 	history.add_do_method(do)
 	history.add_undo_method(undo)
 	history.commit_action(not done)

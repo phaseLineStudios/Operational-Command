@@ -193,30 +193,105 @@ static func unit_chain(data: ScenarioData, unit_index: int) -> Array[int]:
 	return out
 
 
-## Where [param pick] is on the map.
-static func position_of(data: ScenarioData, pick: ScenarioPick) -> Vector2:
+## The name of [param value] in an enum's [param keys], for people ("FALL_BACK" -> "Fall Back").
+static func label(keys: Array, value: int) -> String:
+	var key: String = keys[value]
+	return key.capitalize()
+
+
+## Every commander's areas, commander by commander (what [ScenarioPick.Kind] AREA indexes).
+static func areas(data: ScenarioData) -> Array[IntentArea]:
+	var out: Array[IntentArea] = []
+	for c in data.commanders:
+		out.append_array(c.areas)
+	return out
+
+
+## The commander of [param side], made if there is none.
+static func commander(data: ScenarioData, side: Stance.Side) -> CommanderIntent:
+	for c in data.commanders:
+		if c.side == side:
+			return c
+	var c := CommanderIntent.new()
+	c.side = side
+	data.commanders.append(c)
+	return c
+
+
+## Add an area of [param kind] for [param side]'s commander at [param pos_m]; its index.
+static func add_area(
+	data: ScenarioData, side: Stance.Side, kind: IntentArea.Kind, pos_m: Vector2
+) -> int:
+	var a := IntentArea.new()
+	a.kind = kind
+	a.center_m = pos_m
+	a.name = "%s %d" % [label(IntentArea.Kind.keys(), kind), areas(data).size() + 1]
+	commander(data, side).areas.append(a)
+	return areas(data).find(a)
+
+
+## Add a minefield of [param side] at [param pos_m]; its index.
+static func add_minefield(data: ScenarioData, side: Stance.Side, pos_m: Vector2) -> int:
+	var m := ScenarioMinefield.new()
+	m.side = side
+	m.position_m = pos_m
+	data.minefields.append(m)
+	return data.minefields.size() - 1
+
+
+## The resource [param pick] stands for.
+static func resource_of(data: ScenarioData, pick: ScenarioPick) -> Resource:
 	match pick.kind:
 		ScenarioPick.Kind.UNIT:
-			return data.units[pick.index].position_m
+			return data.units[pick.index]
 		ScenarioPick.Kind.SLOT:
-			return data.deployment.slots[pick.index].start_position_m
+			return data.deployment.slots[pick.index]
 		ScenarioPick.Kind.TASK:
-			return data.tasks[pick.index].position_m
+			return data.tasks[pick.index]
+		ScenarioPick.Kind.TRIGGER:
+			return data.triggers[pick.index]
+		ScenarioPick.Kind.AREA:
+			return areas(data)[pick.index]
 		_:
-			return data.triggers[pick.index].center_m
+			return data.minefields[pick.index]
+
+
+## How many of [param kind] the scenario has.
+static func count(data: ScenarioData, kind: ScenarioPick.Kind) -> int:
+	match kind:
+		ScenarioPick.Kind.UNIT:
+			return data.units.size()
+		ScenarioPick.Kind.SLOT:
+			return data.deployment.slots.size()
+		ScenarioPick.Kind.TASK:
+			return data.tasks.size()
+		ScenarioPick.Kind.TRIGGER:
+			return data.triggers.size()
+		ScenarioPick.Kind.AREA:
+			return areas(data).size()
+		_:
+			return data.minefields.size()
+
+
+## The name of the property holding where [param kind] is.
+static func position_property(kind: ScenarioPick.Kind) -> String:
+	match kind:
+		ScenarioPick.Kind.SLOT:
+			return "start_position_m"
+		ScenarioPick.Kind.TRIGGER, ScenarioPick.Kind.AREA:
+			return "center_m"
+		_:
+			return "position_m"
+
+
+## Where [param pick] is on the map.
+static func position_of(data: ScenarioData, pick: ScenarioPick) -> Vector2:
+	return resource_of(data, pick).get(position_property(pick.kind))
 
 
 ## Move [param pick] to [param pos_m].
 static func move(data: ScenarioData, pick: ScenarioPick, pos_m: Vector2) -> void:
-	match pick.kind:
-		ScenarioPick.Kind.UNIT:
-			data.units[pick.index].position_m = pos_m
-		ScenarioPick.Kind.SLOT:
-			data.deployment.slots[pick.index].start_position_m = pos_m
-		ScenarioPick.Kind.TASK:
-			data.tasks[pick.index].position_m = pos_m
-		ScenarioPick.Kind.TRIGGER:
-			data.triggers[pick.index].center_m = pos_m
+	resource_of(data, pick).set(position_property(pick.kind), pos_m)
 
 
 ## Make the trigger among [param a] and [param b] hold back the unit or task that is the other;
@@ -263,6 +338,12 @@ static func delete(data: ScenarioData, pick: ScenarioPick) -> void:
 			delete_task(data, pick.index)
 		ScenarioPick.Kind.TRIGGER:
 			data.triggers.remove_at(pick.index)
+		ScenarioPick.Kind.AREA:
+			var area := areas(data)[pick.index]
+			for c in data.commanders:
+				c.areas.erase(area)
+		ScenarioPick.Kind.MINEFIELD:
+			data.minefields.remove_at(pick.index)
 
 
 ## Delete task [param index], joining its neighbours in the chain.

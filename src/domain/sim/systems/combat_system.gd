@@ -97,15 +97,28 @@ func factors(world: SimWorld, a: SimUnit, d: SimUnit) -> Vector2:
 ## Firepower of [param u]: its weapons scaled by strength left, plus every soldier's rifle, then
 ## morale, cohesion, equipment and moving.
 func attack_power(world: SimWorld, u: SimUnit) -> float:
-	var weapons := 0.0
-	for item in u.template.equipment_in(EquipmentItem.Category.WEAPON):
-		if item.ammo != Ammo.Type.NONE:
-			weapons += world.ammo_table.effect(item.ammo).damage * maxi(item.count, 1)
+	var weapons := weapons_damage(u.template, world.ammo_table)
 	var p := weapons * u.strength_ratio() + u.strength * PER_SOLDIER_ATTACK
 	p *= clampf(u.morale, 0.1, 1.25)
 	p *= lerpf(0.35, 1.0, u.cohesion)
 	p *= lerpf(0.4, 1.0, u.equipment)
 	return p * (0.9 if u.is_moving() else 1.0)
+
+
+## Damage of [param t]'s weapons at full strength (ammunition from [param table]).
+static func weapons_damage(t: UnitData, table: AmmoDamageTable) -> float:
+	var out := 0.0
+	for item in t.equipment_in(EquipmentItem.Category.WEAPON):
+		if item.ammo != Ammo.Type.NONE:
+			out += table.effect(item.ammo).damage * maxi(item.count, 1)
+	return out
+
+
+## Firepower of a fresh, full-strength [param t] standing still: what the unit editor shows.
+static func fresh_attack(t: UnitData, table: AmmoDamageTable) -> float:
+	return (
+		(weapons_damage(t, table) + t.strength * PER_SOLDIER_ATTACK) * clampf(t.morale, 0.1, 1.25)
+	)
 
 
 ## How well [param u] shrugs off fire.

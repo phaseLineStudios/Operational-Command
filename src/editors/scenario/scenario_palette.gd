@@ -4,6 +4,7 @@ extends TabContainer
 ## slots, tasks, triggers, and the drawing tools.
 
 const STAMP_DIR := "res://assets/textures/stamps"
+const UNIT_EDITOR := preload("res://editors/unit/unit_editor.tscn")
 ## Task types the author can place.
 const TASKS: Array[String] = [
 	"move", "defend", "wait", "patrol", "set_behaviour", "set_combat_mode"
@@ -16,12 +17,14 @@ var _category: OptionButton
 var _search: LineEdit
 var _sides: Array[Button] = []
 var _units: Tree
+var _unit_button: Button
 var _tasks: ItemList
 var _triggers: ItemList
 var _freehand: FreehandTool
 var _stamp: StampTool
 var _stamps: ItemList
 var _draw_buttons: Array[Button] = []
+var _lists: Array[ItemList] = []
 
 
 ## Build the tabs for [param p_editor].
@@ -32,6 +35,7 @@ func setup(p_editor: ScenarioEditor) -> void:
 	_build_units()
 	_build_tasks()
 	_build_triggers()
+	_build_intent()
 	_build_draw()
 	editor.tool_changed.connect(_on_tool_changed)
 
@@ -111,6 +115,10 @@ func _build_units() -> void:
 	_units.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_units.item_selected.connect(_on_unit_picked)
 	box.add_child(_units)
+	_unit_button = Button.new()
+	_unit_button.text = "New Unit"
+	_unit_button.pressed.connect(_open_unit_editor)
+	box.add_child(_unit_button)
 
 
 func _set_side(s: Stance.Side) -> void:
@@ -121,6 +129,7 @@ func _set_side(s: Stance.Side) -> void:
 func _on_unit_picked() -> void:
 	var item := _units.get_selected()
 	var meta: String = item.get_metadata(0) if item else ""
+	_unit_button.text = "Edit Unit" if meta and meta != "slot" else "New Unit"
 	if meta == "slot":
 		var place := func(pos_m: Vector2) -> void: editor.place_slot(pos_m)
 		editor.set_tool(PlacingTool.new(editor, place, ScenarioOverlay.SLOT_ICON))
@@ -130,6 +139,23 @@ func _on_unit_picked() -> void:
 		var place := func(pos_m: Vector2) -> void: editor.place_unit(unit, place_side, pos_m)
 		var ghost := MilSymbol.for_unit(unit, side).texture(64)
 		editor.set_tool(PlacingTool.new(editor, place, ghost, true))
+
+
+## The unit editor over the scenario editor, on the unit picked in the list (or a new one).
+func _open_unit_editor() -> void:
+	var item := _units.get_selected()
+	var meta: String = item.get_metadata(0) if item else ""
+	editor.set_tool(null)
+	var unit_editor: UnitEditor = UNIT_EDITOR.instantiate()
+	unit_editor.embedded = true
+	unit_editor.start_with(Content.unit(meta) if meta and meta != "slot" else null)
+	unit_editor.closed.connect(
+		func() -> void:
+			editor.overlay.forget_symbols()
+			editor.view.redraw_overlay()
+			refresh()
+	)
+	editor.add_child(unit_editor)
 
 
 func _build_tasks() -> void:
@@ -167,6 +193,36 @@ func _build_triggers() -> void:
 func _on_trigger_picked() -> void:
 	var place := func(pos_m: Vector2) -> void: editor.place_trigger(pos_m)
 	editor.set_tool(PlacingTool.new(editor, place, ScenarioOverlay.TRIGGER_ICON))
+
+
+func _build_intent() -> void:
+	var box := _tab("Intent")
+	var help := Label.new()
+	help.text = "Areas tell a side's commander where to hold, take or fall back to."
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD
+	box.add_child(help)
+	var side_pick := OptionButton.new()
+	side_pick.add_item("Enemy commander", Stance.Side.ENEMY)
+	side_pick.add_item("Friendly commander", Stance.Side.FRIEND)
+	box.add_child(side_pick)
+	var list := ItemList.new()
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for k: String in IntentArea.Kind.keys():
+		list.add_item("%s area" % k.capitalize())
+	list.add_item("Minefield")
+	list.item_selected.connect(
+		func(i: int) -> void:
+			var s: Stance.Side = side_pick.get_selected_id() as Stance.Side
+			var place: Callable
+			if i < IntentArea.Kind.size():
+				place = func(pos_m: Vector2) -> void:
+					editor.place_area(s, i as IntentArea.Kind, pos_m)
+			else:
+				place = func(pos_m: Vector2) -> void: editor.place_minefield(s, pos_m)
+			editor.set_tool(PlacingTool.new(editor, place, null))
+	)
+	box.add_child(list)
+	_lists.append(list)
 
 
 func _build_draw() -> void:
@@ -268,8 +324,11 @@ static func _spin(lo: float, hi: float, step: float, value: float, changed: Call
 func _on_tool_changed(t: ScenarioTool) -> void:
 	if t == null:
 		_units.deselect_all()
+		_unit_button.text = "New Unit"
 		_tasks.deselect_all()
 		_triggers.deselect_all()
+		for list in _lists:
+			list.deselect_all()
 	var tools: Array[ScenarioTool] = [_freehand, _stamp]
 	for i in _draw_buttons.size():
 		var b := _draw_buttons[i]

@@ -29,6 +29,9 @@ func _ready() -> void:
 	(%Scenarios as Button).visible = not testing
 	(%MainMenu as Button).visible = not testing
 	(%ExitEditor as Button).visible = testing
+	(%ExitEditor as Button).pressed.connect(
+		_ask.bind("Leave the play-test?", Session.leave_mission)
+	)
 	_confirm = CONFIRMATION.instantiate()
 	_confirm.visible = false
 	add_child(_confirm)

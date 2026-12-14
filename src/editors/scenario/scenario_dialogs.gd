@@ -1,0 +1,269 @@
+class_name ScenarioDialogs
+extends RefCounted
+## The scenario editor's dialogs: configure what is on the map, and the scenario's settings,
+## weather, briefing (objectives, intel board), custom radio commands and commanders. Each
+## confirmed dialog is one undo step; trigger scripts are checked when a dialog that holds them
+## is confirmed.
+
+## What each kind on the map lets the author set (tasks add their own settings).
+const PICK_PROPS: Dictionary[ScenarioPick.Kind, Array] = {
+	ScenarioPick.Kind.UNIT:
+	[
+		"callsign",
+		"side",
+		"combat_mode",
+		"behaviour",
+		"playable",
+		"control",
+		"stay_put",
+		"position_m"
+	],
+	ScenarioPick.Kind.SLOT: ["key", "title", "callsign", "allowed_roles", "start_position_m"],
+	ScenarioPick.Kind.TASK: ["position_m"],
+	ScenarioPick.Kind.TRIGGER:
+	[
+		"id",
+		"title",
+		"shape",
+		"center_m",
+		"size_m",
+		"presence",
+		"require_duration_s",
+		"run_once",
+		"condition_expr",
+		"on_activate_expr",
+		"on_deactivate_expr"
+	],
+	ScenarioPick.Kind.AREA: ["name", "kind", "center_m", "radius_m"],
+	ScenarioPick.Kind.MINEFIELD: ["side", "position_m", "radius_m"],
+}
+const SCRIPTS: Array[String] = ["condition_expr", "on_activate_expr", "on_deactivate_expr"]
+## Task settings that are not the author's to set.
+const TASK_INTERNAL: Array[String] = ["id", "unit_index", "prev_index", "next_index", "position_m"]
+
+var editor: ScenarioEditor
+
+
+func _init(p_editor: ScenarioEditor) -> void:
+	editor = p_editor
+
+
+## The functions trigger scripts can call.
+static func script_functions() -> PackedStringArray:
+	var out := PackedStringArray()
+	for m: Dictionary in (TriggerApi as Script).get_script_method_list():
+		var n: String = m["name"]
+		if not n.begins_with("_") and n != "function_names" and not n in out:
+			out.append(n)
+	return out
+
+
+## Problems in [param data]'s trigger scripts, as a mission would find them.
+static func script_problems(data: ScenarioData) -> PackedStringArray:
+	var ids: Array[String] = []
+	if data.briefing:
+		for o in data.briefing.objectives:
+			ids.append(o.id)
+	var compiled := TriggerSystem.compile(data, script_functions(), ids)
+	return compiled["problems"]
+
+
+## Edit the settings of [param pick].
+func configure(pick: ScenarioPick) -> void:
+	var data := editor.doc_data()
+	var res := ScenarioEdits.resource_of(data, pick)
+	var props: Array[String] = []
+	props.assign(PICK_PROPS[pick.kind])
+	if pick.kind == ScenarioPick.Kind.TASK:
+		props.append_array(_own_props(res, TASK_INTERNAL))
+	var old_id: String = res.get("id") if "id" in res else ""
+	var dialog := FormDialog.new(
+		editor,
+		"Configure %s" % ScenarioEdits.label(ScenarioPick.Kind.keys(), pick.kind),
+		func(form: PropertyForm) -> bool:
+			editor.edit(
+				"Configure",
+				func() -> void:
+					form.apply(res)
+					if pick.kind == ScenarioPick.Kind.TRIGGER:
+						_rename_trigger(data, old_id, (res as ScenarioTrigger).id)
+			)
+			_report_scripts()
+			return true
+	)
+	dialog.form.completions = script_functions()
+	dialog.form.build(res, props, SCRIPTS)
+	dialog.show()
+
+
+## The scenario's weather and start time.
+func weather() -> void:
+	var data := editor.doc_data()
+	var weather_form := PropertyForm.new()
+	var dialog := FormDialog.new(
+		editor,
+		"Weather",
+		func(form: PropertyForm) -> bool:
+			var time: String = form.value("start_time")
+			if not valid_time(time):
+				editor.shell.notify("Start time must look like 1983-06-21T05:30:00")
+				return false
+			editor.edit(
+				"Weather",
+				func() -> void:
+					form.apply(data)
+					weather_form.apply(data.weather)
+			)
+			return true
+	)
+	dialog.form.build(data, ["start_time"])
+	weather_form.build(data.weather, ["rain", "fog_m", "wind_dir", "wind_speed_m"])
+	dialog.box.add_child(weather_form)
+	dialog.show()
+
+
+## The briefing: situation, mission, execution, objectives and the intel board.
+func briefing() -> void:
+	var data := editor.doc_data()
+	var brief: Briefing = data.briefing.duplicate(true) if data.briefing else Briefing.new()
+	var objectives := ResourceListField.new()
+	var intel := ResourceListField.new()
+	var dialog := FormDialog.new(
+		editor,
+		"Briefing",
+		func(form: PropertyForm) -> bool:
+			form.apply(brief)
+			brief.objectives.assign(objectives.items)
+			brief.intel_items.assign(intel.items)
+			editor.edit("Briefing", func() -> void: data.briefing = brief)
+			_report_scripts()
+			return true
+	)
+	dialog.form.build(
+		brief,
+		[
+			"title",
+			"enemy",
+			"friendly",
+			"terrain",
+			"weather",
+			"start_time",
+			"mission",
+			"execution",
+			"admin_logi",
+			"board_texture_path"
+		]
+	)
+	_heading(dialog.box, "Objectives")
+	objectives.setup(
+		editor,
+		brief.objectives,
+		Objective.new,
+		func(o: Objective) -> String: return "%s (%d)" % [o.title, o.score],
+		["id", "title", "success", "score"]
+	)
+	dialog.box.add_child(objectives)
+	_heading(dialog.box, "Intel Board")
+	intel.setup(
+		editor,
+		brief.intel_items,
+		IntelItem.new,
+		func(i: IntelItem) -> String: return i.title,
+		["id", "title", "kind", "content_path", "board_position"]
+	)
+	dialog.box.add_child(intel)
+	dialog.show()
+
+
+## Radio commands the scenario adds and the triggers they fire.
+func custom_commands() -> void:
+	var data := editor.doc_data()
+	_list_dialog(
+		"Custom Commands",
+		data.custom_commands,
+		CustomCommand.new,
+		func(c: CustomCommand) -> String: return '"%s" -> %s' % [c.keyword, c.trigger_id],
+		["keyword", "additional_grammar", "trigger_id", "route_as_order"],
+		func(items: Array[Resource]) -> void: data.custom_commands.assign(items)
+	)
+
+
+## The commanders of each side and their posture (their areas are placed on the map).
+func commanders() -> void:
+	var data := editor.doc_data()
+	_list_dialog(
+		"Commanders",
+		data.commanders,
+		CommanderIntent.new,
+		func(c: CommanderIntent) -> String:
+			return (
+				"%s: %s (%d areas)"
+				% [
+					ScenarioEdits.label(Stance.Side.keys(), c.side),
+					ScenarioEdits.label(CommanderIntent.Posture.keys(), c.posture),
+					c.areas.size()
+				]
+			),
+		["side", "posture"],
+		func(items: Array[Resource]) -> void: data.commanders.assign(items)
+	)
+
+
+func _list_dialog(
+	title: String,
+	items: Array,
+	make: Callable,
+	title_of: Callable,
+	props: Array[String],
+	store: Callable
+) -> void:
+	var field := ResourceListField.new()
+	var dialog := FormDialog.new(
+		editor,
+		title,
+		func(_form: PropertyForm) -> bool:
+			editor.edit(title, func() -> void: store.call(field.items))
+			_report_scripts()
+			return true
+	)
+	field.setup(editor, items, make, title_of, props)
+	dialog.box.add_child(field)
+	dialog.show()
+
+
+func _report_scripts() -> void:
+	var problems := script_problems(editor.doc_data())
+	if not problems.is_empty():
+		editor.shell.notify("%d script problem(s); first: %s" % [problems.size(), problems[0]])
+
+
+static func _rename_trigger(data: ScenarioData, old_id: String, new_id: String) -> void:
+	if old_id == new_id:
+		return
+	for c in data.custom_commands:
+		if c.trigger_id == old_id:
+			c.trigger_id = new_id
+
+
+static func _own_props(res: Resource, skip: Array[String]) -> Array[String]:
+	var out: Array[String] = []
+	for p: Dictionary in res.get_property_list():
+		var usage: int = p["usage"]
+		var n: String = p["name"]
+		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE and usage & PROPERTY_USAGE_EDITOR:
+			if not n in skip:
+				out.append(n)
+	return out
+
+
+## [param text] is a date and time like 1983-06-21T05:30:00.
+static func valid_time(text: String) -> bool:
+	var d := Time.get_datetime_dict_from_datetime_string(text, false)
+	return d.has("year") and Time.get_datetime_string_from_datetime_dict(d, false) == text
+
+
+static func _heading(box: Container, text: String) -> void:
+	box.add_child(HSeparator.new())
+	var label := Label.new()
+	label.text = text
+	box.add_child(label)

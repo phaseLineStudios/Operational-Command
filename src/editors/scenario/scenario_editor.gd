@@ -11,10 +11,6 @@ signal configure_requested(pick: ScenarioPick)
 ## The tool changed (null: none).
 signal tool_changed(tool: ScenarioTool)
 
-const WINDOW := preload("res://ui/controls/oc_menu_window.tscn")
-const MENU_CONFIGURE := 0
-const MENU_DELETE := 1
-
 ## The open document; null before New or Open.
 var doc: EditorDocument
 var model: TerrainModel
@@ -22,14 +18,10 @@ var tool: ScenarioTool
 var selected: ScenarioPick
 var hover: ScenarioPick
 var overlay := ScenarioOverlay.new()
-var _drag: ScenarioPick
-var _drag_before: Dictionary = {}
-var _link_from: ScenarioPick
-var _context_pick: ScenarioPick
-var _new_dialog: OCMenuWindow
-var _new_title: LineEdit
-var _new_terrain: OptionButton
+## The dialogs (configure, settings, weather, briefing, ...).
+var dialogs: ScenarioDialogs
 var _brushes: Dictionary[String, TerrainBrush] = {}
+var _select: SelectTool
 
 @onready var shell: EditorShell = $Shell
 @onready var view: EditorMapView = %MapView
@@ -50,12 +42,31 @@ func _ready() -> void:
 	view.draw_overlay.connect(_draw_overlay)
 	_tree.picked.connect(select)
 	(_tree.get_parent() as TabContainer).set_tab_title(0, "Scene Tree")
-	_context.id_pressed.connect(_on_context)
 	shell.opened.connect(_on_opened)
 	palette.setup(self)
-	_build_new_dialog()
+	_select = SelectTool.new(self, _context)
+	dialogs = ScenarioDialogs.new(self)
+	configure_requested.connect(dialogs.configure)
+	_menu(
+		%Attributes as MenuButton,
+		[
+			"Scenario Settings",
+			"Weather",
+			"Briefing",
+			"Custom Commands",
+			"Commanders",
+			"Check Scripts"
+		],
+		_on_attributes
+	)
+	(%PlayTest as Button).pressed.connect(_playtest)
 	_set_hint()
-	request_new.call_deferred()
+	if Session.playtest_document:
+		var back := Session.playtest_document
+		Session.playtest_document = null
+		shell.open_document.call_deferred(back)
+	else:
+		request_new.call_deferred()
 
 
 ## The scenario being edited (null before New or Open).
@@ -67,7 +78,7 @@ func doc_data() -> ScenarioData:
 func edit(action_name: String, mutate: Callable) -> void:
 	var before := ScenarioEdits.snapshot(doc_data())
 	mutate.call()
-	_record(action_name, before)
+	record(action_name, before)
 
 
 ## Add [param drawing] to the scenario as one undo step.
@@ -124,6 +135,18 @@ func place_trigger(pos_m: Vector2) -> void:
 	edit("Place trigger", func() -> void: ScenarioEdits.add_trigger(data, pos_m))
 
 
+## Place an area of [param kind] for [param side]'s commander at [param pos_m].
+func place_area(side: Stance.Side, kind: IntentArea.Kind, pos_m: Vector2) -> void:
+	var data := doc_data()
+	edit("Place area", func() -> void: ScenarioEdits.add_area(data, side, kind, pos_m))
+
+
+## Place a minefield of [param side] at [param pos_m].
+func place_minefield(side: Stance.Side, pos_m: Vector2) -> void:
+	var data := doc_data()
+	edit("Place minefield", func() -> void: ScenarioEdits.add_minefield(data, side, pos_m))
+
+
 ## Add a task made by [param make] at [param pos_m] to the selected unit's plan, after the
 ## selected task if one is.
 func place_task(make: Callable, pos_m: Vector2) -> void:
@@ -153,10 +176,26 @@ func delete(pick: ScenarioPick) -> void:
 
 ## Ask for a title and terrain and start a new scenario (after the unsaved check).
 func request_new() -> void:
-	shell.guard(_show_new_dialog)
+	shell.guard(ScenarioSettings.create.bind(self))
 
 
-func _record(action_name: String, before: Dictionary) -> void:
+## Show the scenario's terrain (again, after it changed).
+func show_terrain() -> void:
+	var data := doc_data()
+	var terrain := Content.terrain(data.terrain_id)
+	if terrain == null:
+		shell.notify("Terrain '%s' is missing" % data.terrain_id)
+		terrain = TerrainEditor.new_terrain({})
+	if model and model.data == terrain:
+		return
+	model = TerrainModel.new(terrain, _brushes)
+	view.show_terrain(model)
+	view.map.show_drawings(data.drawings)
+
+
+## Record the change since [param before] (a [method ScenarioEdits.snapshot]) as one undo
+## step named [param action_name]; nothing when nothing changed.
+func record(action_name: String, before: Dictionary) -> void:
 	var data := doc_data()
 	var after := ScenarioEdits.snapshot(data)
 	if after == before:
@@ -170,17 +209,11 @@ func _record(action_name: String, before: Dictionary) -> void:
 
 
 func _on_opened(p_doc: EditorDocument) -> void:
-	_new_dialog.hide()
 	set_tool(null)
 	select(null)
 	doc = p_doc
-	var data := doc_data()
-	var terrain := Content.terrain(data.terrain_id)
-	if terrain == null:
-		shell.notify("Terrain '%s' is missing" % data.terrain_id)
-		terrain = TerrainEditor.new_terrain({})
-	model = TerrainModel.new(terrain, _brushes)
-	view.show_terrain(model)
+	model = null
+	show_terrain()
 	doc.changed.connect(_on_changed)
 	palette.refresh()
 	_on_changed()
@@ -205,11 +238,7 @@ func _on_changed() -> void:
 
 
 func _exists(pick: ScenarioPick) -> bool:
-	var data := doc_data()
-	var counts: Array[int] = [
-		data.units.size(), data.deployment.slots.size(), data.tasks.size(), data.triggers.size()
-	]
-	return pick.index < counts[pick.kind]
+	return pick.index < ScenarioEdits.count(doc_data(), pick.kind)
 
 
 func _draw_overlay(canvas: Control) -> void:
@@ -217,17 +246,7 @@ func _draw_overlay(canvas: Control) -> void:
 		return
 	var mpp := view.metres_per_pixel()
 	overlay.draw(canvas, doc_data(), mpp, hover, selected)
-	if _link_from and tool == null:
-		var from := ScenarioEdits.position_of(doc_data(), _link_from)
-		canvas.draw_dashed_line(
-			from,
-			view.to_terrain(view.get_local_mouse_position()),
-			ScenarioOverlay.LINK_COLOR,
-			2 * mpp,
-			8 * mpp
-		)
-	if tool:
-		tool.draw(canvas, mpp)
+	(tool if tool else _select).draw(canvas, mpp)
 
 
 func _on_map_input(event: InputEvent, pos_m: Vector2) -> void:
@@ -236,72 +255,7 @@ func _on_map_input(event: InputEvent, pos_m: Vector2) -> void:
 	if event is InputEventMouseMotion:
 		var ref := MapGrid.to_reference(pos_m, model.data) if model.contains(pos_m) else "-"
 		_mouse.text = "(%d, %d | %s)" % [pos_m.x, pos_m.y, ref]
-	if tool and tool.mouse(event, pos_m):
-		return
-	var data := doc_data()
-	var mpp := view.metres_per_pixel()
-	var mb := event as InputEventMouseButton
-	if event is InputEventMouseMotion:
-		hover = ScenarioOverlay.pick_at(data, pos_m, mpp)
-		if _drag:
-			ScenarioEdits.move(data, _drag, _clamp(pos_m))
-		view.redraw_overlay()
-	elif mb and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
-		var pick := ScenarioOverlay.pick_at(data, pos_m, mpp)
-		if mb.double_click and pick:
-			configure_requested.emit(pick)
-		elif mb.ctrl_pressed and pick and pick.kind != ScenarioPick.Kind.SLOT:
-			_link_from = pick
-		else:
-			select(pick)
-			if pick:
-				_drag = pick
-				_drag_before = ScenarioEdits.snapshot(data)
-	elif mb and mb.button_index == MOUSE_BUTTON_LEFT:
-		if _link_from:
-			var to := ScenarioOverlay.pick_at(data, pos_m, mpp)
-			var from := _link_from
-			_link_from = null
-			if to and not to.equals(from):
-				var before := ScenarioEdits.snapshot(data)
-				if ScenarioEdits.link(data, from, to):
-					_record("Link", before)
-				else:
-					shell.notify("Link a trigger to a unit or a task")
-		elif _drag:
-			_drag = null
-			_record("Move", _drag_before)
-		view.redraw_overlay()
-	elif mb and mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
-		_open_context(ScenarioOverlay.pick_at(data, pos_m, mpp), mb.global_position)
-
-
-func _clamp(pos_m: Vector2) -> Vector2:
-	return pos_m.clamp(Vector2.ZERO, model.size_m())
-
-
-func _open_context(pick: ScenarioPick, at: Vector2) -> void:
-	_context_pick = pick
-	_context.clear()
-	if pick == null:
-		_context.add_item("No actions here")
-		_context.set_item_disabled(0, true)
-	else:
-		_context.add_item("Configure", MENU_CONFIGURE)
-		_context.add_separator()
-		_context.add_item("Delete", MENU_DELETE)
-	_context.position = Vector2i(at)
-	_context.reset_size()
-	_context.popup()
-
-
-func _on_context(id: int) -> void:
-	if _context_pick == null:
-		return
-	if id == MENU_CONFIGURE:
-		configure_requested.emit(_context_pick)
-	elif id == MENU_DELETE:
-		delete(_context_pick)
+	(tool if tool else _select).mouse(event, pos_m)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -316,13 +270,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _set_hint() -> void:
-	if tool:
-		_hint.text = "   ".join(tool.hints)
-	else:
-		_hint.text = (
-			"LMB - Select / drag   Ctrl+drag - Link trigger   Dbl-click - Configure   "
-			+ "Del - Delete   MMB - Pan   Wheel - Zoom"
-		)
+	_hint.text = "   ".join((tool if tool else _select).hints)
 
 
 func _on_file(id: int) -> void:
@@ -339,6 +287,40 @@ func _on_file(id: int) -> void:
 			shell.request_exit()
 
 
+func _on_attributes(id: int) -> void:
+	if doc == null:
+		shell.notify("Create or open a scenario first")
+		return
+	match id:
+		0:
+			ScenarioSettings.open(self)
+		1:
+			dialogs.weather()
+		2:
+			dialogs.briefing()
+		3:
+			dialogs.custom_commands()
+		4:
+			dialogs.commanders()
+		5:
+			var problems := ScenarioDialogs.script_problems(doc_data())
+			shell.notify("Scripts look fine" if problems.is_empty() else "\n".join(problems))
+
+
+func _playtest() -> void:
+	if doc == null:
+		shell.notify("Create or open a scenario first")
+		return
+	if (
+		doc_data().deployment.slots.is_empty()
+		and not doc_data().units.any(func(u: PlacedUnit) -> bool: return u.playable)
+	):
+		shell.notify("Place a player slot or a playable unit first")
+		return
+	set_tool(null)
+	Session.playtest(doc)
+
+
 func _on_edit(id: int) -> void:
 	if doc:
 		if id == 0:
@@ -352,46 +334,3 @@ static func _menu(button: MenuButton, items: Array[String], pressed: Callable) -
 	for i in items.size():
 		popup.add_item(items[i], i)
 	popup.id_pressed.connect(pressed)
-
-
-func _build_new_dialog() -> void:
-	_new_dialog = WINDOW.instantiate()
-	_new_dialog.visible = false
-	_new_dialog.window_title = "New Scenario"
-	add_child(_new_dialog)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	(_new_dialog.get_node("%Slot") as Control).add_child(grid)
-	var title_label := Label.new()
-	title_label.text = "Title"
-	grid.add_child(title_label)
-	_new_title = LineEdit.new()
-	_new_title.custom_minimum_size.x = 280
-	grid.add_child(_new_title)
-	var terrain_label := Label.new()
-	terrain_label.text = "Terrain"
-	grid.add_child(terrain_label)
-	_new_terrain = OptionButton.new()
-	grid.add_child(_new_terrain)
-	_new_dialog.ok_pressed.connect(_create_new)
-	_new_dialog.cancel_pressed.connect(_new_dialog.hide)
-	_new_dialog.close_pressed.connect(_new_dialog.hide)
-
-
-func _show_new_dialog() -> void:
-	_new_title.text = "New Scenario"
-	_new_terrain.clear()
-	for id in Content.ids("terrains"):
-		_new_terrain.add_item(id)
-	_new_dialog.popup_centered()
-
-
-func _create_new() -> void:
-	if _new_terrain.selected < 0:
-		shell.notify("Make a terrain first")
-		return
-	_new_dialog.hide()
-	var data := ScenarioData.new()
-	data.title = _new_title.text.strip_edges()
-	data.terrain_id = _new_terrain.get_item_text(_new_terrain.selected)
-	shell.open_document(EditorDocument.new("scenarios", data))

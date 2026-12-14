@@ -285,46 +285,67 @@ static func _presence(p: ScenarioTrigger.Presence, ctx: Dictionary) -> bool:
 
 
 func _load(scenario: ScenarioData) -> void:
+	var compiled := compile(scenario, api.function_names(), objectives.ids())
+	problems = compiled["problems"]
+	var conditions: Array = compiled["conditions"]
+	var on_activate: Array = compiled["on_activate"]
+	var on_deactivate: Array = compiled["on_deactivate"]
+	_conditions.assign(conditions)
+	_on_activate.assign(on_activate)
+	_on_deactivate.assign(on_deactivate)
+	for t in _triggers:
+		_active.append(false)
+		_has_run.append(false)
+		_true_for_s.append(0.0)
+	for p in problems:
+		Log.warn("triggers", "%s: %s" % [scenario.id, p])
+
+
+## Parse every trigger script of [param scenario] once: [code]{"conditions",
+## "on_activate", "on_deactivate"}[/code] (a [ScriptProgram] per trigger) and
+## [code]"problems"[/code]. [param functions] are the script functions there are,
+## [param objective_ids] the objectives scripts may name. The scenario editor checks with this.
+static func compile(
+	scenario: ScenarioData, functions: PackedStringArray, objective_ids: Array[String]
+) -> Dictionary:
 	var names := PackedStringArray(CONTEXT_NAMES)
 	var all_source := ""
-	for t in _triggers:
+	for t in scenario.triggers:
 		all_source += "\n".join([t.condition_expr, t.on_activate_expr, t.on_deactivate_expr])
 	var keys := RegEx.create_from_string('set_global\\(\\s*"(\\w+)"')
 	for m in keys.search_all(all_source):
 		if m.get_string(1) not in names:
 			names.append(m.get_string(1))
-	var functions := api.function_names()
-	for t in _triggers:
+	var out := {
+		"conditions": [], "on_activate": [], "on_deactivate": [], "problems": PackedStringArray()
+	}
+	var found := PackedStringArray()
+	for t in scenario.triggers:
 		var parts := {
-			"condition": t.condition_expr,
+			"conditions": t.condition_expr,
 			"on_activate": t.on_activate_expr,
 			"on_deactivate": t.on_deactivate_expr,
 		}
-		var programs: Dictionary[String, ScriptProgram] = {}
 		for part: String in parts:
 			var src: String = parts[part]
 			var p := ScriptProgram.new(src, functions, names)
-			programs[part] = p
+			(out[part] as Array).append(p)
+			var label := "condition" if part == "conditions" else part
 			for issue in p.problems:
-				problems.append("trigger %s %s: %s" % [t.id, part, issue])
-		for s in programs["condition"].statements:
+				found.append("trigger %s %s: %s" % [t.id, label, issue])
+		var condition: ScriptProgram = (out["conditions"] as Array)[-1]
+		for s in condition.statements:
 			if s.kind != ScriptProgram.Kind.EXPRESSION:
-				problems.append("trigger %s condition: line %d: only expressions" % [t.id, s.line])
-		_conditions.append(programs["condition"])
-		_on_activate.append(programs["on_activate"])
-		_on_deactivate.append(programs["on_deactivate"])
-		_active.append(false)
-		_has_run.append(false)
-		_true_for_s.append(0.0)
+				found.append("trigger %s condition: line %d: only expressions" % [t.id, s.line])
 	var ids := RegEx.create_from_string('(?:complete|fail|set)_objective\\(\\s*"(\\w+)"')
 	for m in ids.search_all(all_source):
-		if not objectives.has(m.get_string(1)):
-			problems.append("no objective '%s'" % m.get_string(1))
+		if not m.get_string(1) in objective_ids:
+			found.append("no objective '%s'" % m.get_string(1))
 	for c in scenario.custom_commands:
 		if c.trigger_id != "" and scenario.find_trigger(c.trigger_id) == null:
-			problems.append("custom command '%s': no trigger '%s'" % [c.keyword, c.trigger_id])
-	for p in problems:
-		Log.warn("triggers", "%s: %s" % [scenario.id, p])
+			found.append("custom command '%s': no trigger '%s'" % [c.keyword, c.trigger_id])
+	out["problems"] = found
+	return out
 
 
 func _on_engineer_done(task: EngineerTask) -> void:

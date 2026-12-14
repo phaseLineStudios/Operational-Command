@@ -17,6 +17,9 @@ const NOTICE_S := 3.0
 ## Allowed ids: lower case letters, digits and underscores.
 const ID_PATTERN := "^[a-z0-9_]+$"
 
+## Shells in the tree; the game quits by itself again once the last one leaves.
+static var _count := 0
+
 ## Content kind edited, e.g. "terrains".
 @export var kind := ""
 ## What the content is called in messages, e.g. "terrain".
@@ -41,6 +44,7 @@ var _id_check := RegEx.create_from_string(ID_PATTERN)
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_count += 1
 	get_tree().set_auto_accept_quit(false)
 	_list = CONTENT_LOAD.instantiate()
 	_name_dialog = WINDOW.instantiate()
@@ -80,7 +84,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	get_tree().set_auto_accept_quit(true)
+	_count -= 1
+	if _count == 0:
+		get_tree().set_auto_accept_quit(true)
 
 
 ## Make [param doc] the open document.

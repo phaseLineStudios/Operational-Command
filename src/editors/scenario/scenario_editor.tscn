@@ -51,6 +51,16 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Edit"
 
+[node name="Attributes" type="MenuButton" parent="Root/TopBar/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Attributes"
+
+[node name="PlayTest" type="Button" parent="Root/TopBar/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Play Test"
+
 [node name="Spacer" type="Control" parent="Root/TopBar/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3

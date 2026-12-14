@@ -1,9 +1,11 @@
 class_name ScenarioPick
 extends RefCounted
-## Something placed on the scenario map: a unit, a player slot, a task or a trigger, by its index
-## in the scenario's list.
+## Something placed on the scenario map, by its index in the scenario's list: a unit, a player
+## slot, a task, a trigger, a commander's area (index into [method ScenarioEdits.areas]) or a
+## minefield.
 
-enum Kind { UNIT, SLOT, TASK, TRIGGER }
+## What was picked.
+enum Kind { UNIT, SLOT, TASK, TRIGGER, AREA, MINEFIELD }
 
 var kind: Kind
 var index: int

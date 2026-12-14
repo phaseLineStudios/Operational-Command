@@ -8,6 +8,16 @@ const UNIT_PX := 40.0
 const SLOT_PX := 32.0
 const TASK_PX := 24.0
 const TRIGGER_PX := 24.0
+## Handle size of areas and minefields.
+const HANDLE_PX := 16.0
+## What a link can start from.
+const LINKABLE: Array[ScenarioPick.Kind] = [
+	ScenarioPick.Kind.UNIT, ScenarioPick.Kind.TASK, ScenarioPick.Kind.TRIGGER
+]
+## Colours of commander areas by [enum IntentArea.Kind].
+const AREA_COLORS: Array[Color] = [
+	Color(0.1, 0.4, 0.9), Color(0.85, 0.15, 0.1), Color(0.9, 0.6, 0.1)
+]
 const CHAIN_COLOR := Color(0.1, 0.1, 0.1, 0.8)
 const LINK_COLOR := Color(0.85, 0.2, 0.9, 0.9)
 const SELECT_COLOR := Color(1.0, 0.55, 0.0)
@@ -31,6 +41,11 @@ static func task_icon(type: String) -> Texture2D:
 	return TASK_ICONS.get(type, TASK_ICONS["move"])
 
 
+## Make the unit symbols again (a unit template changed).
+func forget_symbols() -> void:
+	_symbols.clear()
+
+
 ## Map symbol of placed unit [param u].
 func unit_symbol(u: PlacedUnit) -> Texture2D:
 	var key := "%s/%d" % [u.unit_id, u.side]
@@ -49,6 +64,25 @@ func draw(
 	canvas: Control, data: ScenarioData, mpp: float, hover: ScenarioPick, selected: ScenarioPick
 ) -> void:
 	var font := canvas.get_theme_default_font()
+	for c in data.commanders:
+		for a in c.areas:
+			var col := AREA_COLORS[a.kind]
+			var fill := col
+			fill.a = 0.12
+			canvas.draw_circle(a.center_m, a.radius_m, fill)
+			canvas.draw_arc(a.center_m, a.radius_m, 0, TAU, 48, col, 2 * mpp)
+			canvas.draw_circle(a.center_m, HANDLE_PX * 0.5 * mpp, col)
+			var side := "Friend" if c.side == Stance.Side.FRIEND else "Enemy"
+			_title(canvas, font, "%s: %s" % [side, a.name], a.center_m, HANDLE_PX, mpp)
+	for m in data.minefields:
+		var col := Color(0.8, 0.1, 0.1) if m.side == Stance.Side.ENEMY else Color(0.1, 0.3, 0.9)
+		var fill := col
+		fill.a = 0.15
+		canvas.draw_circle(m.position_m, m.radius_m, fill)
+		canvas.draw_arc(m.position_m, m.radius_m, 0, TAU, 32, col, 2 * mpp)
+		var h := HANDLE_PX * 0.5 * mpp
+		canvas.draw_line(m.position_m - Vector2(h, h), m.position_m + Vector2(h, h), col, 2 * mpp)
+		canvas.draw_line(m.position_m - Vector2(h, -h), m.position_m + Vector2(h, -h), col, 2 * mpp)
 	for i in data.triggers.size():
 		var t := data.triggers[i]
 		var color := TRIGGER_COLOR
@@ -101,22 +135,24 @@ static func size_px(kind: ScenarioPick.Kind) -> float:
 			return SLOT_PX
 		ScenarioPick.Kind.TASK:
 			return TASK_PX
-		_:
+		ScenarioPick.Kind.TRIGGER:
 			return TRIGGER_PX
+		_:
+			return HANDLE_PX
 
 
 ## The glyph under [param pos_m], top-most first (units, slots, triggers, tasks); null for none.
 static func pick_at(data: ScenarioData, pos_m: Vector2, mpp: float) -> ScenarioPick:
-	var lists: Array[Array] = [
-		[ScenarioPick.Kind.UNIT, data.units.size()],
-		[ScenarioPick.Kind.SLOT, data.deployment.slots.size()],
-		[ScenarioPick.Kind.TRIGGER, data.triggers.size()],
-		[ScenarioPick.Kind.TASK, data.tasks.size()],
+	var kinds: Array[ScenarioPick.Kind] = [
+		ScenarioPick.Kind.UNIT,
+		ScenarioPick.Kind.SLOT,
+		ScenarioPick.Kind.TRIGGER,
+		ScenarioPick.Kind.TASK,
+		ScenarioPick.Kind.AREA,
+		ScenarioPick.Kind.MINEFIELD,
 	]
-	for entry in lists:
-		var kind: ScenarioPick.Kind = entry[0]
-		var count: int = entry[1]
-		for i in range(count - 1, -1, -1):
+	for kind in kinds:
+		for i in range(ScenarioEdits.count(data, kind) - 1, -1, -1):
 			var pick := ScenarioPick.new(kind, i)
 			var reach := size_px(kind) * 0.5 * mpp
 			if ScenarioEdits.position_of(data, pick).distance_to(pos_m) <= reach:
