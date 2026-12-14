@@ -63,3 +63,28 @@ func test_undo_puts_a_pin_back() -> void:
 	_editor.pin("us_crested_cap", Vector2(0.9, 0.1))
 	_editor.doc.history.undo()
 	assert_vector(_editor.missions["us_crested_cap"].map_position).is_equal(was)
+
+
+func test_subtitle_timer_adds_updates_and_deletes_cues_in_order() -> void:
+	var timer: SubtitleTimer = auto_free(SubtitleTimer.new())
+	var first := SubtitleCue.new()
+	first.start_time = 10.0
+	first.end_time = 12.0
+	first.text = "Second"
+	var from: Array[SubtitleCue] = [first]
+	timer.setup("", from)
+	timer._start.value = 1.0
+	timer._end.value = 3.0
+	timer._text.text = "First"
+	timer.add_cue()
+	assert_str(timer.cues[0].text).is_equal("First")
+	assert_str(timer.caption_at(11.0)).is_equal("Second")
+	assert_str(timer.caption_at(5.0)).is_equal("")
+	timer.pick(1)
+	timer._end.value = 20.0
+	timer.update_cue()
+	assert_float(timer.cues[1].end_time).is_equal(20.0)
+	assert_float(first.end_time).is_equal(12.0)  # the mission's own cue is untouched
+	timer.pick(0)
+	timer.delete_cue()
+	assert_int(timer.cues.size()).is_equal(1)

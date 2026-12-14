@@ -22,7 +22,7 @@ var _addable := OptionButton.new()
 var _board := PinBoard.new()
 var _mission_box := VBoxContainer.new()
 var _mission_form := PropertyForm.new()
-var _subtitles: ResourceListField
+var _cue_count := Label.new()
 var _ask: OCMenuConfirmation
 
 @onready var shell: EditorShell = $Shell
@@ -181,20 +181,7 @@ func _show_mission() -> void:
 	if s == null:
 		return
 	_mission_form.build(s, ["video_path", "map_position"])
-	if _subtitles:
-		_subtitles.queue_free()
-	_subtitles = ResourceListField.new()
-	_subtitles.setup(
-		self,
-		s.subtitles,
-		SubtitleCue.new,
-		func(cue: SubtitleCue) -> String:
-			return "%.1f–%.1f s: %s" % [cue.start_time, cue.end_time, cue.text.left(40)],
-		["start_time", "end_time", "text"]
-	)
-	_subtitles.changed.connect(_on_subtitles)
-	_mission_box.add_child(_subtitles)
-	_mission_box.move_child(_subtitles, 2)
+	_cue_count.text = "%d subtitle cues" % s.subtitles.size()
 
 
 func _pick_mission(index: int) -> void:
@@ -204,16 +191,22 @@ func _pick_mission(index: int) -> void:
 	_show_mission()
 
 
-func _on_subtitles() -> void:
+## Time the picked mission's subtitles against its intro video; OK keeps them as one undo step.
+func time_subtitles() -> void:
 	var s := missions[selected]
-	var cues: Array[Resource] = _subtitles.items
-	edit(
-		"Edit subtitles",
-		func() -> void:
-			s.subtitles.clear()
-			for cue in cues:
-				s.subtitles.append(cue.duplicate() as SubtitleCue)
+	var timer := SubtitleTimer.new()
+	timer.setup(s.video_path, s.subtitles)
+	var dialog := FormDialog.new(
+		self,
+		"Subtitles: %s" % s.title,
+		func(_form: PropertyForm) -> bool:
+			edit("Edit subtitles", func() -> void: s.subtitles.assign(timer.cues))
+			_show_mission()
+			return true
 	)
+	dialog.scroll.custom_minimum_size = Vector2(680, 720)
+	dialog.box.add_child(timer)
+	dialog.show()
 
 
 func _on_detail(prop: String) -> void:
@@ -315,6 +308,8 @@ func _build() -> void:
 	_label(_mission_box, "Mission: intro video and subtitles")
 	_mission_form.changed.connect(_on_mission_field)
 	_mission_box.add_child(_mission_form)
+	_mission_box.add_child(_cue_count)
+	_button(_mission_box, "Time Subtitles", time_subtitles)
 	_button(_mission_box, "Open in Scenario Editor", _open_in_scenario_editor)
 	right.add_child(_mission_box)
 	_ask = CONFIRMATION.instantiate()

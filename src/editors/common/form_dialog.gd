@@ -9,6 +9,8 @@ var window: OCMenuWindow
 var form := PropertyForm.new()
 ## Holds the form; add more controls here.
 var box := VBoxContainer.new()
+## Scrolls [member box]; set its minimum size for bigger contents.
+var scroll := ScrollContainer.new()
 
 
 ## A dialog titled [param title] over [param parent]; [param on_ok] gets the form and returns
@@ -17,7 +19,6 @@ func _init(parent: Control, title: String, on_ok: Callable) -> void:
 	window = WINDOW.instantiate()
 	window.window_title = title
 	parent.add_child(window)
-	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(620, 420)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -37,10 +38,11 @@ func _init(parent: Control, title: String, on_ok: Callable) -> void:
 
 ## Show it, centred once its contents are laid out.
 func show() -> void:
-	window.modulate.a = 0.0
-	window.popup()
-	await window.get_tree().process_frame
-	if is_instance_valid(window):
-		window.reset_size()
-		window.popup_centered()
-		window.modulate.a = 1.0
+	var w := window  # the caller may drop this dialog object; the window lives on in the tree
+	w.modulate.a = 0.0
+	w.popup()
+	var centre := func() -> void:
+		if is_instance_valid(w):
+			w.popup_centered()
+			w.modulate.a = 1.0
+	w.get_tree().process_frame.connect(centre, CONNECT_ONE_SHOT)

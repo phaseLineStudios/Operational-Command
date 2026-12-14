@@ -39,7 +39,10 @@ func popup() -> void:
 ## Show the dialog in the middle of its parent (or the viewport).
 func popup_centered() -> void:
 	popup()
-	var box := size if size != Vector2.ZERO else custom_minimum_size
+	var box := size
+	if box == Vector2.ZERO:  # the panel inside grows with its contents; the root has no size
+		var panel := $DialogPanel as Control
+		box = panel.size.max(panel.get_combined_minimum_size()).max(custom_minimum_size)
 	position = ((_reference_size() - box) * 0.5).round()
 
 
