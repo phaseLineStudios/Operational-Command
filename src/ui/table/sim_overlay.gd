@@ -72,6 +72,8 @@ func _process(_delta: float) -> void:
 
 
 func _on_fired(attacker: SimUnit, target: SimUnit, _ammo: Ammo.Type) -> void:
+	if not debug_sim_overlay:
+		return  # shots are only pruned while drawing
 	_shots.append({"from": attacker, "to": target, "at": _world.time_s})
 
 
