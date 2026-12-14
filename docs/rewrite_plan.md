@@ -223,7 +223,7 @@ Built bottom-up, one layer at a time, each phase ending with tests passing. A **
 | 4 ✅ | Radio: grammar, parser, order execution, speech wrappers, unit replies | Every order type parses and executes in tests |
 | 5 ✅ | Triggers and AI | The existing scenarios' triggers and tasks behave as before |
 | 6 ✅ | HQ table: camera, props, map, drawing, counters, documents, timer, radio, subtitles, environment | A mission can be played end to end with voice |
-| 7 | Flow screens, saves, scoring, debrief | Full campaign loop from main menu to debrief and back |
+| 7 ✅ | Flow screens, saves, scoring, debrief | Full campaign loop from main menu to debrief and back |
 | 8 | Editors: shared framework, terrain, scenario, unit, campaign | Existing content can be opened, edited and saved; play-test works |
 | 9 | Audio, debug tools, polish; final parity pass; old code removed | Every checklist item ticked |
 
@@ -406,3 +406,22 @@ Carried to later phases:
 - Destroyed campaign units stay in the pool at 0 strength; they can be rebuilt from the replacement pool and cannot be deployed at 0.
 - Quick play (main menu SCENARIOS) lists only scenarios that belong to no campaign (none yet); fresh units, nothing saved.
 - The pause menu pauses the mission while open; Resume returns to the table clock's setting.
+- Briefing board: intel items are pinned at their board positions and open in a zoomable viewer (the old board only showed its title; items were a TODO).
+- Resupply and replacements keep the old preview-then-Commit flow; Reset gives back what that unit took.
+
+### Phase 7 findings (2026-12-14)
+
+Old features that did not work, now working:
+- Debrief: kills were never tracked, casualties never filled in, objective titles showed raw ids, and the score "bonus" multiplied the penalties together. The award list was never filled, so a commendation could never be given (and the old code could repeat it). Now: score rows Objectives / Losses / Time / Total, casualties per side, kills, WIA / KIA and experience per unit, award list of three unit awards, one per debrief, campaigns only.
+- Settings: rebinds were never saved; Reset Bindings relied on a missing InputSchema; audio, window mode, vsync and FPS cap only took effect once the settings screen was opened; vsync wrote `project.godot`. Settings now apply at start, rebinds are saved, and push-to-talk, radio typing and the pause menu can be rebound.
+- Pause menu did not pause the mission; mission select highlighted the older missions instead of the latest.
+- Resupply wrote the pools into the shared scenario resource; Reset restored the pools to what they were when the unit was first selected (undoing other units' commits). Pools now live in the deployment plan, and Reset refunds only that unit.
+- Unit selection wrote experience to the shared unit template.
+
+Changed on purpose:
+- Content ids follow the file name (`us_border_probe.json` said `wg_border_probe`); a mismatch is logged.
+- The default deployment (table run on its own, tests) uses each unit once.
+- Only the menu music loop is used (main menu, mission select, quick play); it stops for the video and the table.
+
+Carried to later phases:
+- Phase 8: "Back to Editor" in the briefing, pause menu and debrief (play-test) leaves like a quick-play mission until the editor exists.
