@@ -12,6 +12,9 @@ enum Screen {
 	MISSION_SELECT,
 	QUICK_PLAY,
 	SETTINGS,
+	VIDEO,
+	BRIEFING,
+	UNIT_SELECT,
 	TABLE,
 }
 
@@ -21,6 +24,9 @@ const SCENES: Dictionary[Screen, String] = {
 	Screen.MISSION_SELECT: "res://ui/menus/mission_select.tscn",
 	Screen.QUICK_PLAY: "res://ui/menus/quick_play.tscn",
 	Screen.SETTINGS: "res://ui/menus/settings_menu.tscn",
+	Screen.VIDEO: "res://ui/menus/mission_video.tscn",
+	Screen.BRIEFING: "res://ui/menus/briefing.tscn",
+	Screen.UNIT_SELECT: "res://ui/menus/unit_select.tscn",
 	Screen.TABLE: "res://ui/table/hq_table.tscn",
 }
 
@@ -56,31 +62,40 @@ func open_campaign(c: CampaignData, s: CampaignSave) -> void:
 	goto(Screen.MISSION_SELECT)
 
 
-## Play [param s] in [param p_mode] (a quick-play scenario has no campaign or save).
+## Play [param s] in [param p_mode] (a quick-play scenario has no campaign or save): its intro
+## video if it has one, then the briefing.
 func choose_scenario(s: ScenarioData, p_mode: Mode) -> void:
 	mode = p_mode
 	scenario = s
 	if mode != Mode.CAMPAIGN:
 		campaign = null
 		save = null
-	# shortcut: deploys the default units at once; briefing and unit selection come in 7c.
-	var templates: Array[UnitData] = []
-	var picks := MissionSetup.default_assignments(s)
-	for id: String in picks.values():
-		templates.append(Content.unit(id))
-	deploy(picks, _start_states(templates))
+	goto(Screen.VIDEO if s.video_path != "" else Screen.BRIEFING)
 
 
-## Deploy [param p_assignments] with [param p_states] and go to the table.
-func deploy(
-	p_assignments: Dictionary[String, String], p_states: Dictionary[String, UnitState]
-) -> void:
-	assignments = p_assignments
-	states = p_states
+## A fresh unit selection for the current scenario, its recruits in the states they start in.
+func new_plan() -> DeploymentPlan:
+	var recruits: Array[UnitData] = []
+	for id in scenario.deployment.recruit_ids:
+		var t := Content.unit(id)
+		if t:
+			recruits.append(t)
+	return DeploymentPlan.new(scenario.deployment, recruits, _start_states(recruits))
+
+
+## Deploy [param plan]'s units and go to the table. In a campaign, supply and replacements given
+## before the mission's first play are kept in the save.
+func deploy(plan: DeploymentPlan) -> void:
+	assignments = plan.assignments.duplicate()
+	states = plan.deployed_states()
 	if save:
+		if not save.is_mission_completed(scenario.id):
+			var changed := plan.changed_states()
+			for id in changed:
+				save.unit_states[id] = changed[id].duplicate(true)
 		var templates: Array[UnitData] = []
 		for id: String in assignments.values():
-			templates.append(Content.unit(id))
+			templates.append(plan.recruit(id))
 		CampaignProgress.begin(save, scenario.id, templates)
 		saves.write(save)
 	goto(Screen.TABLE)

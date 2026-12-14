@@ -42,13 +42,14 @@ static func build(
 	return Mission.new(w, s, Content.voice_lines(), seed)
 
 
-## For each slot, the first recruitable unit its roles allow (a stand-in for the player's pick).
+## For each slot, the first recruitable unit its roles allow that no earlier slot took (a stand-in
+## for the player's pick).
 static func default_assignments(s: ScenarioData) -> Dictionary[String, String]:
 	var out: Dictionary[String, String] = {}
 	for slot in s.deployment.slots:
 		for id in s.deployment.recruit_ids:
 			var t := Content.unit(id)
-			if t and t.role in slot.allowed_roles:
+			if t and t.role in slot.allowed_roles and not id in out.values():
 				out[slot.key] = id
 				break
 	return out
