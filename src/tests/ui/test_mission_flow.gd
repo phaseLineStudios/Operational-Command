@@ -14,6 +14,7 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	Session.forget_plan()
 	Session.scenario = null
 	Session.result = null
 	Session.states = {}
@@ -123,3 +124,11 @@ func test_the_debrief_shows_the_result_and_awards_one_commendation() -> void:
 	DirAccess.remove_absolute(dir)
 	Session.save = null
 	Session.saves = SaveStore.new()
+
+
+func test_the_unit_selection_is_kept_until_a_mission_ends() -> void:
+	var plan := Session.plan()
+	plan.replacement_pool = 0
+	assert_object(Session.plan()).is_same(plan)
+	Session.scenario = Content.scenario("Rhine_Bridge")
+	assert_object(Session.plan()).is_not_same(plan)

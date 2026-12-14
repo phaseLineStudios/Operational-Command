@@ -128,7 +128,7 @@ func resupply(id: String, equipment_pct: int, ammo: Dictionary[Ammo.Type, int]) 
 	var pct := roundi(s.equipment * 100.0)
 	var add := clampi(equipment_pct - pct, 0, equipment_pool)
 	equipment_pool -= add
-	s.equipment = (pct + add) / 100.0
+	s.equipment = minf(1.0, s.equipment + add / 100.0)
 	var caps := recruit(id).ammo_caps
 	for type: Ammo.Type in ammo:
 		var have: int = s.ammo.get(type, 0)
@@ -173,6 +173,8 @@ func reset_replacements(id: String) -> void:
 		return
 	replacement_pool += roundi(states[id].strength - o.strength)
 	states[id].strength = o.strength
+	if o.strength <= 0.0:
+		assignments.erase(slot_of(id))
 
 
 ## States of the units whose supply or strength was changed here, by template id.

@@ -62,6 +62,7 @@ func test_a_destroyed_unit_is_rebuilt_before_it_deploys() -> void:
 	assert_bool(p.assign("A", "inf1")).is_true()
 	p.reset_replacements("inf1")
 	assert_int(p.replacement_pool).is_equal(10)
+	assert_str(p.slot_of("inf1")).is_empty()
 	assert_float(p.states["inf1"].strength).is_equal(0.0)
 	assert_float(dead.strength).is_equal(0.0)
 
@@ -83,3 +84,17 @@ func test_resupply_spends_the_pools_and_reset_gives_it_back() -> void:
 	assert_int(p.ammo_pools[Ammo.Type.SMALL_ARMS]).is_equal(50)
 	assert_int(p.states["inf1"].ammo[Ammo.Type.SMALL_ARMS]).is_equal(40)
 	assert_int(worn.ammo[Ammo.Type.SMALL_ARMS]).is_equal(40)
+
+
+func test_commit_and_reset_do_not_make_equipment() -> void:
+	var worn := UnitState.new()
+	worn.strength = 30
+	worn.equipment = 0.535
+	var p := _plan({"inf1": worn})
+	for i in 3:
+		p.resupply("inf1", 54, {})
+		p.reset_supply("inf1")
+	assert_int(p.equipment_pool).is_equal(30)
+	p.resupply("inf1", 64, {})
+	assert_int(p.equipment_pool).is_equal(20)
+	assert_float(p.states["inf1"].equipment).is_equal_approx(0.635, 0.0001)

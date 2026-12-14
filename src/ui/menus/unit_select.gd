@@ -24,7 +24,7 @@ var _inspected := ""
 
 
 func _ready() -> void:
-	plan = Session.new_plan()
+	plan = Session.plan()
 	(%Title as Label).text = Session.scenario.title
 	(%Back as Button).pressed.connect(Session.goto.bind(Session.Screen.BRIEFING))
 	(%Reset as Button).pressed.connect(_reset)
