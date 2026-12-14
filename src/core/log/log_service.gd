@@ -4,7 +4,7 @@ extends Node
 ##
 ## Prints each entry at or above [member min_level], forwards warnings and
 ## errors to the engine's debugger, and keeps a bounded history that the
-## debug menu can display.
+## debug menu can display. What the engine prints itself joins the history under "Engine".
 
 ## Emitted for every entry at or above [member min_level].
 signal entry_logged(entry: LogEntry)
@@ -15,6 +15,21 @@ signal entry_logged(entry: LogEntry)
 @export_range(1, 100000) var history_size: int = 2000
 
 var _history: Array[LogEntry] = []
+var _tap := EngineLogTap.new()
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # engine lines keep arriving while paused
+	OS.add_logger(_tap)
+
+
+func _exit_tree() -> void:
+	OS.remove_logger(_tap)
+
+
+func _process(_delta: float) -> void:
+	for entry in _tap.take():
+		_keep(entry)
 
 
 ## Log [param message] at TRACE level under [param category].
@@ -56,10 +71,18 @@ func _log(level: LogEntry.Level, category: String, message: String) -> void:
 	if level < min_level:
 		return
 	var entry := LogEntry.new(level, category, message, Time.get_ticks_msec())
+	_tap.echoing = true
+	_emit_to_engine(entry)
+	_tap.echoing = false
+	_keep(entry)
+
+
+func _keep(entry: LogEntry) -> void:
+	if entry.level < min_level:
+		return
 	_history.append(entry)
 	if _history.size() > history_size:
 		_history = _history.slice(_history.size() - history_size)
-	_emit_to_engine(entry)
 	entry_logged.emit(entry)
 
 

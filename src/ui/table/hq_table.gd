@@ -17,6 +17,8 @@ const COUNTER_DROP_M := 0.05
 
 ## The mission being played; null while loading or if the scenario could not be loaded.
 var mission: Mission
+## The scenario being played; null before [method play].
+var current_scenario: ScenarioData
 
 var _spotted: Dictionary[SimUnit, bool] = {}
 
@@ -32,6 +34,7 @@ var _spotted: Dictionary[SimUnit, bool] = {}
 @onready var loading: LoadingScreen = %LoadingScreen
 @onready var pause: PauseMenu = %PauseMenu
 @onready var combat_sounds: CombatSounds = %CombatSounds
+@onready var sim_overlay: SimOverlay = %SimOverlay
 
 
 func _ready() -> void:
@@ -55,6 +58,7 @@ func play(
 ) -> void:
 	loading.open(scenario, "Initializing mission")
 	await _next_step()
+	current_scenario = scenario
 	var m := MissionSetup.build(scenario, assignments, 0, states)
 	if m == null:
 		loading.say("This mission could not be loaded.")
@@ -94,6 +98,7 @@ func play(
 		if u.playable:
 			_place_counter(MilSymbol.Affiliation.FRIEND, u, u.position_m)
 	mission = m
+	sim_overlay.watch(m, map)
 	m.ended.connect(_on_mission_ended.unbind(1))
 	_on_minefield_changed()
 	world.start()

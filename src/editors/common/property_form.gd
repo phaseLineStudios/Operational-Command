@@ -9,6 +9,8 @@ signal changed(prop: String)
 
 ## Names of the script functions offered while typing in script fields.
 var completions := PackedStringArray()
+## Hover text per property.
+var tooltips: Dictionary[String, String] = {}
 var _read: Dictionary[String, Callable] = {}
 
 
@@ -36,6 +38,10 @@ func build(target: Object, props: Array[String], scripts: Array[String] = []) ->
 		var field := _field(infos[prop], target.get(prop), prop in scripts)
 		field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		add_child(field)
+		if tooltips.has(prop):
+			label.mouse_filter = Control.MOUSE_FILTER_PASS
+			label.tooltip_text = tooltips[prop]
+			field.tooltip_text = tooltips[prop]
 
 
 ## The value the form shows for [param prop].
