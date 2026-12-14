@@ -72,7 +72,7 @@ func play(scenario: ScenarioData, assignments: Dictionary[String, String]) -> vo
 	radio.heard.connect(subtitles.show_result)
 	subtitles.typed.connect(radio.send)
 	m.triggers.dialog_opened.connect(_on_dialog_opened)
-	dialog.closed.connect(m.triggers.close_dialog)
+	dialog.closed.connect(_on_dialog_closed)
 	loading.say("Placing unit counters")
 	await _next_step()
 	world.events.contact_gained.connect(_on_contact_gained)
@@ -166,3 +166,9 @@ func _screen_point(item: Node, at_m: Vector2) -> Vector2:
 		var p := (item as Node3D).global_position
 		return camera.unproject_position(p) if not camera.is_position_behind(p) else Vector2.INF
 	return map.terrain_to_screen(at_m)
+
+
+## The dialog went away: the triggers go on, and the mission runs or stands as the clock says.
+func _on_dialog_closed() -> void:
+	mission.triggers.close_dialog()
+	clock.apply()

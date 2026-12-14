@@ -31,6 +31,8 @@ var _scenario_inks: Array[Color] = []
 var _current := PackedVector2Array()
 var _drawing := false
 var _mesh := MeshInstance3D.new()
+## The stroke being drawn, rebuilt each frame; [member _mesh] only changes on release or erase.
+var _live := MeshInstance3D.new()
 
 @onready var _hand: PropHand = %ObjectController
 @onready var _map: TableMap = %MapController
@@ -41,9 +43,10 @@ func _ready() -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.vertex_color_use_as_albedo = true
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_mesh.material_override = mat
-	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_map.mesh.add_child(_mesh)
+	for m: MeshInstance3D in [_mesh, _live]:
+		m.material_override = mat
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_map.mesh.add_child(m)
 
 
 ## Draw the visible strokes among [param drawings] (stamps are on the map itself).
@@ -88,6 +91,7 @@ func _input(event: InputEvent) -> void:
 			_inks.append(INKS[tool])
 			strokes_changed.emit(_strokes.size())
 		_current.clear()
+		_live.mesh = null
 		_rebuild()
 
 
@@ -103,12 +107,17 @@ func _process(_delta: float) -> void:
 		return
 	_current.append(p)
 	if tool == ERASER:
-		_erase(p)
-	_rebuild()
+		if _erase(p):
+			_rebuild()
+	else:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_live.mesh = st.commit() if _add_line(st, _current, INKS[tool]) else null
 
 
 ## Rub out player strokes within [member eraser_width] of [param at]; a cut stroke splits.
-func _erase(at: Vector2) -> void:
+## True if anything was rubbed out.
+func _erase(at: Vector2) -> bool:
 	var kept: Array[PackedVector2Array] = []
 	var kept_inks: Array[Color] = []
 	for i in _strokes.size():
@@ -124,10 +133,12 @@ func _erase(at: Vector2) -> void:
 		if piece.size() >= 2:
 			kept.append(piece)
 			kept_inks.append(_inks[i])
-	if kept.size() != _strokes.size() or kept != _strokes:
-		_strokes = kept
-		_inks = kept_inks
-		strokes_changed.emit(_strokes.size())
+	if kept == _strokes:
+		return false
+	_strokes = kept
+	_inks = kept_inks
+	strokes_changed.emit(_strokes.size())
+	return true
 
 
 func _rebuild() -> void:
@@ -138,8 +149,6 @@ func _rebuild() -> void:
 		any = _add_line(st, _scenario[i], _scenario_inks[i]) or any
 	for i in _strokes.size():
 		any = _add_line(st, _strokes[i], _inks[i]) or any
-	if _drawing and _tool() in INKS:
-		any = _add_line(st, _current, INKS[_tool()]) or any
 	_mesh.mesh = st.commit() if any else null
 
 

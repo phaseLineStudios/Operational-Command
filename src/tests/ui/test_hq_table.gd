@@ -108,9 +108,29 @@ func test_eraser_splits_a_stroke() -> void:
 		line.append(Vector2(i * 0.01, 0.0))
 	drawing._strokes = [line]
 	drawing._inks = [Color.RED]
-	drawing._erase(Vector2(0.1, 0.0))
+	assert_bool(drawing._erase(Vector2(0.1, 0.0))).is_true()
 	assert_int(drawing.stroke_count()).is_equal(2)
-	drawing._erase(Vector2(0.05, 0.0))
+	assert_bool(drawing._erase(Vector2(0.05, 0.0))).is_true()
 	assert_int(drawing.stroke_count()).is_equal(3)
-	drawing._erase(Vector2(0.0, 1.0))  # off the lines
+	assert_bool(drawing._erase(Vector2(0.0, 1.0))).is_false()  # off the lines
 	assert_int(drawing.stroke_count()).is_equal(3)
+
+
+func test_clicks_on_the_paper_find_the_page_point() -> void:
+	var doc: TableProp = _table.get_node("%IntelDoc")
+	var mi: MeshInstance3D = null
+	for child in doc.get_node("Mesh").get_children():
+		if child is MeshInstance3D:
+			mi = child
+	var verts: PackedVector3Array = (
+		(mi.mesh as ArrayMesh).surface_get_arrays(TableProp.PAPER_SURFACE)[Mesh.ARRAY_VERTEX]
+	)
+	var centre := Vector3.ZERO
+	for v in verts:
+		centre += v / verts.size()
+	var at := mi.to_global(centre)
+	assert_vector(doc._paper_uv({"position": at})).is_equal_approx(
+		Vector2(0.5, 0.5), Vector2(0.01, 0.01)
+	)
+	var beside := at + doc.global_basis.x * 0.5
+	assert_bool(doc._paper_uv({"position": beside}).is_finite()).is_false()

@@ -64,7 +64,7 @@ func test_typed_order_goes_out_and_is_written_down() -> void:
 
 func test_script_dialog_pauses_points_and_closes() -> void:
 	var world := _table.mission.world
-	world.resume()
+	_table.clock.set_speed(TableClock.Speed.NORMAL)
 	var d := ScriptDialog.new("Call the radio.", true, Vector2.INF, "%Radio")
 	_table.mission.triggers.open_dialog(d)
 	var dialog: MissionDialog = _table.get_node("%MissionDialog")
@@ -75,7 +75,7 @@ func test_script_dialog_pauses_points_and_closes() -> void:
 	assert_bool(dialog.visible).is_false()
 	assert_bool(d.closed).is_true()
 	assert_int(world.state).is_equal(SimWorld.State.RUNNING)
-	world.pause()
+	_table.clock.set_speed(TableClock.Speed.PAUSED)
 
 
 func test_dialog_line_leaves_the_box_toward_the_point() -> void:
@@ -83,3 +83,13 @@ func test_dialog_line_leaves_the_box_toward_the_point() -> void:
 	assert_vector(MissionDialog.edge_toward(box, Vector2(250, 25))).is_equal(Vector2(100, 25))
 	assert_vector(MissionDialog.edge_toward(box, Vector2(50, -100))).is_equal(Vector2(50, 0))
 	assert_vector(MissionDialog.edge_toward(box, Vector2(10, 10))).is_equal(Vector2(50, 25))
+
+
+func test_closing_a_dialog_keeps_the_clock_paused() -> void:
+	var world := _table.mission.world
+	_table.clock.set_speed(TableClock.Speed.NORMAL)
+	_table.mission.triggers.open_dialog(ScriptDialog.new("Wait.", true, Vector2.INF, ""))
+	_table.clock.set_speed(TableClock.Speed.PAUSED)
+	var ok: Button = _table.get_node("%MissionDialog").get_node("%OkButton")
+	ok.pressed.emit()
+	assert_int(world.state).is_equal(SimWorld.State.PAUSED)

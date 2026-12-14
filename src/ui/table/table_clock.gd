@@ -61,7 +61,7 @@ var button_press_sounds: Array[AudioStream] = [preload("res://audio/sfx/sfx_time
 var world: SimWorld:
 	set(value):
 		world = value
-		_apply()
+		apply()
 
 var speed := Speed.PAUSED
 
@@ -104,10 +104,11 @@ func set_speed(s: Speed) -> void:
 	_release(speed)
 	_press(s, true)
 	speed = s
-	_apply()
+	apply()
 
 
-func _apply() -> void:
+## Put the mission in the clock's state again (something else paused or ran it).
+func apply() -> void:
 	if world == null:
 		return
 	if speed == Speed.PAUSED:

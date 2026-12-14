@@ -31,6 +31,8 @@ const _PROGRAMS: Dictionary[String, String] = {
 const BUFFER_S := 0.35
 ## Seconds the buffer must stay drained before speech counts as finished.
 const QUIET_S := 1.0
+## Seconds to wait for a line's first audio before giving it up (Piper made none).
+const START_TIMEOUT_S := 5.0
 const _CATEGORY := "Speech"
 
 ## Voice used from the next [method attach] on.
@@ -42,6 +44,7 @@ var _playback: AudioStreamGeneratorPlayback = null
 var _speaking := false
 var _audio_started := false
 var _last_fill_s := 0.0
+var _said_s := 0.0
 
 
 func _ready() -> void:
@@ -87,6 +90,7 @@ func say(text: String) -> bool:
 	speaking_started.emit(text)
 	_speaking = true
 	_audio_started = false
+	_said_s = Time.get_ticks_msec() / 1000.0
 	var ok: bool = _piper.call("say_stream", text)
 	return ok
 
@@ -107,6 +111,10 @@ func _process(_dt: float) -> void:
 		if free < size * 0.9:
 			_audio_started = true
 			_last_fill_s = now
+		elif now - _said_s >= START_TIMEOUT_S:
+			Log.warn(_CATEGORY, "No audio for a line; giving it up.")
+			_speaking = false
+			speaking_finished.emit()
 	elif free < size * 0.5:
 		_last_fill_s = now
 	elif now - _last_fill_s >= QUIET_S:
