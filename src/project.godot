@@ -15,7 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Operational Command"
-run/main_scene="res://boot.tscn"
+run/main_scene="res://ui/table/hq_table.tscn"
 config/version="0.2.2rc1"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="uid://dlsstpfgchh2t"
