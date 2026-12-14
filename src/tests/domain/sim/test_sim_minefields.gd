@@ -62,7 +62,7 @@ func test_a_mine_strike_shows_the_field_and_paths_avoid_it_after() -> void:
 		u.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
 	var hits: Array[SimEvents.Cause] = []
 	w.events.unit_damaged.connect(
-		func(_u: SimUnit, _n: int, c: SimEvents.Cause) -> void: hits.append(c)
+		func(_u: SimUnit, _n: int, c: SimEvents.Cause, _s: SimUnit) -> void: hits.append(c)
 	)
 	Fixture.run(w, 400.0)
 	assert_array(hits).contains([SimEvents.Cause.MINE])

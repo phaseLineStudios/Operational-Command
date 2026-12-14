@@ -25,7 +25,7 @@ static func apply(
 	u.last_hit_s = world.time_s
 	if source:
 		u.fired_on_by[source.id] = world.time_s
-	world.events.unit_damaged.emit(u, loss, cause)
+	world.events.unit_damaged.emit(u, loss, cause, source)
 	world.morale.on_casualties(world, u, loss)
 	if u.strength <= 0.0:
 		u.mover.stop()

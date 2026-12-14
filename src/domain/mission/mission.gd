@@ -20,6 +20,8 @@ var triggers: TriggerSystem
 var tasks: TaskSystem
 ## One per side, running the units the player and the scenario tasks do not.
 var commanders: Dictionary[Stance.Side, Commander] = {}
+## Each unit's start and the casualties it caused, for [MissionResult].
+var record: MissionRecord
 
 var _decided_s := 0.0
 
@@ -29,6 +31,7 @@ var _decided_s := 0.0
 ## random.
 func _init(p_world: SimWorld, scenario: ScenarioData, lines: VoiceLines, seed := 0) -> void:
 	world = p_world
+	record = MissionRecord.new(world)
 	radio = RadioNet.new(world, lines, scenario.custom_commands, Stance.Side.FRIEND, seed)
 	var briefed: Array[Objective] = []
 	if scenario.briefing:

@@ -128,7 +128,7 @@ func test_minefield_hits_enemies_and_own_units_route_around() -> void:
 		assert_float(p.distance_to(Vector2(500, 1500))).is_greater(40.0)
 	var hits: Array[SimEvents.Cause] = []
 	w.events.unit_damaged.connect(
-		func(_u: SimUnit, _n: int, c: SimEvents.Cause) -> void: hits.append(c)
+		func(_u: SimUnit, _n: int, c: SimEvents.Cause, _s: SimUnit) -> void: hits.append(c)
 	)
 	for i in 5:
 		var e := fx.add(w, Fixture.infantry(), Vector2(470 + i * 15, 1400), Stance.Side.ENEMY)

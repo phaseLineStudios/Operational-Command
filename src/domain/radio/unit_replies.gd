@@ -138,7 +138,7 @@ func _on_fired(a: SimUnit, t: SimUnit, _ammo: Ammo.Type) -> void:
 		say(t, "TAKING_FIRE")
 
 
-func _on_damaged(u: SimUnit, casualties: int, _cause: SimEvents.Cause) -> void:
+func _on_damaged(u: SimUnit, casualties: int, _cause: SimEvents.Cause, _source: SimUnit) -> void:
 	if u.side != side or not u.is_active():
 		return
 	var full := maxf(u.template.strength, 1.0)

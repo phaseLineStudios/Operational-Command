@@ -5,8 +5,14 @@ extends RefCounted
 
 
 ## A mission of [param s] with [param assignments] (slot key -> unit id) deployed as the
-## player's units; null if the scenario has no map. [param seed] 0 is random.
-static func build(s: ScenarioData, assignments: Dictionary[String, String], seed := 0) -> Mission:
+## player's units, starting from [param states] (by unit id; fresh when missing); null if the
+## scenario has no map. [param seed] 0 is random.
+static func build(
+	s: ScenarioData,
+	assignments: Dictionary[String, String],
+	seed := 0,
+	states: Dictionary[String, UnitState] = {}
+) -> Mission:
 	var terrain := Content.terrain(s.terrain_id)
 	if terrain == null:
 		Log.error("mission", "scenario '%s' has no map '%s'" % [s.id, s.terrain_id])
@@ -31,7 +37,8 @@ static func build(s: ScenarioData, assignments: Dictionary[String, String], seed
 		p.callsign = slot.callsign
 		p.position_m = slot.start_position_m
 		p.playable = true
-		w.add_unit(SimUnit.create(p, t))
+		var state: UnitState = states.get(t.id)
+		w.add_unit(SimUnit.create(p, t, state))
 	return Mission.new(w, s, Content.voice_lines(), seed)
 
 

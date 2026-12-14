@@ -395,5 +395,12 @@ Changed:
 Carried to later phases:
 - Phase 7: pause menu (A11), music and the old AudioManager's other jobs.
 - Phase 8: the scenario editor needs a minefield tool.
-- Open: the intel clipboard still shows the old placeholder text; ask whether it should list the briefing's intel items.
+- The intel clipboard lists the briefing's intel items (title over text or picture); no scenario has any yet.
 - Speech: the Vosk model does not know the place name "wildflecken".
+
+### Phase 7 decisions (2026-12-14)
+
+- Score: each completed objective gives its own `score` from the scenario (the old game gave a flat 100); penalties stay as old: -1 per friendly casualty, -10 per unit lost, -1 per full minute; enemy losses give nothing.
+- Outcome is based on score against the scenario's total objective points: SUCCESS at 80 % or more, PARTIAL at 50 % or more, FAILED below (ABORTED when the player quits). SUCCESS and PARTIAL complete the mission and unlock the next one.
+- One commendation per debrief, +25 XP to the recipient (the old Assign button could be clicked again and again). Experience stays cosmetic.
+- Destroyed campaign units stay in the pool at 0 strength; they can be rebuilt from the replacement pool and cannot be deployed at 0.

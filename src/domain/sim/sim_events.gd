@@ -14,8 +14,9 @@ signal contact_gained(observer: SimUnit, target: SimUnit)
 signal contact_lost(observer: SimUnit, target: SimUnit)
 ## [param attacker] fired [param ammo] at [param target].
 signal unit_fired(attacker: SimUnit, target: SimUnit, ammo: Ammo.Type)
-## [param unit] lost [param casualties] soldiers.
-signal unit_damaged(unit: SimUnit, casualties: int, cause: Cause)
+## [param unit] lost [param casualties] soldiers to [param source] (null when unknown, e.g. a
+## mine or artillery).
+signal unit_damaged(unit: SimUnit, casualties: int, cause: Cause, source: SimUnit)
 ## [param unit] has no soldiers left.
 signal unit_destroyed(unit: SimUnit)
 ## [param unit] gave up.
