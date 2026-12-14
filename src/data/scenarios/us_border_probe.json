@@ -109,7 +109,7 @@
   },
   "description": "Soviet recon-in-force tests your line near Fulda.",
   "difficulty": 1,
-  "id": "wg_border_probe",
+  "id": "us_border_probe",
   "map_position": {
 	"x": 0.46,
 	"y": 0.55

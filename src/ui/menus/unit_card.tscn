@@ -1,6 +1,6 @@
 [gd_scene load_steps=6 format=3 uid="uid://sfmt46l71mce"]
 
-[ext_resource type="Texture2D" uid="uid://dycem6t75tfbd" path="res://assets/textures/units/nato_unknown_platoon.png" id="1_7d2gs"]
+[ext_resource type="Texture2D" uid="uid://ultmqrro1xil" path="res://assets/textures/units/nato_unknown_platoon.png" id="1_7d2gs"]
 [ext_resource type="Script" path="res://ui/menus/unit_card.gd" id="1_b6iiq"]
 [ext_resource type="Theme" uid="uid://dy2ly8e3tggi0" path="res://assets/themes/menu.theme" id="1_bnnpf"]
 

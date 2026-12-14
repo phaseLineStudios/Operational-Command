@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/controls/oc_menu_container.gd" id="1_jkhkq"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_window.gd" id="1_lv51l"]
-[ext_resource type="FontFile" uid="uid://b7vlkovyvotx8" path="res://assets/fonts/ibm_plex_sans/IBMPlexSans.ttf" id="2_lv51l"]
+[ext_resource type="FontFile" uid="uid://b0cbe73bwa0b7" path="res://assets/fonts/ibm_plex_sans/IBMPlexSans.ttf" id="2_lv51l"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_button.gd" id="3_d5npo"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_54v6i"]

@@ -28,6 +28,8 @@ static func build(
 	w.load_scenario(s, templates)
 	for slot in s.deployment.slots:
 		var unit_id: String = assignments.get(slot.key, "")
+		if unit_id == "":
+			continue  # the player left this slot empty
 		var t := Content.unit(unit_id)
 		if t == null:
 			continue

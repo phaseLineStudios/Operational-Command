@@ -225,7 +225,7 @@ Built bottom-up, one layer at a time, each phase ending with tests passing. A **
 | 6 ✅ | HQ table: camera, props, map, drawing, counters, documents, timer, radio, subtitles, environment | A mission can be played end to end with voice |
 | 7 ✅ | Flow screens, saves, scoring, debrief | Full campaign loop from main menu to debrief and back |
 | 8 ✅ | Editors: shared framework, terrain, scenario, unit, campaign | Existing content can be opened, edited and saved; play-test works |
-| 9 | Audio, debug tools, polish; final parity pass; old code removed | Every checklist item ticked |
+| 9 ✅ | Audio, debug tools, polish; final parity pass; old code removed | Every checklist item ticked |
 
 ---
 
@@ -429,6 +429,87 @@ Built:
 Changed on purpose:
 - Undo works on whole-scenario snapshots, so every edit (dialogs included) can be undone.
 - Renaming a trigger also renames it in custom commands, as one undo step.
+
+### Parity checklist (phase 9, 2026-12-14)
+
+Every item of section 1, with where it lives now. ✅ = in the rewrite and checked (tests and/or a play-through capture); ➖ = dropped on purpose (decision noted).
+
+| # | Status | Where |
+|---|---|---|
+| A1 | ✅ | `ui/menus/main_menu` (Campaign, Scenarios = quick play, Multiplayer disabled, Editor submenu with all four editors, Settings, Quit; film-grain map; menu music) |
+| A2 | ✅ | `ui/menus/campaign_select`, `SaveStore` |
+| A3 | ✅ | `ui/menus/mission_select` (pins from `map_position`, unlocks from `CampaignProgress`) |
+| A4 | ✅ | `ui/menus/mission_video` (subtitles, hold Space to skip, mouse hides) |
+| A5 | ✅ | `ui/menus/briefing` + `ZoomViewer`; FRAG text on the table's briefing clipboard (as old; no scenario has board items yet) |
+| A6 | ✅ | `ui/menus/unit_select`, `DeploymentPlan` (roles, search, drag and drop, points, inspector, supply and replacements) |
+| A7 | ✅ | `ui/table/loading_screen` |
+| A8 | ✅ | `HQTable` (sections B–G) |
+| A9 | ✅ | `ui/menus/debrief`, `MissionResult` (scores, casualties, per-unit table, commendation, Retry / Continue) |
+| A10 | ➖ | Dead screen not carried over (decision); replacements live in unit selection |
+| A11 | ✅ | `ui/menus/pause_menu` (pauses; Resume, Restart, Settings, leave, Exit to Editor in play-test) |
+| A12 | ✅ | `ui/menus/settings_menu`, `Display`, `Audio`, `SettingsFile` (rebinds saved) |
+| A13 | ✅ | `CampaignSave` + `UnitState`, `CampaignProgress` (template no longer mutated) |
+| A14 | ✅ | `MissionObjectives`, `MissionResult`, `MissionRecord` |
+| A15 | ✅ | `Session.playtest`, scenario editor Play Test (no forced save) |
+| B1 | ✅ | `TableCamera` |
+| B2 | ✅ | `TableProp`, `PropHand`, `ReadOverlay` (props as the old table) |
+| B3 | ✅ | `TableMap` (baked SubViewport, grid readout) |
+| B4 | ✅ | `MapDrawing` |
+| B5 | ✅ | `CounterDrawer`, `UnitCounter`, `CounterDialog` |
+| B6 | ✅ | `TableDocuments`, `DocumentFace` (intel, transcript, briefing) |
+| B7 | ✅ | `TableClock` |
+| B8 | ✅ | `TableRadio` (push-to-talk, typed fallback) |
+| B9 | ✅ | `RadioSubtitles`, `RadioSuggestions` |
+| B10 | ✅ | `MissionDialog`, `ScriptDialog` |
+| B11 | ✅ | `SkyController`, `Ambience`, `PostProcess`, `TreeSpawner` |
+| C1 | ✅ | `SpeechToText`, `SpeechVocabulary.missing` (startup check; grammar uses spoken forms the model knows; "wildflecken" is still unknown to the model) |
+| C2 | ✅ | `RadioGrammar` |
+| C3 | ✅ | `OrdersParser`, `OrderExecutor` (all order types, postures real) |
+| C4 | ✅ | `CustomCommand`, `RadioNet.custom_command_heard` |
+| C5 | ✅ | `PathGrid.Route` ("via roads", "proceed cautiously") |
+| C6 | ✅ | `UnitReplies`, `Content.voice_lines()` |
+| C7 | ✅ | `UnitReports` |
+| C8 | ✅ | `TextToSpeech` |
+| C9 | ✅ | `TableRadio` (squelch, static, fading on the Radio bus) |
+| D1 | ✅ | `SimWorld` |
+| D2 | ✅ | `PathGrid`, `Navigation`, `MovementSystem` |
+| D3 | ✅ | `LineOfSight`, `SpottingSystem` |
+| D4 | ✅ | `CombatSystem`, `Casualties` (bugs fixed in phase 3) |
+| D5 | ✅ | `MoraleSystem` |
+| D6 | ✅ | `SupplySystem` |
+| D7 | ✅ | `FuelSystem` |
+| D8 | ✅ | `ArtillerySystem`, `FireMission` (real damage, smoke, illumination) |
+| D9 | ✅ | `EngineerSystem` (mines, demolition, bridges, clearing) |
+| D10 | ✅ | `HazardSystem` (lost, bogged, stuck) |
+| D11 | ✅ | `Stance`, `CombatSystem` |
+| D12 | ✅ | `Mission.ended`, table → debrief |
+| E1 | ✅ | `TaskSystem`, `TaskRunner` |
+| E2 | ✅ | trigger-synced tasks in `TaskSystem` |
+| E3 | ✅ | `Commander` (hold, ambush, delay, attack, screen, flank), `Ambushes`, `FirePlanner`, `MinePlanner` |
+| E4 | ✅ | a `Commander` per side for non-playable allies |
+| F1 | ✅ | `TriggerSystem` |
+| F2 | ✅ | `ScriptProgram`, `ScriptRun` |
+| F3 | ✅ | `TriggerApi`, `TriggerQueries` (every old function) |
+| G1 | ✅ | `TerrainMap` and `ui/map/layers/` |
+| G2 | ✅ | `assets/terrain_brushes/` (12 brushes), `TerrainBrush` |
+| G3 | ✅ | `MilSymbol`, `MilSymbolMarks` (modifiers built) |
+| H1 | ✅ | `editors/terrain/` |
+| H2 | ✅ | `editors/scenario/` (plus commander areas and minefields) |
+| H3 | ✅ | `editors/unit/` (own menu entry and inside the scenario editor) |
+| H4 | ✅ | `editors/campaign/` (details, new / delete, order, pins, videos, subtitle timing) |
+| I1 | ✅ | `Audio`, `UiSounds` |
+| I2 | ✅ | `CombatSounds` (artillery out and in, distant combat loop) |
+| I3 | ✅ | `Ambience` |
+| J1 | ✅ | `DebugMenu` (F3): Log, General (metrics, scene loader), Scene, Save Editor, Mission |
+| J2 | ✅ | `MetricsDisplay`, `SimOverlay` (switches in the Scene tab; path-grid view per profile) |
+| J3 | ✅ | `FrameProfile` (F12, to the log) |
+| J4 | ✅ | `Log` + `EngineLogTap` (engine output captured into the history) |
+| J5 | ✅ | the manual test scenes became gdUnit suites under `tests/` (ammo, combat, fuel, symbols, paths, reinforcements, speech) |
+| J6 | ✅ / ➖ | subtitle editor → campaign editor's subtitle timer; symbol drawing tool and terrain serializer dropped (decision) |
+| J7 | ➖ | unused UI not carried over (assumption in section 5) |
+| K | ✅ | all content loads through `Content` with migrations; `vosk_gd` / `piper_gd` kept |
+
+Found and fixed in the pass: stale resource UIDs (radio materials, menu theme, dialog fonts, whiteboard and unit textures); an empty deployment slot logged a false "file not found"; `us_border_probe.json` said its id was `wg_border_probe`.
 
 ### Phase 9 decisions (2026-12-14)
 
