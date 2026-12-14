@@ -44,6 +44,8 @@ func _ready() -> void:
 func open() -> void:
 	visible = true
 	_show_settings(false)
+	if Session.scenario:
+		(%Info as Label).text = Session.scenario.title.to_upper()
 	get_tree().paused = true
 
 

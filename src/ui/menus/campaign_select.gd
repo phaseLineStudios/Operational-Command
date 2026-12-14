@@ -50,8 +50,8 @@ func _show(index: int) -> void:
 	var count := Session.saves.list(_campaign.id).size()
 	_continue.disabled = count == 0
 	_load.disabled = count == 0
-	_continue.text = "Continue Last Save" if count > 0 else "Continue (No Saves)"
-	_load.text = "Load Save (%d)" % count if count > 0 else "Load Save (No Saves)"
+	_continue.text = "CONTINUE" if count > 0 else "CONTINUE [NO SAVES]"
+	_load.text = "LOAD SAVE [%d]" % count if count > 0 else "LOAD SAVE [NO SAVES]"
 
 
 func _create() -> void:

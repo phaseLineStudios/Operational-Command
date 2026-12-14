@@ -3,6 +3,10 @@ class_name OCMenuButton
 extends Button
 ## A menu button in the house style: film grain over it, a sound on hover and on click.
 
+## Put before the text while the button is pointed at or focused (a terminal's cursor); the
+## text keeps its place otherwise. Empty for none.
+@export var cursor := ""
+
 @export_group("UI Sounds")
 @export var hover_sounds: Array[AudioStream] = [
 	preload("res://audio/ui/sfx_ui_button_hover_01.wav"),
@@ -29,6 +33,15 @@ func _ready() -> void:
 		func() -> void: Audio.play_ui(hover_disabled_sounds if disabled else hover_sounds, 0.02)
 	)
 	pressed.connect(func() -> void: Audio.play_ui(click_sounds, 0.1))
+	if cursor != "":
+		var base := text
+		var pad := " ".repeat(cursor.length())
+		var mark := func(on: bool) -> void: text = (cursor if on else pad) + base
+		mark.call(false)
+		mouse_entered.connect(mark.bind(true))
+		mouse_exited.connect(func() -> void: mark.call(has_focus()))
+		focus_entered.connect(mark.bind(true))
+		focus_exited.connect(mark.bind(false))
 
 
 func _notification(what: int) -> void:

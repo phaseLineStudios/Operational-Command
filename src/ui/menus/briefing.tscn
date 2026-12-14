@@ -1,49 +1,13 @@
-[gd_scene load_steps=9 format=3 uid="uid://o3h5jon6ffip"]
+[gd_scene format=3 uid="uid://o3h5jon6ffip"]
 
 [ext_resource type="Script" path="res://ui/menus/briefing.gd" id="1_opxbr"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_container.gd" id="2_jghtx"]
 [ext_resource type="Texture2D" uid="uid://dscafobxdlua5" path="res://assets/textures/ui/whiteboard.png" id="2_siir0"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_button.gd" id="4_h1l70"]
-[ext_resource type="Theme" uid="uid://dy2ly8e3tggi0" path="res://assets/themes/menu.theme" id="5_snsoq"]
+[ext_resource type="Theme" path="res://assets/themes/crt.tres" id="5_snsoq"]
+[ext_resource type="Material" path="res://ui/crt/phosphor.tres" id="6_phos"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_h1l70"]
-content_margin_left = 26.0
-content_margin_top = 26.0
-content_margin_right = 26.0
-content_margin_bottom = 26.0
-bg_color = Color(0.067, 0.082, 0.098, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-corner_detail = 5
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_aclu0"]
-content_margin_left = 5.0
-content_margin_top = 5.0
-content_margin_right = 5.0
-content_margin_bottom = 5.0
-bg_color = Color(0.067, 0.082, 0.098, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-corner_detail = 5
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_snsoq"]
-content_margin_left = 5.0
-content_margin_top = 0.0
-content_margin_right = 5.0
-content_margin_bottom = 5.0
-bg_color = Color(0.06666667, 0.08235294, 0.09803922, 0.7137255)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.23529412, 0.26666668, 0.2784314, 1)
-corner_detail = 5
-
-[node name="Briefing" type="Control"]
+[node name="Briefing" type="Control" groups=["crt_screen"]]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -71,9 +35,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_h1l70")
 script = ExtResource("2_jghtx")
 inner_padding = Vector4i(1, 1, 1, 1)
+caption = "BRIEFING"
+caption_right = "CLASSIFIED // EYES ONLY"
 noise_enabled = true
 noise_opacity = 0.02
 noise_grain = 1.0
@@ -91,7 +56,6 @@ theme_override_constants/margin_bottom = 5
 
 [node name="PanelContainer" type="PanelContainer" parent="OCMenuContainer/Column/MarginContainer"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_aclu0")
 
 [node name="Row" type="HBoxContainer" parent="OCMenuContainer/Column/MarginContainer/PanelContainer"]
 layout_mode = 2
@@ -105,15 +69,14 @@ size_flags_stretch_ratio = 0.3
 [node name="Back" type="Button" parent="OCMenuContainer/Column/MarginContainer/PanelContainer/Row/HBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Back to Scenarios"
+text = "< BACK"
 script = ExtResource("4_h1l70")
 
 [node name="Title" type="Label" parent="OCMenuContainer/Column/MarginContainer/PanelContainer/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme = ExtResource("5_snsoq")
-theme_override_colors/font_color = Color(0.9494234, 0.95214313, 0.9535087, 1)
+theme_type_variation = &"TitleLabel"
 text = "Briefing"
 horizontal_alignment = 1
 
@@ -126,39 +89,90 @@ alignment = 2
 [node name="Continue" type="Button" parent="OCMenuContainer/Column/MarginContainer/PanelContainer/Row/HBoxContainer2"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Continue"
+text = "ACKNOWLEDGE >"
 script = ExtResource("4_h1l70")
 
 [node name="MarginContainer2" type="MarginContainer" parent="OCMenuContainer/Column"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 0
+theme_override_constants/margin_top = 4
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 10
 
-[node name="BoxContainer" type="PanelContainer" parent="OCMenuContainer/Column/MarginContainer2"]
+[node name="Split" type="HBoxContainer" parent="OCMenuContainer/Column/MarginContainer2"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="OrderPanel" type="PanelContainer" parent="OCMenuContainer/Column/MarginContainer2/Split"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"FramePanel"
+
+[node name="OrderColumn" type="VBoxContainer" parent="OCMenuContainer/Column/MarginContainer2/Split/OrderPanel"]
+layout_mode = 2
+
+[node name="OrderHeader" type="Label" parent="OCMenuContainer/Column/MarginContainer2/Split/OrderPanel/OrderColumn"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "// INCOMING ORDER  -  FRAGO"
+
+[node name="OrderScroll" type="ScrollContainer" parent="OCMenuContainer/Column/MarginContainer2/Split/OrderPanel/OrderColumn"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_snsoq")
+horizontal_scroll_mode = 0
 
-[node name="Whiteboard" type="TextureRect" parent="OCMenuContainer/Column/MarginContainer2/BoxContainer"]
+[node name="Order" type="RichTextLabel" parent="OCMenuContainer/Column/MarginContainer2/Split/OrderPanel/OrderColumn/OrderScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="BoardPanel" type="PanelContainer" parent="OCMenuContainer/Column/MarginContainer2/Split"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.8
+theme_type_variation = &"FramePanel"
+
+[node name="BoardColumn" type="VBoxContainer" parent="OCMenuContainer/Column/MarginContainer2/Split/BoardPanel"]
+layout_mode = 2
+
+[node name="BoardHeader" type="Label" parent="OCMenuContainer/Column/MarginContainer2/Split/BoardPanel/BoardColumn"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "// INTEL BOARD"
+
+[node name="BoxContainer" type="PanelContainer" parent="OCMenuContainer/Column/MarginContainer2/Split/BoardPanel/BoardColumn"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"BarePanel"
+
+[node name="Whiteboard" type="TextureRect" parent="OCMenuContainer/Column/MarginContainer2/Split/BoardPanel/BoardColumn/BoxContainer"]
 unique_name_in_owner = true
 visible = false
 modulate = Color(1, 1, 1, 0.43137255)
+material = ExtResource("6_phos")
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 texture = ExtResource("2_siir0")
 expand_mode = 1
 
-[node name="ItemsLayer" type="Control" parent="OCMenuContainer/Column/MarginContainer2/BoxContainer"]
+[node name="ItemsLayer" type="Control" parent="OCMenuContainer/Column/MarginContainer2/Split/BoardPanel/BoardColumn/BoxContainer"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Placeholder" type="CenterContainer" parent="OCMenuContainer/Column/MarginContainer2/BoxContainer"]
+[node name="Placeholder" type="CenterContainer" parent="OCMenuContainer/Column/MarginContainer2/Split/BoardPanel/BoardColumn/BoxContainer"]
+unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Label" type="Label" parent="OCMenuContainer/Column/MarginContainer2/BoxContainer/Placeholder"]
+[node name="Label" type="Label" parent="OCMenuContainer/Column/MarginContainer2/Split/BoardPanel/BoardColumn/BoxContainer/Placeholder"]
+unique_name_in_owner = true
 layout_mode = 2
-text = "PLACEHOLDER BRIEFING UI"
+theme_type_variation = &"DimLabel"
+text = "NO INTELLIGENCE ON THE BOARD."

@@ -1,35 +1,13 @@
-[gd_scene load_steps=11 format=3 uid="uid://vwwe2bp0x2mn"]
+[gd_scene format=3 uid="uid://vwwe2bp0x2mn"]
 
 [ext_resource type="Script" path="res://ui/menus/settings_menu.gd" id="1_5p8wc"]
-[ext_resource type="Theme" uid="uid://dy2ly8e3tggi0" path="res://assets/themes/menu.theme" id="1_f4mfi"]
+[ext_resource type="Theme" path="res://assets/themes/crt.tres" id="1_f4mfi"]
 [ext_resource type="Script" path="res://ui/controls/action_rebind_button.gd" id="2_r6d6q"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_container.gd" id="5_es4n0"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_button.gd" id="5_gis3k"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_tab_container.gd" id="6_83j8s"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_m1w60"]
-content_margin_left = 30.0
-content_margin_top = 30.0
-content_margin_right = 30.0
-content_margin_bottom = 30.0
-bg_color = Color(0.067, 0.082, 0.098, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_es4n0"]
-content_margin_left = 5.0
-content_margin_top = 5.0
-content_margin_right = 5.0
-content_margin_bottom = 5.0
-bg_color = Color(0.07450981, 0.09019608, 0.105882354, 0.49803922)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_83j8s"]
-content_margin_left = 5.0
-content_margin_top = 5.0
-content_margin_right = 5.0
-content_margin_bottom = 5.0
-bg_color = Color(0.11365, 0.1279, 0.1431, 1)
-border_color = Color(0.224, 0.255, 0.271, 1)
-
-[node name="Settings" type="Control"]
+[node name="Settings" type="Control" groups=["crt_screen"]]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -46,8 +24,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_m1w60")
 script = ExtResource("5_es4n0")
+caption = "SYSTEM CONFIGURATION"
 noise_enabled = true
 noise_opacity = 0.02
 noise_grain = 1.0
@@ -57,7 +35,6 @@ layout_mode = 2
 
 [node name="TopBar" type="PanelContainer" parent="OCMenuContainer/Root"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_es4n0")
 
 [node name="Row" type="HBoxContainer" parent="OCMenuContainer/Root/TopBar"]
 layout_mode = 2
@@ -70,14 +47,13 @@ layout_mode = 2
 [node name="Back" type="Button" parent="OCMenuContainer/Root/TopBar/Row/LeftActions"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Back"
+text = "< BACK"
 script = ExtResource("5_gis3k")
 
 [node name="Title" type="Label" parent="OCMenuContainer/Root/TopBar/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-text = "Settings"
+text = "SETTINGS"
 horizontal_alignment = 1
 
 [node name="RightActions" type="HBoxContainer" parent="OCMenuContainer/Root/TopBar/Row"]
@@ -88,13 +64,13 @@ alignment = 2
 [node name="Defaults" type="Button" parent="OCMenuContainer/Root/TopBar/Row/RightActions"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Reset Defaults"
+text = "RESET DEFAULTS"
 script = ExtResource("5_gis3k")
 
 [node name="Apply" type="Button" parent="OCMenuContainer/Root/TopBar/Row/RightActions"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Apply"
+text = "APPLY"
 script = ExtResource("5_gis3k")
 
 [node name="Tabs" type="TabContainer" parent="OCMenuContainer/Root"]
@@ -140,7 +116,16 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 4
-theme_override_styles/hover = SubResource("StyleBoxFlat_83j8s")
+
+[node name="LCrt" type="Label" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
+layout_mode = 2
+text = "CRT Effect"
+
+[node name="CrtEffect" type="CheckBox" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
 
 [node name="L4" type="Label" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
 layout_mode = 2

@@ -1,14 +1,20 @@
 extends Control
-## The campaign map: a pin for each open mission (the next one to play bright, those played
+## The campaign map: a pin for each open mission (the next one to play in amber, those played
 ## dimmed), a line joining them in order, and a card to start the picked mission.
 
 ## Pin size in pixels.
-@export var pin_size := Vector2i(24, 24)
+@export var pin_size := Vector2i(28, 28)
 @export var pin_sounds := UiSounds.new()
+## Colour of the next mission's pin.
+@export var next_color := Color(1.0, 0.722, 0.302)
+## Colour of played missions' pins and of the route.
+@export var done_color := Color(0.49, 1.0, 0.659)
 
 var _scenarios: Array[ScenarioData] = []
 var _pins: Dictionary[ScenarioData, Button] = {}
 var _picked: ScenarioData
+var _next: ScenarioData
+var _hot: ScenarioData
 
 @onready var _map: TextureRect = $Container/Map
 @onready var _pins_layer: Control = $Container/PinsLayer
@@ -34,28 +40,32 @@ func _ready() -> void:
 	var open := CampaignProgress.unlocked(Session.save, _scenarios)
 	for i in _scenarios.size():
 		if open[i]:
-			_pins[_scenarios[i]] = _make_pin(_scenarios[i], i == open.rfind(true))
+			_pins[_scenarios[i]] = _make_pin(_scenarios[i])
+	if open.has(true):
+		_next = _scenarios[open.rfind(true)]
+	(%Container as OCMenuContainer).caption = "THEATRE MAP // %s" % c.title.to_upper()
 	_place_pins.call_deferred()
 
 
-func _make_pin(s: ScenarioData, next: bool) -> Button:
+func _make_pin(s: ScenarioData) -> Button:
 	var b := Button.new()
-	b.text = "●"
 	b.flat = true
 	b.tooltip_text = s.title
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(pin_size)
-	b.add_theme_font_size_override("font_size", pin_size.y)
 	for style: StringName in [&"normal", &"hover", &"pressed", &"disabled", &"focus"]:
 		b.add_theme_stylebox_override(style, StyleBoxEmpty.new())
-	var dim := Color(1, 1, 1, 1.0 if next else 0.5)
-	b.modulate = dim
 	b.mouse_entered.connect(
 		func() -> void:
-			b.modulate = Color.WHITE
+			_hot = s
+			_pins_layer.queue_redraw()
 			pin_sounds.play_hover(false)
 	)
-	b.mouse_exited.connect(func() -> void: b.modulate = dim)
+	b.mouse_exited.connect(
+		func() -> void:
+			_hot = null
+			_pins_layer.queue_redraw()
+	)
 	b.pressed.connect(_open_card.bind(s))
 	_pins_layer.add_child(b)
 	return b
@@ -73,12 +83,12 @@ func _on_map(p: Vector2) -> Vector2:
 
 func _place_pins() -> void:
 	for s: ScenarioData in _pins:
-		_pins[s].position = _on_map(s.map_position) - Vector2(pin_size.x, pin_size.y * 1.6) * 0.5
+		_pins[s].position = _on_map(s.map_position) - Vector2(pin_size) * 0.5
 	_pins_layer.queue_redraw()
 
 
 func _draw_route() -> void:
-	var gap := pin_size.x * 0.4
+	var gap := pin_size.x * 0.5
 	for i in range(1, _scenarios.size()):
 		var a := _scenarios[i - 1]
 		var b := _scenarios[i]
@@ -89,9 +99,27 @@ func _draw_route() -> void:
 		if from.distance_to(to) <= gap * 2.0:
 			continue
 		var dir := from.direction_to(to)
-		var played := Session.save.is_mission_completed(b.id)
-		var color := Color(1, 1, 1, 1.0 if played else 0.5)
-		_pins_layer.draw_line(from + dir * gap, to - dir * gap, color, 1.0, true)
+		var color := Color(done_color, 0.8 if Session.save.is_mission_completed(b.id) else 0.35)
+		_pins_layer.draw_dashed_line(from + dir * gap, to - dir * gap, color, 1.5, 8.0)
+	var font := get_theme_default_font()
+	for s: ScenarioData in _pins:
+		var at := _on_map(s.map_position)
+		var color := next_color if s == _next else Color(done_color, 0.7)
+		if s == _hot:
+			color = Color.WHITE.lerp(color, 0.4)
+		var r := pin_size.x * 0.5
+		_pins_layer.draw_arc(at, r, 0.0, TAU, 32, color, 2.0, true)
+		_pins_layer.draw_circle(at, 4.0, color)
+		for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			_pins_layer.draw_line(at + d * (r + 3.0), at + d * (r + 9.0), color, 2.0)
+		var label := s.title.to_upper()
+		var plate := Vector2(at.x + r + 14.0, at.y - 11.0)
+		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		_pins_layer.draw_rect(
+			Rect2(plate, Vector2(w + 12.0, 22.0)), Color(0.008, 0.024, 0.016, 0.85)
+		)
+		_pins_layer.draw_rect(Rect2(plate, Vector2(w + 12.0, 22.0)), color, false, 1.0)
+		_pins_layer.draw_string(font, plate + Vector2(6.0, 16.0), label, 0, -1, 15, color)
 
 
 func _open_card(s: ScenarioData) -> void:
@@ -101,9 +129,8 @@ func _open_card(s: ScenarioData) -> void:
 	(%CardImage as TextureRect).texture = Paths.texture(s.preview_path)
 	(%CardDesc as RichTextLabel).text = s.description
 	(%CardDifficulty as Label).text = (
-		"Difficulty: %s" % ScenarioData.Difficulty.find_key(s.difficulty)
+		"DIFFICULTY: %s" % ScenarioData.Difficulty.find_key(s.difficulty)
 	)
-	(%CardStartMission as Button).text = "Start Mission"
 	_card.visible = true
 	_catcher.visible = true
 

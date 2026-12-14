@@ -78,7 +78,8 @@ func add_transcript(speaker: String, text: String) -> void:
 	_draw_transcript()
 
 
-## The briefing as FRAGO pages: situation, mission with objective states, execution and admin.
+## The briefing as FRAGO pages: situation, mission with objective states (all pending when
+## [param objectives] is null, before the mission), execution and admin.
 static func briefing_pages(b: Briefing, objectives: MissionObjectives) -> Array[PackedStringArray]:
 	if b == null:
 		return [PackedStringArray(["[center][b]NO BRIEFING AVAILABLE[/b][/center]"])]
@@ -100,7 +101,8 @@ static func briefing_pages(b: Briefing, objectives: MissionObjectives) -> Array[
 	if not b.objectives.is_empty():
 		mission.append("[b]Objectives:[/b]")
 		for o in b.objectives:
-			mission.append("%s %s" % [OBJECTIVE_MARKS[objectives.state(o.id)], o.title])
+			var state := objectives.state(o.id) if objectives else MissionObjectives.State.PENDING
+			mission.append("%s %s" % [OBJECTIVE_MARKS[state], o.title])
 	var execution := PackedStringArray(["[b]3. EXECUTION[/b]\n"])
 	if b.execution != "":
 		execution.append(b.execution + "\n")

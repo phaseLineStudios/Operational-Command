@@ -31,7 +31,7 @@ static func standalone(
 func _show(i: int) -> void:
 	var s := _scenarios[i]
 	(%Preview as TextureRect).texture = Paths.texture(s.preview_path)
-	(%Difficulty as Label).text = "Difficulty: %s" % ScenarioData.Difficulty.find_key(s.difficulty)
+	(%Difficulty as Label).text = "DIFFICULTY: %s" % ScenarioData.Difficulty.find_key(s.difficulty)
 	(%Description as RichTextLabel).text = s.description
 	_start.disabled = false
 

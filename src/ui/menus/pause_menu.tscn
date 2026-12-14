@@ -1,26 +1,31 @@
-[gd_scene load_steps=5 format=3 uid="uid://7ta8ojkjg5rg"]
+[gd_scene format=3 uid="uid://7ta8ojkjg5rg"]
 
+[ext_resource type="Theme" path="res://assets/themes/crt.tres" id="crt_theme"]
 [ext_resource type="Script" path="res://ui/menus/pause_menu.gd" id="1_6tw0m"]
 [ext_resource type="PackedScene" path="res://ui/menus/settings_menu.tscn" id="2_0lmf7"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_button.gd" id="2_f6eus"]
+[ext_resource type="Script" path="res://ui/controls/oc_menu_container.gd" id="3_frame"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pu0qw"]
-content_margin_left = 300.0
-content_margin_top = 100.0
-content_margin_right = 300.0
-content_margin_bottom = 100.0
-bg_color = Color(0, 0, 0, 0.3254902)
-
-[node name="PauseMenu" type="Control"]
+[node name="PauseMenu" type="Control" groups=["crt_screen"]]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("crt_theme")
 script = ExtResource("1_6tw0m")
 
-[node name="MenuContainer" type="PanelContainer" parent="."]
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0.02, 0.01, 0.72)
+
+[node name="MenuContainer" type="CenterContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -28,48 +33,89 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_pu0qw")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MenuContainer"]
+[node name="Panel" type="PanelContainer" parent="MenuContainer"]
+custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
-alignment = 1
+script = ExtResource("3_frame")
+padding = Vector4i(0, 0, 0, 0)
+inner_padding = Vector4i(28, 30, 28, 24)
+caption = "TRANSMISSION HOLD"
+grid_enabled = false
+noise_opacity = 0.03
 
-[node name="Resume" type="Button" parent="MenuContainer/VBoxContainer"]
+[node name="VBox" type="VBoxContainer" parent="MenuContainer/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="MenuContainer/Panel/VBox"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+text = "MISSION PAUSED"
+
+[node name="Info" type="Label" parent="MenuContainer/Panel/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Resume"
-script = ExtResource("2_f6eus")
+theme_type_variation = &"DimLabel"
 
-[node name="Restart" type="Button" parent="MenuContainer/VBoxContainer"]
+[node name="Gap" type="Control" parent="MenuContainer/Panel/VBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+
+[node name="Resume" type="Button" parent="MenuContainer/Panel/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Restart"
+theme_type_variation = &"MenuItem"
+text = "RESUME"
+alignment = 0
 script = ExtResource("2_f6eus")
+cursor = "> "
 
-[node name="Settings" type="Button" parent="MenuContainer/VBoxContainer"]
+[node name="Restart" type="Button" parent="MenuContainer/Panel/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Settings"
+theme_type_variation = &"MenuItem"
+text = "RESTART MISSION"
+alignment = 0
 script = ExtResource("2_f6eus")
+cursor = "> "
 
-[node name="Scenarios" type="Button" parent="MenuContainer/VBoxContainer"]
+[node name="Settings" type="Button" parent="MenuContainer/Panel/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Back to scenarios"
+theme_type_variation = &"MenuItem"
+text = "SETTINGS"
+alignment = 0
 script = ExtResource("2_f6eus")
+cursor = "> "
 
-[node name="MainMenu" type="Button" parent="MenuContainer/VBoxContainer"]
+[node name="Scenarios" type="Button" parent="MenuContainer/Panel/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Back to main menu"
+theme_type_variation = &"MenuItem"
+text = "ABORT TO SCENARIOS"
+alignment = 0
 script = ExtResource("2_f6eus")
+cursor = "> "
 
-[node name="ExitEditor" type="Button" parent="MenuContainer/VBoxContainer"]
+[node name="MainMenu" type="Button" parent="MenuContainer/Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuItem"
+text = "ABORT TO MAIN MENU"
+alignment = 0
+script = ExtResource("2_f6eus")
+cursor = "> "
+
+[node name="ExitEditor" type="Button" parent="MenuContainer/Panel/VBox"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-text = "Exit to Editor"
+theme_type_variation = &"MenuItem"
+text = "EXIT TO EDITOR"
+alignment = 0
 script = ExtResource("2_f6eus")
+cursor = "> "
 
 [node name="SettingsDisplay" parent="." instance=ExtResource("2_0lmf7")]
 unique_name_in_owner = true

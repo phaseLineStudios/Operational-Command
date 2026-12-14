@@ -1,11 +1,13 @@
 extends GdUnitTestSuite
-## The menus: saves on campaign select, pins on the campaign map, quick play's list and the
-## pause menu.
+## The menus: saves on campaign select, pins on the campaign map, quick play's list, the
+## pause menu and unit selection's slots.
 
 const DIR := "user://test_menu_saves"
 const CAMPAIGN_SELECT := preload("res://ui/menus/campaign_select.tscn")
 const MISSION_SELECT := preload("res://ui/menus/mission_select.tscn")
 const PAUSE_MENU := preload("res://ui/menus/pause_menu.tscn")
+const SLOT_ITEM := preload("res://ui/menus/slot_item.tscn")
+const UNIT_CARD := preload("res://ui/menus/unit_card.tscn")
 const QuickPlay := preload("res://ui/menus/quick_play.gd")
 
 var _old_saves: SaveStore
@@ -34,7 +36,7 @@ func test_campaign_select_offers_saves_only_when_there_are_some() -> void:
 	Session.saves.create(first.id, "Mine")
 	screen.call("_show", 0)
 	assert_bool(cont.disabled).is_false()
-	assert_str((screen.get_node("%SelectSave") as Button).text).is_equal("Load Save (1)")
+	assert_str((screen.get_node("%SelectSave") as Button).text).is_equal("LOAD SAVE [1]")
 
 
 func test_mission_select_pins_the_open_missions() -> void:
@@ -74,3 +76,20 @@ func test_pause_menu_stops_the_game_while_open() -> void:
 	menu.close()
 	assert_bool(get_tree().paused).is_false()
 	assert_bool(menu.visible).is_false()
+
+
+func test_hovering_a_slot_or_card_keeps_its_size() -> void:
+	var slot: SlotItem = auto_free(SLOT_ITEM.instantiate())
+	var card: UnitCard = auto_free(UNIT_CARD.instantiate())
+	add_child(slot)
+	add_child(card)
+	var s := UnitSlot.new()
+	s.key = "a"
+	s.title = "ALPHA"
+	slot.configure(s, 1, 1)
+	for item: Control in [slot, card]:
+		var before := item.get_combined_minimum_size()
+		item.mouse_entered.emit()
+		assert_vector(item.get_combined_minimum_size()).is_equal(before)
+		item.mouse_exited.emit()
+		assert_vector(item.get_combined_minimum_size()).is_equal(before)

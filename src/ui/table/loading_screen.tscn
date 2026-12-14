@@ -1,181 +1,95 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/table/loading_screen.gd" id="1"]
-[ext_resource type="Theme" path="res://assets/themes/menu.theme" id="1_5fj0j"]
-[ext_resource type="Script" path="res://ui/controls/oc_menu_container.gd" id="3_s2kth"]
+[ext_resource type="Theme" path="res://assets/themes/crt.tres" id="1_5fj0j"]
+[ext_resource type="Script" path="res://ui/table/loading_screen.gd" id="2_load"]
+[ext_resource type="Script" path="res://ui/controls/oc_menu_container.gd" id="3_frame"]
+[ext_resource type="Material" path="res://ui/crt/phosphor.tres" id="4_phos"]
+[ext_resource type="Script" path="res://ui/crt/blink_cursor.gd" id="5_blink"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_s41fs"]
-content_margin_left = 30.0
-content_margin_top = 30.0
-content_margin_right = 30.0
-content_margin_bottom = 30.0
-bg_color = Color(0.067, 0.082, 0.098, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-corner_detail = 5
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y06jl"]
-content_margin_left = 2.0
-content_margin_top = 2.0
-content_margin_right = 2.0
-content_margin_bottom = 2.0
-bg_color = Color(0.067, 0.082, 0.098, 1)
-
-[sub_resource type="StyleBoxLine" id="StyleBoxLine_2hmxs"]
-color = Color(0.22352941, 0.25490198, 0.27058825, 1)
-thickness = 2
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_jwu8f"]
-bg_color = Color(0.06666667, 0.08235294, 0.09803922, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[node name="LoadingScreen" type="Control"]
+[node name="LoadingScreen" type="Control" groups=["crt_screen"]]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 theme = ExtResource("1_5fj0j")
-script = ExtResource("1")
+script = ExtResource("2_load")
 
-[node name="Background" type="Panel" parent="."]
+[node name="Frame" type="PanelContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
-theme = ExtResource("1_5fj0j")
+script = ExtResource("3_frame")
+padding = Vector4i(24, 24, 24, 24)
+inner_padding = Vector4i(40, 40, 40, 32)
+caption = "ESTABLISHING LINK"
+caption_right = "STAND BY"
+noise_opacity = 0.03
 
-[node name="OCMenuContainer" type="PanelContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_s41fs")
-script = ExtResource("3_s2kth")
-noise_enabled = true
-noise_opacity = 0.02
-noise_grain = 1.0
-
-[node name="HBoxContainer" type="HBoxContainer" parent="OCMenuContainer"]
+[node name="Center" type="CenterContainer" parent="Frame"]
 layout_mode = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="OCMenuContainer/HBoxContainer"]
+[node name="Column" type="VBoxContainer" parent="Frame/Center"]
+custom_minimum_size = Vector2(1000, 0)
 layout_mode = 2
-size_flags_horizontal = 3
-alignment = 2
+theme_override_constants/separation = 14
 
-[node name="LoadingLabel" type="Label" parent="OCMenuContainer/HBoxContainer/VBoxContainer"]
+[node name="Header" type="Label" parent="Frame/Center/Column"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "// OPERATION"
+
+[node name="CardTitle" type="Label" parent="Frame/Center/Column"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Loading..."
-horizontal_alignment = 2
+theme_type_variation = &"TitleLabel"
 
-[node name="MissionCard" type="PanelContainer" parent="."]
+[node name="Row" type="HBoxContainer" parent="Frame/Center/Column"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="ImageFrame" type="PanelContainer" parent="Frame/Center/Column/Row"]
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"FramePanel"
+
+[node name="CardImage" type="TextureRect" parent="Frame/Center/Column/Row/ImageFrame"]
 unique_name_in_owner = true
-z_index = 3
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.102000006
-anchor_top = 0.171
-anchor_right = 0.51600003
-anchor_bottom = 0.59400004
-offset_left = -0.50400543
-offset_top = 0.19200134
-offset_right = 0.56799316
-offset_bottom = 0.08798218
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_y06jl")
-script = ExtResource("3_s2kth")
-padding = Vector4i(0, 0, 0, 0)
-inner_padding = Vector4i(2, 2, 2, 2)
-grid_enabled = false
-noise_enabled = true
-noise_opacity = 0.02
-noise_grain = 1.0
-
-[node name="VBoxContainer" type="VBoxContainer" parent="MissionCard"]
+material = ExtResource("4_phos")
+custom_minimum_size = Vector2(420, 280)
 layout_mode = 2
-theme_override_constants/separation = 0
-
-[node name="HBoxContainer" type="HBoxContainer" parent="MissionCard/VBoxContainer"]
-layout_mode = 2
-theme_override_constants/separation = 0
-
-[node name="TitleContainer" type="MarginContainer" parent="MissionCard/VBoxContainer/HBoxContainer"]
-layout_mode = 2
-theme_override_constants/margin_left = 5
-theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 5
-theme_override_constants/margin_bottom = 5
-
-[node name="CardTitle" type="Label" parent="MissionCard/VBoxContainer/HBoxContainer/TitleContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.851769, 0.851769, 0.8517687, 1)
-theme_override_font_sizes/font_size = 24
-text = "Placeholder Title"
-
-[node name="Spacer" type="Control" parent="MissionCard/VBoxContainer/HBoxContainer"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="HSeparator" type="HSeparator" parent="MissionCard/VBoxContainer"]
-layout_mode = 2
-theme_override_styles/separator = SubResource("StyleBoxLine_2hmxs")
-
-[node name="DetailsContainer" type="MarginContainer" parent="MissionCard/VBoxContainer"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/margin_left = 5
-theme_override_constants/margin_top = 5
-theme_override_constants/margin_right = 5
-theme_override_constants/margin_bottom = 5
-
-[node name="HBoxContainer" type="HBoxContainer" parent="MissionCard/VBoxContainer/DetailsContainer"]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="CardDesc" type="RichTextLabel" parent="MissionCard/VBoxContainer/DetailsContainer/HBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(250, 0)
-layout_mode = 2
-theme_override_colors/default_color = Color(0.49019608, 0.5058824, 0.5137255, 1)
-theme_override_font_sizes/normal_font_size = 14
-theme_override_font_sizes/bold_font_size = 14
-theme_override_font_sizes/bold_italics_font_size = 14
-theme_override_font_sizes/italics_font_size = 14
-theme_override_font_sizes/mono_font_size = 14
-bbcode_enabled = true
-text = "Placeholder Desc"
-
-[node name="VBoxContainer" type="VBoxContainer" parent="MissionCard/VBoxContainer/DetailsContainer/HBoxContainer"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 21
-
-[node name="PanelContainer" type="PanelContainer" parent="MissionCard/VBoxContainer/DetailsContainer/HBoxContainer/VBoxContainer"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_jwu8f")
-
-[node name="CardImage" type="TextureRect" parent="MissionCard/VBoxContainer/DetailsContainer/HBoxContainer/VBoxContainer/PanelContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(210, 139.453)
-layout_mode = 2
-size_flags_vertical = 3
 expand_mode = 1
-stretch_mode = 5
+stretch_mode = 6
+
+[node name="CardDesc" type="RichTextLabel" parent="Frame/Center/Column/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 280)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DimLabel"
+bbcode_enabled = true
+
+[node name="Rule" type="HSeparator" parent="Frame/Center/Column"]
+layout_mode = 2
+
+[node name="Log" type="VBoxContainer" parent="Frame/Center/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="CurrentRow" type="HBoxContainer" parent="Frame/Center/Column"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="LoadingLabel" type="Label" parent="Frame/Center/Column/CurrentRow"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Cursor" type="Label" parent="Frame/Center/Column/CurrentRow"]
+layout_mode = 2
+script = ExtResource("5_blink")

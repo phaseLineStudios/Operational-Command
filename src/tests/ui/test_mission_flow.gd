@@ -44,9 +44,7 @@ func test_the_board_pins_intel_items_where_the_briefing_puts_them() -> void:
 	var board: Control = auto_free(BRIEFING.instantiate())
 	add_child(board)
 	await get_tree().process_frame
-	var layer: Control = board.get_node(
-		"OCMenuContainer/Column/MarginContainer2/BoxContainer/ItemsLayer"
-	)
+	var layer: Control = board.get_node("%ItemsLayer")
 	var pin: Button = layer.get_child(0)
 	assert_vector(pin.position + pin.size / 2.0).is_equal_approx(layer.size / 2.0, Vector2.ONE)
 	pin.pressed.emit()

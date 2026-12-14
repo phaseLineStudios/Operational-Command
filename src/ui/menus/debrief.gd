@@ -47,11 +47,13 @@ static func experience_after(u: MissionResult.UnitResult) -> float:
 
 func _show() -> void:
 	var outcome: String = MissionResult.Outcome.find_key(_result.outcome)
-	($Root/BottomBar/Title as Label).text = "Debrief: %s (%s)" % [Session.scenario.title, outcome]
+	($Root/BottomBar/Title as Label).text = (
+		"%s  //  %s" % [Session.scenario.title.to_upper(), outcome]
+	)
 	var objectives: ItemList = $Root/Content/LeftCol/ObjectivesPanel/VBoxContainer/Objectives
 	for o in _result.objectives:
 		var done := o.state == MissionObjectives.State.SUCCESS
-		objectives.add_item("%s %s (%d)" % ["✔" if done else "✖", o.title, o.score])
+		objectives.add_item("%s %s (%d)" % ["[ OK ]" if done else "[FAIL]", o.title, o.score])
 	var grid := "Root/Content/LeftCol/ScorePanel/VBoxContainer/ScoreGrid/"
 	var lost := _result.casualty_penalty + _result.units_lost_penalty
 	var values: Dictionary[String, String] = {

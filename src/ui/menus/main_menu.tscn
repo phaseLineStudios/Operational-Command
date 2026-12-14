@@ -1,104 +1,163 @@
-[gd_scene load_steps=7 format=3 uid="uid://dkugvwc2gd622"]
+[gd_scene format=3 uid="uid://dkugvwc2gd622"]
 
-[ext_resource type="Theme" uid="uid://dy2ly8e3tggi0" path="res://assets/themes/menu.theme" id="1_bqqt6"]
+[ext_resource type="Theme" path="res://assets/themes/crt.tres" id="1_crt"]
 [ext_resource type="Script" path="res://ui/menus/main_menu.gd" id="1_l6cm7"]
-[ext_resource type="Texture2D" uid="uid://da0e85soyf48i" path="res://assets/textures/main_menu_bg.png" id="3_bqqt6"]
+[ext_resource type="Texture2D" path="res://assets/textures/main_menu_map_crt.png" id="3_bqqt6"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_container.gd" id="3_wu84c"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_button.gd" id="5_8ln24"]
+[ext_resource type="Script" path="res://ui/crt/map_blip.gd" id="6_blip"]
+[ext_resource type="Script" path="res://ui/crt/blink_cursor.gd" id="7_blink"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_m1w60"]
-content_margin_left = 25.0
-content_margin_top = 25.0
-content_margin_right = 25.0
-content_margin_bottom = 25.0
-bg_color = Color(0.067, 0.082, 0.098, 1)
-
-[node name="MainMenu" type="Control"]
+[node name="MainMenu" type="Control" groups=["crt_screen"]]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme = ExtResource("1_bqqt6")
+theme = ExtResource("1_crt")
 script = ExtResource("1_l6cm7")
 
-[node name="OplMenuContainer" type="PanelContainer" parent="."]
+[node name="Frame" type="PanelContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_m1w60")
 script = ExtResource("3_wu84c")
-inner_padding = Vector4i(0, 0, 0, 0)
-noise_enabled = true
-noise_opacity = 0.02
-noise_grain = 1.0
+padding = Vector4i(24, 24, 24, 24)
+inner_padding = Vector4i(48, 32, 32, 24)
+caption = "OPCOM-83 // FIELD HQ TERMINAL"
+caption_right = "SECURE LINK ESTABLISHED"
+noise_opacity = 0.03
 
-[node name="TextureRect" type="TextureRect" parent="OplMenuContainer"]
+[node name="Row" type="HBoxContainer" parent="Frame"]
 layout_mode = 2
-texture = ExtResource("3_bqqt6")
-expand_mode = 1
-stretch_mode = 6
+theme_override_constants/separation = 48
 
-[node name="HBoxContainer" type="HBoxContainer" parent="."]
-layout_mode = 1
-anchors_preset = -1
-anchor_right = 0.437
-anchor_bottom = 1.0
-offset_left = 50.0
-offset_right = 50.57599
-grow_vertical = 2
-pivot_offset = Vector2(0, 106)
-
-[node name="MenuContainer" type="VBoxContainer" parent="HBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(500, 0)
+[node name="Left" type="VBoxContainer" parent="Frame/Row"]
+custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
-alignment = 1
+theme_override_constants/separation = 0
 
-[node name="CampaignButton" type="Button" parent="HBoxContainer/MenuContainer"]
+[node name="Top" type="Control" parent="Frame/Row/Left"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Title" type="Label" parent="Frame/Row/Left"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"HugeLabel"
+text = "OPERATIONAL"
+
+[node name="Title2" type="Label" parent="Frame/Row/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HugeLabel"
+text = "COMMAND"
+
+[node name="Subtitle" type="Label" parent="Frame/Row/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "FIELD HQ COMMAND SYSTEM"
+
+[node name="Gap" type="Control" parent="Frame/Row/Left"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+
+[node name="MenuContainer" type="VBoxContainer" parent="Frame/Row/Left"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="CampaignButton" type="Button" parent="Frame/Row/Left/MenuContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"MenuItem"
 text = "CAMPAIGN"
+alignment = 0
 script = ExtResource("5_8ln24")
+cursor = "> "
 
-[node name="ScenariosButton" type="Button" parent="HBoxContainer/MenuContainer"]
+[node name="ScenariosButton" type="Button" parent="Frame/Row/Left/MenuContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-disabled = true
+theme_type_variation = &"MenuItem"
 text = "SCENARIOS"
+alignment = 0
 script = ExtResource("5_8ln24")
+cursor = "> "
 
-[node name="MultiplayerButton" type="Button" parent="HBoxContainer/MenuContainer"]
+[node name="MultiplayerButton" type="Button" parent="Frame/Row/Left/MenuContainer"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"MenuItem"
 disabled = true
-text = "MULTIPLAYER"
+text = "MULTIPLAYER  [OFFLINE]"
+alignment = 0
 script = ExtResource("5_8ln24")
+cursor = "> "
 
-[node name="EditorButton" type="Button" parent="HBoxContainer/MenuContainer"]
+[node name="EditorButton" type="Button" parent="Frame/Row/Left/MenuContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "EDITOR"
+theme_type_variation = &"MenuItem"
+text = "EDITORS"
+alignment = 0
 script = ExtResource("5_8ln24")
+cursor = "> "
 
-[node name="SettingsButton" type="Button" parent="HBoxContainer/MenuContainer"]
+[node name="SettingsButton" type="Button" parent="Frame/Row/Left/MenuContainer"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"MenuItem"
 text = "SETTINGS"
+alignment = 0
 script = ExtResource("5_8ln24")
+cursor = "> "
 
-[node name="CloseButton" type="Button" parent="HBoxContainer/MenuContainer"]
+[node name="CloseButton" type="Button" parent="Frame/Row/Left/MenuContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "CLOSE GAME"
+theme_type_variation = &"MenuItem"
+text = "LOG OFF"
+alignment = 0
 script = ExtResource("5_8ln24")
+cursor = "> "
 
-[node name="Spacer" type="Control" parent="HBoxContainer"]
+[node name="Bottom" type="Control" parent="Frame/Row/Left"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="StatusRow" type="HBoxContainer" parent="Frame/Row/Left"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Status" type="Label" parent="Frame/Row/Left/StatusRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "READY."
+
+[node name="Cursor" type="Label" parent="Frame/Row/Left/StatusRow"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "_"
+script = ExtResource("7_blink")
+
+[node name="Map" type="TextureRect" parent="Frame/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
+texture = ExtResource("3_bqqt6")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Blip" type="Control" parent="Frame/Row/Map"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("6_blip")
+at_px = Vector2(1598, 416)

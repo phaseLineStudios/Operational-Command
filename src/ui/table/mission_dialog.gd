@@ -7,9 +7,9 @@ extends Control
 signal closed
 
 ## Colour of the dot at the point.
-@export var point_color := Color(0.063, 0.078, 0.094, 0.75)
+@export var point_color := Color(1.0, 0.722, 0.302, 0.95)
 ## Colour of the line to the point.
-@export var line_color := Color(0.063, 0.078, 0.094, 0.75)
+@export var line_color := Color(1.0, 0.722, 0.302, 0.8)
 
 ## Screen point the line goes to, asked every frame; INF for no line.
 var _point := Callable()

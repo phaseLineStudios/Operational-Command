@@ -22,6 +22,7 @@ var _rebinds: Array[ActionRebindButton] = []
 @onready var _mode: OptionButton = %Mode
 @onready var _res: OptionButton = %Resolution
 @onready var _vsync: CheckBox = %VSync
+@onready var _crt: CheckBox = %CrtEffect
 @onready var _scale: HSlider = %RenderScale
 @onready var _scale_label: Label = %ScaleValue
 @onready var _fps: SpinBox = %FPSCap
@@ -55,6 +56,7 @@ func apply() -> void:
 	_cfg.set_value("video", "vsync", _vsync.button_pressed)
 	_cfg.set_value("video", "scale_pct", _scale.value)
 	_cfg.set_value("video", "fps_cap", _fps.value)
+	_cfg.set_value("video", CrtLayer.SETTING, _crt.button_pressed)
 	for bus in _volumes:
 		_cfg.set_value("audio", "%s_vol" % bus, _volumes[bus].value)
 		_cfg.set_value("audio", "%s_mute" % bus, _mutes[bus].button_pressed)
@@ -66,6 +68,7 @@ func apply() -> void:
 	_cfg.save(SettingsFile.PATH)
 	Display.apply_window(_cfg)
 	Display.apply()
+	Crt.enabled = _crt.button_pressed
 	Audio.apply(_cfg)
 
 
@@ -77,6 +80,7 @@ func _show(cfg: ConfigFile) -> void:
 	_vsync.button_pressed = cfg.get_value("video", "vsync", true)
 	_scale.value = cfg.get_value("video", "scale_pct", 100.0)
 	_fps.value = cfg.get_value("video", "fps_cap", 0.0)
+	_crt.button_pressed = cfg.get_value("video", CrtLayer.SETTING, true)
 	for bus in _volumes:
 		_volumes[bus].value = cfg.get_value("audio", "%s_vol" % bus, 1.0)
 		_mutes[bus].button_pressed = cfg.get_value("audio", "%s_mute" % bus, false)

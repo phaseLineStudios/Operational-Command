@@ -1,40 +1,34 @@
-[gd_scene load_steps=6 format=3 uid="uid://sfmt46l71mce"]
+[gd_scene format=3 uid="uid://sfmt46l71mce"]
+
+[ext_resource type="Material" path="res://ui/crt/phosphor.tres" id="phos"]
 
 [ext_resource type="Texture2D" uid="uid://ultmqrro1xil" path="res://assets/textures/units/nato_unknown_platoon.png" id="1_7d2gs"]
 [ext_resource type="Script" path="res://ui/menus/unit_card.gd" id="1_b6iiq"]
-[ext_resource type="Theme" uid="uid://dy2ly8e3tggi0" path="res://assets/themes/menu.theme" id="1_bnnpf"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7d2gs"]
-content_margin_left = 5.0
-content_margin_top = 5.0
-content_margin_right = 5.0
-content_margin_bottom = 5.0
-bg_color = Color(0.1, 0.12, 0.15, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.18, 0.22, 0.28, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+[ext_resource type="Theme" path="res://assets/themes/crt.tres" id="1_bnnpf"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_b6iiq"]
-content_margin_left = 5.0
-content_margin_top = 5.0
-content_margin_right = 5.0
-content_margin_bottom = 5.0
-bg_color = Color(0.223311, 0.276243, 0.415642, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.347593, 0.408976, 0.501025, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.059, 0.239, 0.133, 0.6)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.49, 1, 0.659, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sel"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.059, 0.239, 0.133, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.831, 1, 0.886, 1)
 
 [node name="UnitCard" type="PanelContainer"]
 anchors_preset = 15
@@ -46,15 +40,15 @@ grow_horizontal = 2
 grow_vertical = 2
 size_flags_horizontal = 3
 theme = ExtResource("1_bnnpf")
-theme_override_styles/panel = SubResource("StyleBoxFlat_7d2gs")
 script = ExtResource("1_b6iiq")
 hover_style = SubResource("StyleBoxFlat_b6iiq")
-selected_style = SubResource("StyleBoxFlat_b6iiq")
+selected_style = SubResource("StyleBoxFlat_sel")
 
 [node name="Row" type="HBoxContainer" parent="."]
 layout_mode = 2
 
 [node name="Icon" type="TextureRect" parent="Row"]
+material = ExtResource("phos")
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
 texture = ExtResource("1_7d2gs")
@@ -69,17 +63,14 @@ alignment = 1
 clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "1st Infantry with a very lonh name"
 text_overrun_behavior = 5
 
 [node name="Role" type="Label" parent="Row/Text"]
 layout_mode = 2
 size_flags_vertical = 6
-theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "Infantry"
 
 [node name="Cost" type="Label" parent="Row"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
 text = "Cost: 80"

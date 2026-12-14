@@ -17,6 +17,13 @@ func _ready() -> void:
 	(%SettingsButton as Button).pressed.connect(Session.goto.bind(Session.Screen.SETTINGS))
 	(%CloseButton as Button).pressed.connect(get_tree().quit)
 	_build_editor_menu()
+	(%Subtitle as Label).text = (
+		"FIELD HQ COMMAND SYSTEM  //  REL %s"
+		% ProjectSettings.get_setting("application/config/version")
+	)
+	TypeOut.play(%Title as Label, 40.0)
+	TypeOut.play(%Title2 as Label, 40.0, 0.3)
+	TypeOut.play(%Subtitle as Label, 120.0, 0.6)
 
 
 ## The editors open in a list below the Editor button.
@@ -36,8 +43,11 @@ func _build_editor_menu() -> void:
 		"Terrain Editor": Session.Screen.TERRAIN_EDITOR,
 	}
 	for title in editors:
-		var b := Button.new()
-		b.text = title
+		var b := OCMenuButton.new()
+		b.theme_type_variation = &"MenuItem"
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.text = "  " + title.to_upper()
+		b.cursor = "> "
 		b.pressed.connect(Session.goto.bind(editors[title]))
 		_editors.add_child(b)
 	_editor.pressed.connect(func() -> void: _editors.visible = not _editors.visible)

@@ -11,7 +11,7 @@ const INK := Color(0.12, 0.12, 0.12)
 
 var _items: Array[IntelItem] = []
 
-@onready var _layer: Control = $OCMenuContainer/Column/MarginContainer2/BoxContainer/ItemsLayer
+@onready var _layer: Control = %ItemsLayer
 
 
 func _ready() -> void:
@@ -20,7 +20,7 @@ func _ready() -> void:
 	(%Title as Label).text = b.title if b and b.title != "" else s.title
 	var back: Button = %Back
 	if Session.mode == Session.Mode.PLAYTEST:
-		back.text = "Back to Editor"
+		back.text = "< EDITOR"
 	back.pressed.connect(Session.leave_mission)
 	(%Continue as Button).pressed.connect(Session.goto.bind(Session.Screen.UNIT_SELECT))
 	if b:
@@ -29,9 +29,13 @@ func _ready() -> void:
 		if board:
 			(%Whiteboard as TextureRect).texture = board
 			(%Whiteboard as TextureRect).visible = true
-	var placeholder: Label = $OCMenuContainer/Column/MarginContainer2/BoxContainer/Placeholder/Label
-	placeholder.text = "No intelligence on the board."
-	(placeholder.get_parent() as Control).visible = _items.is_empty()
+	(%Placeholder as Control).visible = _items.is_empty()
+	var order: RichTextLabel = %Order
+	var pages := PackedStringArray()
+	for page in TableDocuments.briefing_pages(b, null):
+		pages.append("\n".join(page))
+	order.text = "\n".join(pages)
+	TypeOut.play(order, 900.0, 0.2)
 	for item in _items:
 		_layer.add_child(_pin(item))
 	_layer.resized.connect(_place_pins)

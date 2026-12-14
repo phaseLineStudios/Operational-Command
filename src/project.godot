@@ -34,6 +34,7 @@ Audio="*res://services/audio_service.gd"
 Session="*res://services/session_service.gd"
 SpeechToText="*res://services/speech/speech_to_text_service.gd"
 TextToSpeech="*res://services/speech/text_to_speech_service.gd"
+Crt="*res://ui/crt/crt_layer.gd"
 DebugTools="*res://ui/debug/debug_layer.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 

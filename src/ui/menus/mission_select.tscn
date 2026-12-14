@@ -1,42 +1,13 @@
-[gd_scene load_steps=11 format=3 uid="uid://bogs2qcpwnuwd"]
+[gd_scene format=3 uid="uid://bogs2qcpwnuwd"]
 
-[ext_resource type="Theme" uid="uid://dy2ly8e3tggi0" path="res://assets/themes/menu.theme" id="1_0p1xe"]
+[ext_resource type="Theme" path="res://assets/themes/crt.tres" id="1_0p1xe"]
 [ext_resource type="Script" path="res://ui/menus/mission_select.gd" id="1_f8bqk"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_container.gd" id="2_wh8vx"]
 [ext_resource type="Texture2D" uid="uid://bsppfgcd8ns46" path="res://assets/textures/campaigns/nato_autumn_fire.png" id="3_0p1xe"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_button.gd" id="5_2fh0n"]
+[ext_resource type="Material" path="res://ui/crt/phosphor.tres" id="6_phos"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_m1w60"]
-content_margin_left = 27.0
-content_margin_top = 27.0
-content_margin_right = 27.0
-content_margin_bottom = 27.0
-bg_color = Color(0.067, 0.082, 0.098, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0p1xe"]
-content_margin_left = 2.0
-content_margin_top = 2.0
-content_margin_right = 2.0
-content_margin_bottom = 2.0
-bg_color = Color(0.067, 0.082, 0.098, 1)
-
-[sub_resource type="StyleBoxLine" id="StyleBoxLine_2fh0n"]
-color = Color(0.22352941, 0.25490198, 0.27058825, 1)
-thickness = 2
-vertical = true
-
-[sub_resource type="StyleBoxLine" id="StyleBoxLine_0p1xe"]
-color = Color(0.22352941, 0.25490198, 0.27058825, 1)
-thickness = 2
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2fh0n"]
-bg_color = Color(0.06666667, 0.08235294, 0.09803922, 1)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
-
-[node name="MissionSelect" type="Control"]
+[node name="MissionSelect" type="Control" groups=["crt_screen"]]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -47,20 +18,22 @@ theme = ExtResource("1_0p1xe")
 script = ExtResource("1_f8bqk")
 
 [node name="Container" type="PanelContainer" parent="."]
+unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_m1w60")
 script = ExtResource("2_wh8vx")
 inner_padding = Vector4i(2, 2, 2, 2)
+grid_enabled = false
 noise_enabled = true
 noise_opacity = 0.02
 noise_grain = 1.0
 
 [node name="Map" type="TextureRect" parent="Container"]
+material = ExtResource("6_phos")
 layout_mode = 2
 size_flags_horizontal = 3
 texture = ExtResource("3_0p1xe")
@@ -81,11 +54,11 @@ mouse_filter = 1
 
 [node name="BackToCampaign" type="Button" parent="."]
 layout_mode = 0
-offset_left = 30.0
-offset_top = 31.0
-offset_right = 241.0
-offset_bottom = 63.0
-text = "Back to Campaign Selection"
+offset_left = 44.0
+offset_top = 44.0
+offset_right = 200.0
+offset_bottom = 78.0
+text = "< CAMPAIGNS"
 script = ExtResource("5_2fh0n")
 
 [node name="MissionCard" type="PanelContainer" parent="."]
@@ -104,7 +77,6 @@ offset_right = -0.008056641
 offset_bottom = 0.031982422
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_0p1xe")
 script = ExtResource("2_wh8vx")
 padding = Vector4i(0, 0, 0, 0)
 inner_padding = Vector4i(2, 2, 2, 2)
@@ -130,8 +102,8 @@ theme_override_constants/margin_bottom = 5
 
 [node name="CardTitle" type="Label" parent="MissionCard/VBoxContainer/HBoxContainer/TitleContainer"]
 unique_name_in_owner = true
+theme_type_variation = &"TitleLabel"
 layout_mode = 2
-theme_override_colors/font_color = Color(0.851769, 0.851769, 0.8517687, 1)
 theme_override_font_sizes/font_size = 24
 text = "Placeholder Title"
 
@@ -141,14 +113,11 @@ size_flags_horizontal = 3
 
 [node name="VSeparator" type="VSeparator" parent="MissionCard/VBoxContainer/HBoxContainer"]
 layout_mode = 2
-theme_override_styles/separator = SubResource("StyleBoxLine_2fh0n")
 
 [node name="CardClose" type="Button" parent="MissionCard/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(45, 45)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.49019608, 0.5058824, 0.5137255, 1)
-theme_override_colors/font_focus_color = Color(0.49019608, 0.5058824, 0.5137255, 1)
 theme_override_font_sizes/font_size = 26
 text = "×"
 flat = true
@@ -156,7 +125,6 @@ script = ExtResource("5_2fh0n")
 
 [node name="HSeparator" type="HSeparator" parent="MissionCard/VBoxContainer"]
 layout_mode = 2
-theme_override_styles/separator = SubResource("StyleBoxLine_0p1xe")
 
 [node name="DetailsContainer" type="MarginContainer" parent="MissionCard/VBoxContainer"]
 layout_mode = 2
@@ -174,7 +142,6 @@ size_flags_vertical = 3
 unique_name_in_owner = true
 custom_minimum_size = Vector2(250, 0)
 layout_mode = 2
-theme_override_colors/default_color = Color(0.49019608, 0.5058824, 0.5137255, 1)
 theme_override_font_sizes/normal_font_size = 14
 theme_override_font_sizes/bold_font_size = 14
 theme_override_font_sizes/bold_italics_font_size = 14
@@ -191,9 +158,9 @@ theme_override_constants/separation = 21
 [node name="PanelContainer" type="PanelContainer" parent="MissionCard/VBoxContainer/DetailsContainer/HBoxContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_2fh0n")
 
 [node name="CardImage" type="TextureRect" parent="MissionCard/VBoxContainer/DetailsContainer/HBoxContainer/VBoxContainer/PanelContainer"]
+material = ExtResource("6_phos")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(210, 139.453)
 layout_mode = 2
@@ -209,5 +176,5 @@ text = "Difficulty: Normal"
 [node name="CardStartMission" type="Button" parent="MissionCard/VBoxContainer/DetailsContainer/HBoxContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Start Mission"
+text = "> COMMENCE MISSION"
 script = ExtResource("5_2fh0n")
