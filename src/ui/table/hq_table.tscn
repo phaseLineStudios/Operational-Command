@@ -61,6 +61,10 @@
 [ext_resource type="PackedScene" path="res://ui/table/mission_dialog.tscn" id="74_dialog"]
 [ext_resource type="PackedScene" path="res://ui/table/loading_screen.tscn" id="75_loading"]
 [ext_resource type="PackedScene" path="res://ui/menus/pause_menu.tscn" id="76_pause"]
+[ext_resource type="Script" path="res://ui/table/environment/combat_sounds.gd" id="77_combat"]
+[ext_resource type="AudioStream" path="res://audio/sfx/sfx_distant_artillery_outgoing.wav" id="78_out"]
+[ext_resource type="AudioStream" path="res://audio/sfx/sfx_distant_artillery_impact.wav" id="79_impact"]
+[ext_resource type="AudioStream" path="res://audio/sfx/sfx_distant_combat_loop.wav" id="80_loop"]
 [sub_resource type="BoxShape3D" id="BoxShape3D_qevx8"]
 size = Vector3(1, 0.75, 0.7)
 
@@ -900,3 +904,10 @@ unique_name_in_owner = true
 
 [editable path="Tent/Mesh"]
 [editable path="StaticObjects/Radio"]
+
+[node name="CombatSounds" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("77_combat")
+sound_outgoing = Array[AudioStream]([ExtResource("78_out")])
+sound_impact = Array[AudioStream]([ExtResource("79_impact")])
+sound_combat = Array[AudioStream]([ExtResource("80_loop")])

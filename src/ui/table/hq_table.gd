@@ -31,6 +31,7 @@ var _spotted: Dictionary[SimUnit, bool] = {}
 @onready var dialog: MissionDialog = %MissionDialog
 @onready var loading: LoadingScreen = %LoadingScreen
 @onready var pause: PauseMenu = %PauseMenu
+@onready var combat_sounds: CombatSounds = %CombatSounds
 
 
 func _ready() -> void:
@@ -85,6 +86,7 @@ func play(
 	loading.say("Placing unit counters")
 	await _next_step()
 	world.events.contact_gained.connect(_on_contact_gained)
+	combat_sounds.listen(world.events)
 	world.events.minefield_changed.connect(_on_minefield_changed.unbind(1))
 	drawing.strokes_changed.connect(_on_strokes_changed)
 	counters.counter_made.connect(_on_counter_made)

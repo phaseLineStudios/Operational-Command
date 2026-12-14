@@ -430,6 +430,14 @@ Changed on purpose:
 - Undo works on whole-scenario snapshots, so every edit (dialogs included) can be undone.
 - Renaming a trigger also renames it in custom commands, as one undo step.
 
+### Phase 9 decisions (2026-12-14)
+
+- Debug menu rebuilt in full: Log (filters), Scenes (loader), Scene Options (found from nodes' exports), Save Editor, Mission (objective states); plus the metrics display, the sim overlay on the map and the F12 profiler.
+- The symbol drawing tool and the terrain serializer are dropped: they wrote the old symbol generator's code and converted old `.tres` terrains, formats that no longer exist.
+- The campaign editor gets a video preview to time subtitle cues (play / scrub, set start or end at the playhead, cue shown over the video), like the old subtitle editor.
+- Combat audio (I2) is built on `SimEvents`.
+- Steps: 9a combat audio, profiler, metrics; 9b debug menu and sim overlay; 9c subtitle video preview; 9d parity pass over every inventory item with play-test captures and a final review. Merging `rewrite` into `main` and removing the legacy worktree wait for the user's go-ahead.
+
 ### Phase 7 findings (2026-12-14)
 
 Old features that did not work, now working:
