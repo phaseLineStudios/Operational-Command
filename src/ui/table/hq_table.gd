@@ -76,12 +76,14 @@ func play(scenario: ScenarioData, assignments: Dictionary[String, String]) -> vo
 	loading.say("Placing unit counters")
 	await _next_step()
 	world.events.contact_gained.connect(_on_contact_gained)
+	world.events.minefield_changed.connect(_on_minefield_changed.unbind(1))
 	drawing.strokes_changed.connect(_on_strokes_changed)
 	counters.counter_made.connect(_on_counter_made)
 	for u in world.units:
 		if u.playable:
 			_place_counter(MilSymbol.Affiliation.FRIEND, u, u.position_m)
 	mission = m
+	_on_minefield_changed()
 	world.start()
 	clock.world = world
 	loading.hide()
@@ -119,6 +121,15 @@ func _on_contact_gained(observer: SimUnit, target: SimUnit) -> void:
 	if observer.playable and not _spotted.has(target):
 		_spotted[target] = true
 		_place_counter(MilSymbol.Affiliation.ENEMY, target, target.position_m)
+
+
+## Mark the minefields the player's side knows of: its own and the enemy's it has found.
+func _on_minefield_changed() -> void:
+	var known := mission.world.zones_of(SimZone.Kind.MINEFIELD).filter(
+		func(z: SimZone) -> bool: return z.known_to(Stance.Side.FRIEND)
+	)
+	map.map.show_minefields(known, Stance.Side.FRIEND)
+	map.refresh()
 
 
 func _on_strokes_changed(count: int) -> void:

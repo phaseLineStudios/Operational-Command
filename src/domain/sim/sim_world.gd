@@ -100,6 +100,8 @@ func load_scenario(scenario: ScenarioData, templates: Dictionary[String, UnitDat
 		var template: UnitData = templates.get(placed.unit_id)
 		if template:
 			add_unit(SimUnit.create(placed, template))
+	for m in scenario.minefields:
+		add_zone(SimZone.new(SimZone.Kind.MINEFIELD, m.position_m, m.radius_m, m.side, INF))
 
 
 func add_unit(u: SimUnit) -> void:

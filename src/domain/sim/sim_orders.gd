@@ -96,8 +96,10 @@ func engineer(u: SimUnit, kind: EngineerTask.Kind, target_m: Vector2) -> Result:
 		return r
 	if not u.is_engineer():
 		return Result.NOT_ENGINEER
-	if u.ammo.get(EngineerTask.ammo_for(kind), 0) < 1:
+	if not EngineerTask.has_stores(u, kind):
 		return Result.NO_AMMO
+	if kind == EngineerTask.Kind.CLEAR:
+		target_m = EngineerSystem.clearing_site(_world, u, target_m)
 	# Move first, so a refused move costs no engineer stores.
 	r = move(u, target_m)
 	if r == Result.OK:

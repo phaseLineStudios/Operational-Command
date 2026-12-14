@@ -1,9 +1,9 @@
 class_name MissionPaths
 extends RefCounted
-## Paths for the units of one mission: the map's grids, plus a side's own minefields, which
-## its units route around.
+## Paths for the units of one mission: the map's grids, plus the minefields a side knows of
+## (its own and those it spotted), which its units route around.
 
-## Extra cost of cells inside an own minefield.
+## Extra cost of cells inside a known minefield.
 const MINEFIELD_COST := 25.0
 
 # Weak: the world owns this object, and a strong link back would keep both alive forever.
@@ -21,7 +21,7 @@ func _init(world: SimWorld) -> void:
 ## The grid [param u] should plan a [param route] on.
 func grid_for(u: SimUnit, route: PathGrid.Route) -> PathGrid:
 	var fields := _world.zones_of(SimZone.Kind.MINEFIELD).filter(
-		func(z: SimZone) -> bool: return z.side == u.side
+		func(z: SimZone) -> bool: return z.known_to(u.side)
 	)
 	var profile := u.template.mobility
 	if fields.is_empty():
@@ -35,6 +35,6 @@ func grid_for(u: SimUnit, route: PathGrid.Route) -> PathGrid:
 	return _grids[key]
 
 
-## Drop the minefield-aware grids (a minefield was laid or the map changed).
+## Drop the minefield-aware grids (a minefield was laid, spotted or cleared, or the map changed).
 func invalidate() -> void:
 	_grids.clear()

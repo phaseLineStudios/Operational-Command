@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://ui/map/layers/label_layer.gd" id="8_labels"]
 [ext_resource type="Script" path="res://ui/map/layers/stamp_layer.gd" id="9_stamps"]
 [ext_resource type="Script" path="res://ui/map/layers/path_grid_overlay.gd" id="10_path"]
+[ext_resource type="Script" path="res://ui/map/layers/minefield_layer.gd" id="11_mines"]
 
 [node name="TerrainMap" type="Control"]
 layout_mode = 3
@@ -100,6 +101,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("9_stamps")
+
+[node name="Minefields" type="Control" parent="Terrain"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("11_mines")
 
 [node name="PathGrid" type="Control" parent="Terrain"]
 layout_mode = 1

@@ -215,3 +215,20 @@ func test_worn_delayers_hold_against_far_enemies() -> void:
 	var c := _enemy_commander(m)
 	Fixture.run(w, 20.0)
 	assert_int(c.job_of(u)).is_equal(Commander.Job.HOLD)
+
+
+func test_defending_engineers_mine_the_approach() -> void:
+	var engr := _enemy(Vector2(1500, 500), Fixture.engineers(), false)
+	var alpha := _player(Vector2(1500, 1700))
+	alpha.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	var m := _mission()
+	Fixture.run(w, 300.0)
+	assert_object(m).is_not_null()
+	var fields := w.zones_of(SimZone.Kind.MINEFIELD)
+	assert_int(fields.size()).is_greater_equal(1)
+	assert_int(fields[0].side).is_equal(Stance.Side.ENEMY)
+	assert_float(fields[0].centre_m.distance_to(alpha.position_m)).is_less(
+		Vector2(1500, 500).distance_to(alpha.position_m)
+	)
+	assert_bool(fields[0].known_to(Stance.Side.FRIEND)).is_false()
+	assert_int(engr.ammo[Ammo.Type.ENGINEER_MINE]).is_less(2)

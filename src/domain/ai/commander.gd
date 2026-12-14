@@ -9,9 +9,9 @@ extends RefCounted
 ## [br]- DELAY: hold, and fall back to the next FALL_BACK area when the enemy comes close.
 ## [br]- SCREEN: watch (recon posture) and fall back early.
 ## [br]Units that may leave their spot ([member SimUnit.stay_put] off) hold on the best ground
-## near it, and lie in ambush (fire only when fired upon or the enemy is close) where it
-## conceals them. Guns fire on enemies the side sees now. The commander re-plans every few
-## seconds, sooner on harder difficulty; it knows only what its side has seen.
+## near it, in ambush (fire only when fired upon or the enemy is close) where it conceals them.
+## Guns fire on enemies the side sees now; unless attacking, engineers mine the approaches.
+## Re-plans every few seconds, sooner on harder difficulty; knows only what its side has seen.
 
 ## What a unit has been told to do.
 enum Job { NONE, HOLD, OVERWATCH, FLANK, ASSAULT, FALL_BACK, RESERVE }
@@ -51,6 +51,7 @@ var _withheld: Dictionary[SimUnit, bool] = {}
 var _ambushes := Ambushes.new()
 var _taken: Dictionary[IntentArea, bool] = {}
 var _fires: FirePlanner
+var _mines: MinePlanner
 var _reserve_in := false
 var _next_plan_s := 0.0
 
@@ -65,6 +66,7 @@ func _init(
 	intent.areas = p_intent.areas.duplicate()
 	knowledge = SideKnowledge.new(side)
 	_fires = FirePlanner.new(side, knowledge)
+	_mines = MinePlanner.new(side, knowledge)
 	plan_s = PLAN_S[difficulty]
 	reserve_at = RESERVE_AT[difficulty]
 
@@ -117,6 +119,8 @@ func tick(world: SimWorld, tasks: TaskSystem) -> void:
 		else:
 			troops.append(u)
 	_fires.plan(world, guns)
+	if intent.posture != CommanderIntent.Posture.ATTACK:
+		troops = _mines.plan(world, troops, _anchors)
 	_share_hold_areas(troops)
 	for u in guns + rear:
 		_hold(world, u, _anchors[u])
@@ -300,13 +304,8 @@ func _fall_back_area(u: SimUnit, threat: Vector2) -> IntentArea:
 	var best: IntentArea = null
 	for a in _areas(IntentArea.Kind.FALL_BACK):
 		var further := a.center_m.distance_to(threat) > u.position_m.distance_to(threat) + 100.0
-		if (
-			further
-			and (
-				best == null
-				or a.center_m.distance_to(u.position_m) < best.center_m.distance_to(u.position_m)
-			)
-		):
+		var d := a.center_m.distance_to(u.position_m)
+		if further and (best == null or d < best.center_m.distance_to(u.position_m)):
 			best = a
 	return best
 

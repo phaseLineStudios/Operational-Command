@@ -2,7 +2,7 @@ class_name TerrainMap
 extends Control
 ## The paper map: terrain at 1 px per metre inside a printed margin with title,
 ## map details and grid numbers. Layers from bottom to top: areas, lines,
-## points, contours, grid, labels, stamps, path-grid debug.
+## points, contours, grid, labels, stamps, minefields, path-grid debug.
 ##
 ## "Map" positions are pixels in this control; "terrain" positions are metres
 ## from the terrain's top-left corner.
@@ -27,6 +27,7 @@ var terrain_origin := Vector2.ZERO
 @onready var _terrain: Control = $Terrain
 @onready var _contours: ContourLayer = $Terrain/Contours
 @onready var _stamps: StampLayer = $Terrain/Stamps
+@onready var _minefields: MinefieldLayer = $Terrain/Minefields
 @onready var _path_grid: PathGridOverlay = $Terrain/PathGrid
 
 
@@ -68,6 +69,11 @@ func refresh() -> void:
 ## Show the stamps among a scenario's [param drawings].
 func show_drawings(drawings: Array[ScenarioDrawing]) -> void:
 	_stamps.show_drawings(drawings)
+
+
+## Mark [param fields] as [param side] sees them.
+func show_minefields(fields: Array[SimZone], side: Stance.Side) -> void:
+	_minefields.show_minefields(fields, side)
 
 
 ## Shade the map by [param grid]'s movement costs; null hides the overlay.

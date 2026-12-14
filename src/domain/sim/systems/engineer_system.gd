@@ -1,17 +1,23 @@
 class_name EngineerSystem
 extends SimSystem
 ## Engineer tasks and minefields. An engineer works once it stands at the task site; when done
-## it lays a minefield, blows the bridges there, or bridges the nearest water. Enemy units
-## driving through a minefield risk a mine strike.
+## it lays or clears a minefield, blows the bridges there, or bridges the nearest water. Enemy
+## units driving through a minefield risk a mine strike, which shows their side the field;
+## engineers spot enemy minefields they can see within [constant SPOT_M].
 
 ## Seconds of work on site per task.
 const MINE_S := 30.0
 const DEMOLITION_S := 20.0
 const BRIDGE_S := 60.0
+const CLEAR_S := 60.0
 ## The engineer must be within this distance of the site to work.
 const ON_SITE_M := 30.0
 ## Radius of a laid minefield.
 const MINEFIELD_RADIUS_M := 50.0
+## How far past a minefield's edge an engineer sees it.
+const SPOT_M := 300.0
+## A clearing engineer works this far outside the field's edge.
+const CLEAR_STANDOFF_M := 10.0
 ## Bridges within this distance of a demolition are destroyed.
 const DEMOLITION_RADIUS_M := 60.0
 ## How far from the site to look for water to bridge, and the longest span.
@@ -36,10 +42,10 @@ var tasks: Array[EngineerTask] = []
 ## Accept a [param kind] task for [param u] at [param target_m], using one of its engineer
 ## stores; replaces the unit's unfinished task. False when it has no stores of that kind.
 func request(world: SimWorld, u: SimUnit, kind: EngineerTask.Kind, target_m: Vector2) -> bool:
-	var ammo := EngineerTask.ammo_for(kind)
-	if u.ammo.get(ammo, 0) < 1:
+	if not EngineerTask.has_stores(u, kind):
 		return false
-	SupplySystem.change_ammo(world, u, ammo, -1)
+	if kind != EngineerTask.Kind.CLEAR:
+		SupplySystem.change_ammo(world, u, EngineerTask.ammo_for(kind), -1)
 	tasks = tasks.filter(func(t: EngineerTask) -> bool: return t.unit != u)
 	var task := EngineerTask.new()
 	task.unit = u
@@ -67,6 +73,7 @@ func tick(world: SimWorld, dt: float) -> void:
 			tasks.erase(task)
 			_complete(world, task)
 	_mine_strikes(world)
+	_spot_minefields(world)
 
 
 ## [param u] can work on [param task]: standing near the site, or arrived as close as the
@@ -86,7 +93,33 @@ static func duration_s(kind: EngineerTask.Kind) -> float:
 			return MINE_S
 		EngineerTask.Kind.DEMOLITION:
 			return DEMOLITION_S
+		EngineerTask.Kind.CLEAR:
+			return CLEAR_S
 	return BRIDGE_S
+
+
+## Where [param u] stands to clear the minefield at [param target_m]: just outside the edge of
+## the known field there, on [param u]'s side; [param target_m] if it knows of none.
+static func clearing_site(world: SimWorld, u: SimUnit, target_m: Vector2) -> Vector2:
+	var fields := _known_fields_at(world, u.side, target_m, 0.0)
+	if fields.is_empty():
+		return target_m
+	var z := fields[0]
+	var away := (u.position_m - z.centre_m).normalized()
+	if away.is_zero_approx():
+		away = Vector2.DOWN
+	return z.centre_m + away * (z.radius_m + CLEAR_STANDOFF_M)
+
+
+# Minefields [param side] knows of whose edge is within [param margin_m] of [param p].
+static func _known_fields_at(
+	world: SimWorld, side: Stance.Side, p: Vector2, margin_m: float
+) -> Array[SimZone]:
+	var out: Array[SimZone] = []
+	for z in world.zones_of(SimZone.Kind.MINEFIELD):
+		if z.known_to(side) and p.distance_to(z.centre_m) <= z.radius_m + margin_m:
+			out.append(z)
+	return out
 
 
 ## Where a bridge built near [param target_m] would go: across the nearest creek or water area
@@ -125,7 +158,15 @@ func _complete(world: SimWorld, task: EngineerTask) -> void:
 				)
 			)
 			world.paths.invalidate()
+			world.events.minefield_changed.emit(world.zones[-1])
 			task.succeeded = true
+		EngineerTask.Kind.CLEAR:
+			var margin := CLEAR_STANDOFF_M + ON_SITE_M
+			for z in _known_fields_at(world, task.unit.side, task.target_m, margin):
+				world.zones.erase(z)
+				world.events.minefield_changed.emit(z)
+				task.succeeded = true
+			world.paths.invalidate()
 		EngineerTask.Kind.DEMOLITION:
 			for line in world.terrain.lines_near(task.target_m, DEMOLITION_RADIUS_M):
 				if line.brush.bridge_capacity_tons > 0.0:
@@ -140,7 +181,7 @@ func _complete(world: SimWorld, task: EngineerTask) -> void:
 				bridge.points = span
 				world.terrain_data.lines.append(bridge)
 				task.succeeded = true
-	if task.succeeded and task.kind != EngineerTask.Kind.MINE:
+	if task.succeeded and task.kind in [EngineerTask.Kind.DEMOLITION, EngineerTask.Kind.BRIDGE]:
 		world.terrain_changed()
 	world.events.engineer_task_completed.emit(task)
 
@@ -161,6 +202,25 @@ func _mine_strikes(world: SimWorld) -> void:
 					u.equipment = maxf(0.0, u.equipment - MINE_VEHICLE_DAMAGE)
 				var n := world.rng.randi_range(MINE_CASUALTIES.x, MINE_CASUALTIES.y)
 				Casualties.apply(world, u, n, SimEvents.Cause.MINE)
+				_spotted(world, z, u.side)
+
+
+func _spot_minefields(world: SimWorld) -> void:
+	var fields := world.zones_of(SimZone.Kind.MINEFIELD)
+	for u in world.units:
+		if not u.is_active() or not u.is_engineer():
+			continue
+		for z: SimZone in fields:
+			if z.known_to(u.side) or u.position_m.distance_to(z.centre_m) > z.radius_m + SPOT_M:
+				continue
+			if world.los.trace(u.position_m, z.centre_m) < LineOfSight.ATTEN_BLOCKS:
+				_spotted(world, z, u.side)
+
+
+static func _spotted(world: SimWorld, z: SimZone, side: Stance.Side) -> void:
+	if z.spot(side):
+		world.paths.invalidate()
+		world.events.minefield_changed.emit(z)
 
 
 # The way across [param polygon] from its edge nearest [param target_m], banks included.

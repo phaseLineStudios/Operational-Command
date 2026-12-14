@@ -47,6 +47,8 @@ signal engineer_task_confirmed(task: EngineerTask)
 signal engineer_task_started(task: EngineerTask)
 ## [param task].succeeded tells whether there was something to bridge or demolish.
 signal engineer_task_completed(task: EngineerTask)
+## A minefield was laid, spotted by a side or cleared.
+signal minefield_changed(field: SimZone)
 ## [param unit] got lost, bogged down, stuck, or recovered (NONE).
 signal hazard_changed(unit: SimUnit, previous: SimUnit.Hazard, current: SimUnit.Hazard)
 

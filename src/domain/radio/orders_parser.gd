@@ -56,7 +56,8 @@ func _orders(tokens: PackedStringArray) -> Array[RadioOrder]:
 	var out: Array[RadioOrder] = []
 	var cur := RadioOrder.new()
 	var has_kind := false
-	var demolish := false  # "blow the bridge" is demolition, not bridging
+	# "blow the bridge" is demolition and "clear the minefield" clearing: the noun is no task.
+	var fixed_task := false
 	var i := 0
 	while i < tokens.size():
 		var t := tokens[i]
@@ -87,9 +88,11 @@ func _orders(tokens: PackedStringArray) -> Array[RadioOrder]:
 				cur.callsign = subject
 			cur.kind = RadioGrammar.ACTIONS[t]
 			has_kind = true
-			demolish = t in ["blow", "demolish"]
-			if demolish:
+			fixed_task = t in ["blow", "demolish", "clear", "breach"]
+			if t in ["blow", "demolish"]:
 				cur.engineer_task = EngineerTask.Kind.DEMOLITION
+			elif fixed_task:
+				cur.engineer_task = EngineerTask.Kind.CLEAR
 		elif RadioGrammar.DIRECTIONS.has(t):
 			cur.direction = RadioGrammar.DIRECTIONS[t]
 		elif RadioGrammar.ROUTES.has(t):
@@ -102,7 +105,7 @@ func _orders(tokens: PackedStringArray) -> Array[RadioOrder]:
 		elif RadioGrammar.FIRE_KINDS.has(t):
 			cur.fire_kind = RadioGrammar.FIRE_KINDS[t]
 		elif RadioGrammar.TASKS.has(t):
-			if not demolish:
+			if not fixed_task:
 				cur.engineer_task = RadioGrammar.TASKS[t]
 		elif t == "direct":
 			cur.direct = true

@@ -75,6 +75,8 @@ const ACTIONS: Dictionary[String, RadioOrder.Kind] = {
 	"engineer": RadioOrder.Kind.ENGINEER,
 	"blow": RadioOrder.Kind.ENGINEER,
 	"demolish": RadioOrder.Kind.ENGINEER,
+	"clear": RadioOrder.Kind.ENGINEER,
+	"breach": RadioOrder.Kind.ENGINEER,
 	"@holdfire": RadioOrder.Kind.HOLD_FIRE,
 	"@openfire": RadioOrder.Kind.OPEN_FIRE,
 	"@returnfire": RadioOrder.Kind.RETURN_FIRE,

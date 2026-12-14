@@ -224,6 +224,14 @@
 			"priority": "NORMAL",
 			"cooldown_s": 0
 		},
+		"ENGINEER_DONE_CLEAR": {
+			"phrases": [
+				"Minefield cleared.",
+				"Mines removed, the area is clear."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 0
+		},
 		"ENGINEER_FAILED": {
 			"phrases": [
 				"Unable to complete the task here.",

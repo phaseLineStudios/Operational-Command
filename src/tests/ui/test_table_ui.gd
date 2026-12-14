@@ -93,3 +93,23 @@ func test_closing_a_dialog_keeps_the_clock_paused() -> void:
 	var ok: Button = _table.get_node("%MissionDialog").get_node("%OkButton")
 	ok.pressed.emit()
 	assert_int(world.state).is_equal(SimWorld.State.PAUSED)
+
+
+func test_the_map_marks_only_minefields_the_player_knows() -> void:
+	var w := _table.mission.world
+	var own := SimZone.new(SimZone.Kind.MINEFIELD, Vector2(500, 500), 50.0, Stance.Side.FRIEND, INF)
+	var enemy := SimZone.new(
+		SimZone.Kind.MINEFIELD, Vector2(800, 500), 50.0, Stance.Side.ENEMY, INF
+	)
+	w.add_zone(own)
+	w.add_zone(enemy)
+	w.events.minefield_changed.emit(own)
+	var layer: MinefieldLayer = _table.map.map.get_node("Terrain/Minefields")
+	assert_array(layer._fields).is_equal([own])
+	enemy.spot(Stance.Side.FRIEND)
+	w.events.minefield_changed.emit(enemy)
+	assert_array(layer._fields).is_equal([own, enemy])
+	w.zones.erase(own)
+	w.zones.erase(enemy)
+	w.events.minefield_changed.emit(enemy)
+	assert_array(layer._fields).is_empty()

@@ -150,6 +150,10 @@ func test_engineer_tasks() -> void:
 	assert_int(_one("echo build a bridge").engineer_task).is_equal(EngineerTask.Kind.BRIDGE)
 	assert_int(_one("echo blow the bridge").engineer_task).is_equal(EngineerTask.Kind.DEMOLITION)
 	assert_int(_one("echo place charges").engineer_task).is_equal(EngineerTask.Kind.DEMOLITION)
+	var clear := _one("echo clear the minefield grid 123456")
+	assert_int(clear.kind).is_equal(RadioOrder.Kind.ENGINEER)
+	assert_int(clear.engineer_task).is_equal(EngineerTask.Kind.CLEAR)
+	assert_int(_one("echo breach the mines").engineer_task).is_equal(EngineerTask.Kind.CLEAR)
 
 
 func test_retreat_distance_and_routes() -> void:

@@ -39,6 +39,8 @@ enum Difficulty { EASY, NORMAL, HARD }
 @export var custom_commands: Array[CustomCommand] = []
 ## Orders for each side's commander; a side without one defends where it stands.
 @export var commanders: Array[CommanderIntent] = []
+## Minefields in place when the mission starts.
+@export var minefields: Array[ScenarioMinefield] = []
 
 
 ## Schema history of scenario files; see [ScenarioMigrations].
@@ -77,6 +79,7 @@ func to_dict() -> Dictionary:
 		"custom_commands":
 		custom_commands.map(func(c: CustomCommand) -> Dictionary: return c.to_dict()),
 		"commanders": commanders.map(func(c: CommanderIntent) -> Dictionary: return c.to_dict()),
+		"minefields": minefields.map(func(m: ScenarioMinefield) -> Dictionary: return m.to_dict()),
 	}
 
 
@@ -110,6 +113,8 @@ static func from_dict(r: DictReader) -> ScenarioData:
 		s.custom_commands.append(CustomCommand.from_dict(c))
 	for c in r.children("commanders"):
 		s.commanders.append(CommanderIntent.from_dict(c))
+	for m in r.children("minefields"):
+		s.minefields.append(ScenarioMinefield.from_dict(m))
 	return s
 
 

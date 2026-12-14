@@ -1,8 +1,8 @@
 class_name EngineerTask
 extends RefCounted
-## An engineer job: lay a minefield, blow a crossing or bridge a gap.
+## An engineer job: lay or clear a minefield, blow a crossing or bridge a gap.
 
-enum Kind { MINE, DEMOLITION, BRIDGE }
+enum Kind { MINE, DEMOLITION, BRIDGE, CLEAR }
 
 var unit: SimUnit
 var kind: Kind
@@ -24,3 +24,8 @@ static func ammo_for(k: Kind) -> Ammo.Type:
 		Kind.DEMOLITION:
 			return Ammo.Type.ENGINEER_DEMO
 	return Ammo.Type.ENGINEER_BRIDGE
+
+
+## [param u] has the stores a [param k] task uses up (clearing uses none).
+static func has_stores(u: SimUnit, k: Kind) -> bool:
+	return k == Kind.CLEAR or u.ammo.get(ammo_for(k), 0) >= 1
