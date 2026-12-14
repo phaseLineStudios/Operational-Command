@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://sfmt46l71mce"]
 
-[ext_resource type="Material" path="res://ui/crt/phosphor.tres" id="phos"]
+[ext_resource type="Material" path="res://ui/crt/symbol_glow.tres" id="glow"]
 
 [ext_resource type="Texture2D" uid="uid://ultmqrro1xil" path="res://assets/textures/units/nato_unknown_platoon.png" id="1_7d2gs"]
 [ext_resource type="Script" path="res://ui/menus/unit_card.gd" id="1_b6iiq"]
@@ -48,8 +48,8 @@ selected_style = SubResource("StyleBoxFlat_sel")
 layout_mode = 2
 
 [node name="Icon" type="TextureRect" parent="Row"]
-material = ExtResource("phos")
-custom_minimum_size = Vector2(48, 48)
+material = ExtResource("glow")
+custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
 texture = ExtResource("1_7d2gs")
 expand_mode = 2

@@ -3,7 +3,6 @@
 [ext_resource type="Theme" path="res://assets/themes/crt.tres" id="1_5fj0j"]
 [ext_resource type="Script" path="res://ui/table/loading_screen.gd" id="2_load"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_container.gd" id="3_frame"]
-[ext_resource type="Material" path="res://ui/crt/phosphor.tres" id="4_phos"]
 [ext_resource type="Script" path="res://ui/crt/blink_cursor.gd" id="5_blink"]
 
 [node name="LoadingScreen" type="Control" groups=["crt_screen"]]
@@ -59,7 +58,6 @@ theme_type_variation = &"FramePanel"
 
 [node name="CardImage" type="TextureRect" parent="Frame/Center/Column/Row/ImageFrame"]
 unique_name_in_owner = true
-material = ExtResource("4_phos")
 custom_minimum_size = Vector2(420, 280)
 layout_mode = 2
 expand_mode = 1

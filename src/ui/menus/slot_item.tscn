@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dvyattx2k3rxj"]
 
-[ext_resource type="Material" path="res://ui/crt/phosphor.tres" id="phos"]
+[ext_resource type="Material" path="res://ui/crt/symbol_glow.tres" id="glow"]
 
 [ext_resource type="Script" path="res://ui/menus/slot_item.gd" id="1_hm8yw"]
 [ext_resource type="Theme" path="res://assets/themes/crt.tres" id="1_ykbww"]
@@ -73,8 +73,8 @@ deny_hover_style = SubResource("StyleBoxFlat_qrncy")
 layout_mode = 2
 
 [node name="Icon" type="TextureRect" parent="Row"]
-material = ExtResource("phos")
-custom_minimum_size = Vector2(48, 48)
+material = ExtResource("glow")
+custom_minimum_size = Vector2(56, 56)
 layout_mode = 2
 expand_mode = 2
 

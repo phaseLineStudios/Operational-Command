@@ -3,9 +3,8 @@
 [ext_resource type="Theme" path="res://assets/themes/crt.tres" id="1_0p1xe"]
 [ext_resource type="Script" path="res://ui/menus/mission_select.gd" id="1_f8bqk"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_container.gd" id="2_wh8vx"]
-[ext_resource type="Texture2D" uid="uid://bsppfgcd8ns46" path="res://assets/textures/campaigns/nato_autumn_fire.png" id="3_0p1xe"]
+[ext_resource type="Texture2D" path="res://assets/textures/campaigns/nato_autumn_fire_crt.png" id="3_0p1xe"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_button.gd" id="5_2fh0n"]
-[ext_resource type="Material" path="res://ui/crt/phosphor.tres" id="6_phos"]
 
 [node name="MissionSelect" type="Control" groups=["crt_screen"]]
 layout_mode = 3
@@ -33,7 +32,6 @@ noise_opacity = 0.02
 noise_grain = 1.0
 
 [node name="Map" type="TextureRect" parent="Container"]
-material = ExtResource("6_phos")
 layout_mode = 2
 size_flags_horizontal = 3
 texture = ExtResource("3_0p1xe")
@@ -160,7 +158,6 @@ layout_mode = 2
 size_flags_vertical = 3
 
 [node name="CardImage" type="TextureRect" parent="MissionCard/VBoxContainer/DetailsContainer/HBoxContainer/VBoxContainer/PanelContainer"]
-material = ExtResource("6_phos")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(210, 139.453)
 layout_mode = 2

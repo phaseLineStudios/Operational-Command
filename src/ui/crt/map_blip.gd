@@ -5,7 +5,7 @@ extends Control
 
 ## Where the blip is, in the picture's pixels.
 @export var at_px := Vector2.ZERO
-@export var color := Color(1.0, 0.722, 0.302)
+@export var color := Color(1.0, 0.16, 0.12)
 ## Seconds per ping.
 @export var period := 2.4
 ## Widest ring, in screen pixels.

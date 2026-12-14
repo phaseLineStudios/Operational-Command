@@ -4,7 +4,7 @@
 	"blurb": "Alt-history coup & breakout from Berlin.",
 	"description": "Second test campaign (for now)",
 	"preview_path": "",
-	"scenario_bg_path": "res://assets/textures/campaigns/ddr_berlin_gambit.png",
+	"scenario_bg_path": "res://assets/textures/campaigns/ddr_berlin_gambit_crt.png",
 	"scenarios": ["berlin_airlift"],
 	"order": 1
 }

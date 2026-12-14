@@ -5,7 +5,6 @@
 [ext_resource type="Texture2D" uid="uid://dscafobxdlua5" path="res://assets/textures/ui/whiteboard.png" id="2_siir0"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_button.gd" id="4_h1l70"]
 [ext_resource type="Theme" path="res://assets/themes/crt.tres" id="5_snsoq"]
-[ext_resource type="Material" path="res://ui/crt/phosphor.tres" id="6_phos"]
 
 [node name="Briefing" type="Control" groups=["crt_screen"]]
 layout_mode = 3
@@ -155,7 +154,6 @@ theme_type_variation = &"BarePanel"
 unique_name_in_owner = true
 visible = false
 modulate = Color(1, 1, 1, 0.43137255)
-material = ExtResource("6_phos")
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2

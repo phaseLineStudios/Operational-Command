@@ -2,7 +2,6 @@
 
 [ext_resource type="Theme" path="res://assets/themes/crt.tres" id="1_7x48x"]
 [ext_resource type="Script" path="res://ui/menus/campaign_select.gd" id="1_kfgox"]
-[ext_resource type="Material" path="res://ui/crt/phosphor.tres" id="9_phos"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_container.gd" id="3_oafh1"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_button.gd" id="4_oxcbj"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_item_list.gd" id="5_3vl2t"]
@@ -102,7 +101,6 @@ size_flags_vertical = 3
 
 [node name="CampaignPoster" type="TextureRect" parent="Root/VBoxContainer/HBoxContainer/DetailsRoot/CampaignDetails/PanelContainer"]
 unique_name_in_owner = true
-material = ExtResource("9_phos")
 layout_mode = 2
 size_flags_vertical = 3
 expand_mode = 1
