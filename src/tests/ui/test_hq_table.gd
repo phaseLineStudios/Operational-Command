@@ -56,4 +56,60 @@ func _click(at: Vector2, button: MouseButton, pressed: bool) -> void:
 	e.pressed = pressed
 	e.position = at
 	e.global_position = at
-	get_viewport().push_input(e)
+	get_viewport().push_input(e, true)  # already in viewport space, past the window stretch
+
+
+func test_mission_waits_for_the_clock() -> void:
+	var world := _table.mission.world
+	assert_int(world.state).is_equal(SimWorld.State.PAUSED)
+	_table.clock.set_speed(TableClock.Speed.DOUBLE)
+	assert_int(world.state).is_equal(SimWorld.State.RUNNING)
+	assert_float(world.time_scale).is_equal(2.0)
+	_table.clock.set_speed(TableClock.Speed.PAUSED)
+	assert_int(world.state).is_equal(SimWorld.State.PAUSED)
+
+
+func test_counters_mark_own_units_and_first_contacts() -> void:
+	var world := _table.mission.world
+	var own := world.units.filter(func(u: SimUnit) -> bool: return u.playable)
+	assert_int(_counters().size()).is_equal(own.size())
+	var enemy: SimUnit = world.active_on(Stance.Side.ENEMY)[0]
+	world.events.contact_gained.emit(own[0], enemy)
+	world.events.contact_gained.emit(own[1], enemy)  # already marked
+	var marks := _counters().filter(
+		func(c: UnitCounter) -> bool: return c.affiliation == MilSymbol.Affiliation.ENEMY
+	)
+	assert_int(marks.size()).is_equal(1)
+	var at := _table.map.terrain_to_world(enemy.position_m)
+	assert_float((marks[0] as UnitCounter).global_position.distance_to(at)).is_less(0.1)
+
+
+func test_counters_from_the_drawer_reach_the_triggers() -> void:
+	var dialog: CounterDialog = _table.get_node("UI/CounterDialog")
+	dialog.create_requested.emit(
+		MilSymbol.Affiliation.ENEMY, UnitData.Kind.ARMOR, UnitData.Size.COMPANY, "TANKS"
+	)
+	assert_int(_table.mission.triggers.counters).is_equal(1)
+
+
+func _counters() -> Array[UnitCounter]:
+	var out: Array[UnitCounter] = []
+	for node in _table.get_node("%PhysicsObjects").get_children():
+		if node is UnitCounter:
+			out.append(node)
+	return out
+
+
+func test_eraser_splits_a_stroke() -> void:
+	var drawing: MapDrawing = _table.get_node("Controllers/Drawing")
+	var line := PackedVector2Array()
+	for i in 21:
+		line.append(Vector2(i * 0.01, 0.0))
+	drawing._strokes = [line]
+	drawing._inks = [Color.RED]
+	drawing._erase(Vector2(0.1, 0.0))
+	assert_int(drawing.stroke_count()).is_equal(2)
+	drawing._erase(Vector2(0.05, 0.0))
+	assert_int(drawing.stroke_count()).is_equal(3)
+	drawing._erase(Vector2(0.0, 1.0))  # off the lines
+	assert_int(drawing.stroke_count()).is_equal(3)

@@ -136,3 +136,4 @@ func _on_thunder() -> void:
 func _exit_tree() -> void:
 	for player: AudioStreamPlayer in _ambient + _precip + _wind:
 		player.stop()  # a loop still playing at quit keeps its stream alive
+		player.stream = null

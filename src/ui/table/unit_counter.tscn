@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/table/unit_counter.gd" id="1_counter"]
+[ext_resource type="PackedScene" path="res://assets/models/unit_counter/UnitCounter.glb" id="2_mesh"]
+[ext_resource type="FontFile" path="res://assets/fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf" id="3_font"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_counter"]
+rough = true
+absorbent = true
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_counter"]
+size = Vector3(0.022, 0.0022, 0.022)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_face"]
+bg_color = Color(0.612, 0.682, 0.722, 1)
+
+[sub_resource type="FontVariation" id="FontVariation_callsign"]
+base_font = ExtResource("3_font")
+variation_embolden = 0.5
+spacing_glyph = 4
+
+[node name="UnitCounter" type="RigidBody3D"]
+collision_layer = 2
+collision_mask = 3
+physics_material_override = SubResource("PhysicsMaterial_counter")
+continuous_cd = true
+script = ExtResource("1_counter")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_counter")
+
+[node name="Mesh" parent="." instance=ExtResource("2_mesh")]
+transform = Transform3D(-2.8849518e-08, 0, -0.66, 0, 0.66, 0, 0.66, 0, -2.8849518e-08, 0, 0, 0)
+
+[node name="FaceRenderer" type="SubViewport" parent="."]
+disable_3d = true
+transparent_bg = true
+size = Vector2i(1024, 1024)
+render_target_update_mode = 0
+
+[node name="Background" type="PanelContainer" parent="FaceRenderer"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_face")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="FaceRenderer/Background"]
+layout_mode = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="Symbol" type="TextureRect" parent="FaceRenderer/Background/VBoxContainer"]
+unique_name_in_owner = true
+modulate = Color(0, 0, 0, 1)
+custom_minimum_size = Vector2(512, 512)
+layout_mode = 2
+size_flags_vertical = 3
+expand_mode = 4
+stretch_mode = 5
+
+[node name="Control" type="Control" parent="FaceRenderer/Background/VBoxContainer"]
+custom_minimum_size = Vector2(0, 150)
+layout_mode = 2
+
+[node name="VBoxContainer2" type="VBoxContainer" parent="FaceRenderer/Background"]
+layout_mode = 2
+
+[node name="Control" type="Control" parent="FaceRenderer/Background/VBoxContainer2"]
+custom_minimum_size = Vector2(0, 800)
+layout_mode = 2
+
+[node name="Callsign" type="Label" parent="FaceRenderer/Background/VBoxContainer2"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_fonts/font = SubResource("FontVariation_callsign")
+theme_override_font_sizes/font_size = 200
+text = "ALPHA"
+horizontal_alignment = 1

@@ -29,6 +29,7 @@ driver/enable_input=true
 
 Log="*res://core/log/log_service.gd"
 Content="*res://services/content_service.gd"
+Display="*res://services/display_service.gd"
 SpeechToText="*res://services/speech/speech_to_text_service.gd"
 TextToSpeech="*res://services/speech/text_to_speech_service.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"

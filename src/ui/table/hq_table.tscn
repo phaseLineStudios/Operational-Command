@@ -41,6 +41,14 @@
 [ext_resource type="Texture2D" path="res://assets/textures/environment/starmap_8k.jpg" id="43_66gqg"]
 [ext_resource type="Script" path="res://ui/table/environment/sky_preset.gd" id="44_hovgm"]
 [ext_resource type="Texture2D" path="res://assets/textures/tex_rain_circle.png" id="50_idixg"]
+[ext_resource type="Script" path="res://ui/table/table_clock.gd" id="60_clock"]
+[ext_resource type="FontFile" path="res://assets/fonts/dseg7/DSEG7Classic-Bold.ttf" id="61_lcd"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/button_pause.png" id="62_pause"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/button_play.png" id="63_play"]
+[ext_resource type="Texture2D" path="res://assets/textures/ui/button_skip.png" id="64_skip"]
+[ext_resource type="Script" path="res://ui/table/map_drawing.gd" id="65_drawing"]
+[ext_resource type="Script" path="res://ui/table/counter_drawer.gd" id="66_counters"]
+[ext_resource type="PackedScene" path="res://ui/table/counter_dialog.tscn" id="67_dialog"]
 [sub_resource type="BoxShape3D" id="BoxShape3D_qevx8"]
 size = Vector3(1, 0.75, 0.7)
 
@@ -726,6 +734,31 @@ metadata/_edit_lock_ = true
 transform = Transform3D(1, 0, 0, 0, 0.809017, 0.58778524, 0, -0.58778524, 0.809017, 0, 0, 0.20071936)
 current = true
 
+[node name="Clock" type="Node" parent="Controllers" node_paths=PackedStringArray("timer")]
+unique_name_in_owner = true
+script = ExtResource("60_clock")
+timer = NodePath("../../StaticObjects/Timer")
+press_depth = 0.005
+collision_box_position = Vector3(0, 0.06, 0)
+button_sound_pitch_variation = 0.05
+lcd_font = ExtResource("61_lcd")
+lcd_letter_spacing = 2
+pause_icon = ExtResource("62_pause")
+play_icon = ExtResource("63_play")
+fastforward_icon = ExtResource("64_skip")
+
+[node name="Drawing" type="Node" parent="Controllers"]
+unique_name_in_owner = true
+script = ExtResource("65_drawing")
+
+[node name="Counters" type="Node" parent="Controllers" node_paths=PackedStringArray("drawer", "dialog", "spawn_point", "props")]
+unique_name_in_owner = true
+script = ExtResource("66_counters")
+drawer = NodePath("../../StaticObjects/UnitCounterDrawer")
+dialog = NodePath("../../UI/CounterDialog")
+spawn_point = NodePath("../../PhysicsObjects/CounterSpawnLocation")
+props = NodePath("../../PhysicsObjects")
+
 [node name="EnvironmentController" type="WorldEnvironment" parent="Controllers" node_paths=PackedStringArray("sun_moon_parent", "sun_root", "moon_root", "sun", "moon", "env_anchor", "weather", "rain_node")]
 unique_name_in_owner = true
 environment = SubResource("Environment_idixg")
@@ -808,6 +841,9 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="UI" type="CanvasLayer" parent="."]
+
+[node name="CounterDialog" parent="UI" instance=ExtResource("67_dialog")]
+visible = false
 
 [editable path="Tent/Mesh"]
 [editable path="StaticObjects/Radio"]

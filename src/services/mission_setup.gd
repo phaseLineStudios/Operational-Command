@@ -1,0 +1,47 @@
+class_name MissionSetup
+extends RefCounted
+## Builds a [Mission] from content: the scenario's map and units, plus the player's units in the
+## deployment slots.
+
+
+## A mission of [param s] with [param assignments] (slot key -> unit id) deployed as the
+## player's units; null if the scenario has no map. [param seed] 0 is random.
+static func build(s: ScenarioData, assignments: Dictionary[String, String], seed := 0) -> Mission:
+	var terrain := Content.terrain(s.terrain_id)
+	if terrain == null:
+		Log.error("mission", "scenario '%s' has no map '%s'" % [s.id, s.terrain_id])
+		return null
+	var w := SimWorld.new(
+		terrain, Content.all_brushes(), Content.terrain_effects(), Content.ammo_damage(), seed
+	)
+	var templates: Dictionary[String, UnitData] = {}
+	for p in s.units:
+		var t := Content.unit(p.unit_id)
+		if t:
+			templates[p.unit_id] = t
+	w.load_scenario(s, templates)
+	for slot in s.deployment.slots:
+		var unit_id: String = assignments.get(slot.key, "")
+		var t := Content.unit(unit_id)
+		if t == null:
+			continue
+		var p := PlacedUnit.new()
+		p.id = slot.key
+		p.unit_id = t.id
+		p.callsign = slot.callsign
+		p.position_m = slot.start_position_m
+		p.playable = true
+		w.add_unit(SimUnit.create(p, t))
+	return Mission.new(w, s, Content.voice_lines(), seed)
+
+
+## For each slot, the first recruitable unit its roles allow (a stand-in for the player's pick).
+static func default_assignments(s: ScenarioData) -> Dictionary[String, String]:
+	var out: Dictionary[String, String] = {}
+	for slot in s.deployment.slots:
+		for id in s.deployment.recruit_ids:
+			var t := Content.unit(id)
+			if t and t.role in slot.allowed_roles:
+				out[slot.key] = id
+				break
+	return out
