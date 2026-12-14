@@ -15,6 +15,7 @@ corner_radius_bottom_left = 3
 corner_detail = 5
 
 [node name="CounterConfigDialog" type="Window"]
+visible = false
 oversampling_override = 1.0
 size = Vector2i(400, 200)
 script = ExtResource("1_urobj")

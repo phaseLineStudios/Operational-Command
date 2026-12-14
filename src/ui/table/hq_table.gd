@@ -4,6 +4,9 @@ extends Node3D
 ## Plays one [Mission]: moves it on every frame, keeps the sky at its time of day and tells its
 ## triggers what the player drew and made. The mission starts paused; the clock starts it.
 
+## The mission is set up and on the table.
+signal loaded
+
 ## Seconds after loading before props make impact sounds (they settle onto the table first).
 const QUIET_START_S := 1.0
 ## Height above the map where counters are dropped, in metres.
@@ -12,7 +15,7 @@ const COUNTER_DROP_M := 0.05
 ## The scenario played until the mission flow (phase 7) passes one in.
 @export var scenario_id := "us_crested_cap"
 
-## The mission being played; null if the scenario could not be loaded.
+## The mission being played; null while loading or if the scenario could not be loaded.
 var mission: Mission
 
 var _spotted: Dictionary[SimUnit, bool] = {}
@@ -22,6 +25,11 @@ var _spotted: Dictionary[SimUnit, bool] = {}
 @onready var clock: TableClock = %Clock
 @onready var drawing: MapDrawing = %Drawing
 @onready var counters: CounterDrawer = %Counters
+@onready var documents: TableDocuments = %Documents
+@onready var radio: TableRadio = %RadioController
+@onready var subtitles: RadioSubtitles = %RadioSubtitles
+@onready var dialog: MissionDialog = %MissionDialog
+@onready var loading: LoadingScreen = %LoadingScreen
 
 
 func _ready() -> void:
@@ -32,29 +40,61 @@ func _ready() -> void:
 	play(scenario, MissionSetup.default_assignments(scenario))
 
 
-## Set the table up for [param scenario] with [param assignments] (slot key -> unit id).
+## Set the table up for [param scenario] with [param assignments] (slot key -> unit id), behind
+## the loading screen; [signal loaded] when the mission is on the table.
 func play(scenario: ScenarioData, assignments: Dictionary[String, String]) -> void:
-	mission = MissionSetup.build(scenario, assignments)
-	if mission == null:
+	loading.open(scenario, "Initializing mission")
+	await _next_step()
+	var m := MissionSetup.build(scenario, assignments)
+	if m == null:
+		loading.say("This mission could not be loaded.")
 		return
-	var world := mission.world
+	var world := m.world
+	loading.say("Initializing terrain")
+	await _next_step()
 	map.show_terrain(world.terrain)
 	map.map.show_drawings(scenario.drawings)
 	drawing.show_scenario(scenario.drawings)
 	sky.set_weather(scenario.weather, scenario.start_time.get_slice("-", 1).to_int())
 	world.navigation.changed.connect(map.refresh)
+	loading.say("Planning routes")
+	await _next_step()
+	MissionSetup.warm_paths(world)
+	loading.say("Initializing radio")
+	await _next_step()
+	documents.show_mission(m, scenario.briefing)
+	m.radio.transmission_heard.connect(_on_transmission_heard)
+	m.radio.message_sent.connect(_on_message_sent)
+	radio.tune(m.radio)
+	subtitles.listen(m.radio)
+	radio.talking.connect(_on_talking)
+	radio.partial_heard.connect(subtitles.show_partial)
+	radio.heard.connect(subtitles.show_result)
+	subtitles.typed.connect(radio.send)
+	m.triggers.dialog_opened.connect(_on_dialog_opened)
+	dialog.closed.connect(m.triggers.close_dialog)
+	loading.say("Placing unit counters")
+	await _next_step()
 	world.events.contact_gained.connect(_on_contact_gained)
 	drawing.strokes_changed.connect(_on_strokes_changed)
 	counters.counter_made.connect(_on_counter_made)
 	for u in world.units:
 		if u.playable:
 			_place_counter(MilSymbol.Affiliation.FRIEND, u, u.position_m)
+	mission = m
 	world.start()
 	clock.world = world
+	loading.hide()
+	loaded.emit()
 	await get_tree().create_timer(QUIET_START_S).timeout
 	for node in %PhysicsObjects.get_children():
 		if node is TableProp:
 			(node as TableProp).sounds_enabled = true
+
+
+## Let a frame draw, so the loading screen shows its new message.
+func _next_step() -> void:
+	await get_tree().process_frame
 
 
 func _process(delta: float) -> void:
@@ -87,3 +127,42 @@ func _on_strokes_changed(count: int) -> void:
 
 func _on_counter_made(count: int) -> void:
 	mission.triggers.counters = count
+
+
+func _on_transmission_heard(text: String, _orders: Array[RadioOrder]) -> void:
+	documents.add_transcript("PLAYER", text)
+
+
+func _on_message_sent(message: RadioMessage) -> void:
+	documents.add_transcript(message.unit.callsign if message.unit else "HQ", message.text)
+
+
+func _on_talking(on: bool) -> void:
+	if on:
+		subtitles.show_partial("")
+
+
+func _on_dialog_opened(d: ScriptDialog) -> void:
+	var item: Node = null
+	if d.target != "":
+		item = get_node_or_null(d.target)
+		if item == null:
+			item = find_child(d.target.trim_prefix("%"), true, false)
+		if item == null:
+			Log.warn("table", "dialog points at unknown item '%s'" % d.target)
+	var point := Callable()
+	if item or d.position_m.is_finite():
+		point = _screen_point.bind(item, d.position_m)
+	dialog.open(d.text, point)
+
+
+## Where a dialog's line ends on screen: at [param item] if set, else at map point
+## [param at_m]; INF if neither is on screen.
+func _screen_point(item: Node, at_m: Vector2) -> Vector2:
+	if item is Control:
+		return (item as Control).get_global_rect().get_center()
+	var camera := get_viewport().get_camera_3d()
+	if item is Node3D:
+		var p := (item as Node3D).global_position
+		return camera.unproject_position(p) if not camera.is_position_behind(p) else Vector2.INF
+	return map.terrain_to_screen(at_m)

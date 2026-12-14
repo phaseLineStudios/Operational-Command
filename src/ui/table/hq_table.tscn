@@ -49,6 +49,17 @@
 [ext_resource type="Script" path="res://ui/table/map_drawing.gd" id="65_drawing"]
 [ext_resource type="Script" path="res://ui/table/counter_drawer.gd" id="66_counters"]
 [ext_resource type="PackedScene" path="res://ui/table/counter_dialog.tscn" id="67_dialog"]
+[ext_resource type="Script" path="res://ui/table/documents/table_documents.gd" id="68_docs"]
+[ext_resource type="AudioStream" path="res://audio/sfx/sfx_paper_flip_01.wav" id="69_flip1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/sfx_paper_flip_02.wav" id="69_flip2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/sfx_paper_flip_03.wav" id="69_flip3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/sfx_paper_flip_04.wav" id="69_flip4"]
+[ext_resource type="Script" path="res://ui/table/table_radio.gd" id="70_radio"]
+[ext_resource type="AudioStream" path="res://audio/sfx/sfx_radio_noise_loop.wav" id="71_noise"]
+[ext_resource type="AudioStream" path="res://audio/sfx/sfx_radio_end.wav" id="72_squelch"]
+[ext_resource type="PackedScene" path="res://ui/table/radio_subtitles.tscn" id="73_subtitles"]
+[ext_resource type="PackedScene" path="res://ui/table/mission_dialog.tscn" id="74_dialog"]
+[ext_resource type="PackedScene" path="res://ui/table/loading_screen.tscn" id="75_loading"]
 [sub_resource type="BoxShape3D" id="BoxShape3D_qevx8"]
 size = Vector3(1, 0.75, 0.7)
 
@@ -759,6 +770,35 @@ dialog = NodePath("../../UI/CounterDialog")
 spawn_point = NodePath("../../PhysicsObjects/CounterSpawnLocation")
 props = NodePath("../../PhysicsObjects")
 
+[node name="Documents" type="Node" parent="Controllers" node_paths=PackedStringArray("intel", "transcript", "briefing")]
+unique_name_in_owner = true
+script = ExtResource("68_docs")
+intel = NodePath("../../PhysicsObjects/IntelDoc")
+transcript = NodePath("../../PhysicsObjects/TranscriptDoc")
+briefing = NodePath("../../PhysicsObjects/BriefingDoc")
+turn_sounds = Array[AudioStream]([ExtResource("69_flip1"), ExtResource("69_flip2"), ExtResource("69_flip3"), ExtResource("69_flip4")])
+
+[node name="RadioController" type="Node" parent="Controllers" node_paths=PackedStringArray("voice", "noise", "squelch")]
+unique_name_in_owner = true
+script = ExtResource("70_radio")
+voice = NodePath("Voice")
+noise = NodePath("Noise")
+squelch = NodePath("Squelch")
+
+[node name="Voice" type="AudioStreamPlayer3D" parent="Controllers/RadioController"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31213963, 0.80743265, -0.14403522)
+bus = &"Radio"
+
+[node name="Noise" type="AudioStreamPlayer3D" parent="Controllers/RadioController"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31213963, 0.80743265, -0.14403522)
+bus = &"Radio"
+stream = ExtResource("71_noise")
+
+[node name="Squelch" type="AudioStreamPlayer3D" parent="Controllers/RadioController"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31213963, 0.80743265, -0.14403522)
+bus = &"Radio"
+stream = ExtResource("72_squelch")
+
 [node name="EnvironmentController" type="WorldEnvironment" parent="Controllers" node_paths=PackedStringArray("sun_moon_parent", "sun_root", "moon_root", "sun", "moon", "env_anchor", "weather", "rain_node")]
 unique_name_in_owner = true
 environment = SubResource("Environment_idixg")
@@ -843,6 +883,15 @@ mouse_filter = 2
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="CounterDialog" parent="UI" instance=ExtResource("67_dialog")]
+
+[node name="RadioSubtitles" parent="UI" instance=ExtResource("73_subtitles")]
+unique_name_in_owner = true
+
+[node name="MissionDialog" parent="UI" instance=ExtResource("74_dialog")]
+unique_name_in_owner = true
+
+[node name="LoadingScreen" parent="UI" instance=ExtResource("75_loading")]
+unique_name_in_owner = true
 visible = false
 
 [editable path="Tent/Mesh"]

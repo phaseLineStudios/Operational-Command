@@ -7,6 +7,7 @@ func before() -> void:
 	var scene: PackedScene = load("res://ui/table/hq_table.tscn")
 	_table = scene.instantiate()
 	add_child(_table)
+	await _table.loaded
 
 
 func after() -> void:

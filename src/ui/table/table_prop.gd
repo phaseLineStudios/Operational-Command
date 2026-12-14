@@ -158,12 +158,13 @@ func handle_inspect_input(event: InputEvent) -> bool:
 		return true
 	var uv := _paper_uv(hit)
 	if uv.is_finite():
-		var forward := InputEventMouseButton.new()
-		forward.button_index = mb.button_index
-		forward.pressed = true
-		forward.position = uv * Vector2(document_viewport.size)
-		forward.global_position = forward.position
-		document_viewport.push_input(forward)
+		for down: bool in [true, false]:  # a click: buttons act on release
+			var forward := InputEventMouseButton.new()
+			forward.button_index = mb.button_index
+			forward.pressed = down
+			forward.position = uv * Vector2(document_viewport.size)
+			forward.global_position = forward.position
+			document_viewport.push_input(forward)
 	return true
 
 
@@ -190,7 +191,8 @@ func _ray(screen: Vector2) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(params)
 
 
-## Where on the paper [param hit] landed, as UV; INF if not on the paper.
+## Where on the paper [param hit] landed, as UV; INF if not on the paper. The paper is one flat
+## sheet, so the hit is placed against its first triangle (a box collider names no face).
 func _paper_uv(hit: Dictionary) -> Vector2:
 	var mi: MeshInstance3D = null
 	for child in get_node("Mesh").get_children():
@@ -204,21 +206,16 @@ func _paper_uv(hit: Dictionary) -> Vector2:
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var face: int = hit.get("face_index", -1)
-	var i := PackedInt32Array([face * 3, face * 3 + 1, face * 3 + 2])
-	if not indices.is_empty():
-		if face < 0 or face * 3 + 2 >= indices.size():
-			return Vector2.INF
-		i = PackedInt32Array([indices[face * 3], indices[face * 3 + 1], indices[face * 3 + 2]])
-	if face < 0 or i[2] >= verts.size() or i[1] >= verts.size() or i[0] >= verts.size():
-		return Vector2.INF
+	var i := indices if not indices.is_empty() else PackedInt32Array([0, 1, 2])
+	var local := mi.to_local(hit["position"] as Vector3)
 	var w := Geometry3D.get_triangle_barycentric_coords(
-		hit["position"] as Vector3,
-		mi.to_global(verts[i[0]]),
-		mi.to_global(verts[i[1]]),
-		mi.to_global(verts[i[2]])
+		local, verts[i[0]], verts[i[1]], verts[i[2]]
 	)
-	return uvs[i[0]] * w.x + uvs[i[1]] * w.y + uvs[i[2]] * w.z
+	var uv := uvs[i[0]] * w.x + uvs[i[1]] * w.y + uvs[i[2]] * w.z
+	var bounds := Rect2(uvs[0], Vector2.ZERO)
+	for u in uvs:
+		bounds = bounds.expand(u)
+	return uv if bounds.grow(0.001).has_point(uv) else Vector2.INF
 
 
 #endregion

@@ -267,3 +267,15 @@ func test_mission_and_radio_are_freed_when_dropped() -> void:
 	net = null
 	assert_object(world_ref.get_ref()).is_null()
 	assert_object(net_ref.get_ref()).is_null()
+
+
+func test_nothing_is_sent_while_a_message_is_on_air() -> void:
+	var net := _net()
+	net.broadcast("first")
+	net.broadcast("second")
+	net.on_air = true
+	_drain(net, 10.0)
+	assert_array(sent).is_empty()
+	net.on_air = false
+	net.update(0.5)
+	assert_array(sent).is_equal(["first"])

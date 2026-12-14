@@ -27,6 +27,8 @@ var queue := RadioQueue.new()
 var clock_s: float = 0.0
 ## The last thing the player said.
 var last_transmission: String = ""
+## A message is still being spoken: the next one waits (the clock still runs).
+var on_air := false
 
 
 func _init(
@@ -71,6 +73,8 @@ func broadcast(text: String, unit: SimUnit = null) -> void:
 func update(real_dt: float) -> void:
 	clock_s += real_dt
 	replies.now_s = clock_s
+	if on_air:
+		return
 	var m := queue.pop(clock_s)
 	if m != null:
 		message_sent.emit(m)

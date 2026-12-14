@@ -49,6 +49,8 @@ func set_vocabulary(words: PackedStringArray) -> void:
 	var list := JSON.stringify(words)
 	if _recogniser == null:
 		_recogniser = ClassDB.instantiate("Vosk")
+		if _recogniser is Node:
+			add_child(_recogniser as Node)  # freed with the service, not left stray
 		_recogniser.call("init_wordlist", ProjectSettings.globalize_path(MODEL_PATH), list)
 	else:
 		_recogniser.call("set_wordlist", list)

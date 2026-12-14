@@ -198,3 +198,11 @@ func test_vocabulary_has_only_words_the_speech_model_knows() -> void:
 		assert_bool(w in vocab).override_failure_message(w).is_false()
 	var missing := SpeechVocabulary.missing(vocab)
 	assert_array(Array(missing)).is_empty()
+
+
+func test_subtitles_show_numbers_as_digits() -> void:
+	assert_str(parser.with_digits("Alpha move north five hundred meters")).is_equal(
+		"alpha move north 500 meters"
+	)
+	assert_str(parser.with_digits("grid six two one eight five four")).is_equal("grid 621854")
+	assert_str(parser.with_digits("bravo report status")).is_equal("bravo report status")

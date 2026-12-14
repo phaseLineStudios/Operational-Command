@@ -1,0 +1,85 @@
+extends GdUnitTestSuite
+
+var _table: HQTable
+
+
+func before() -> void:
+	var scene: PackedScene = load("res://ui/table/hq_table.tscn")
+	_table = scene.instantiate()
+	add_child(_table)
+	await _table.loaded
+
+
+func after() -> void:
+	_table.free()
+
+
+func test_blocks_fill_pages_without_splitting() -> void:
+	var tops := PackedFloat32Array([0, 100, 200, 250, 600])
+	var runs := DocumentFace.page_runs(tops, 200.0)
+	assert_array(runs).is_equal([Vector2i(0, 2), Vector2i(2, 3), Vector2i(3, 4)])
+
+
+func test_briefing_marks_objective_states() -> void:
+	var m := _table.mission
+	var briefing := Content.scenario(_table.scenario_id).briefing
+	var first := briefing.objectives[0]
+	m.objectives.set_state(first.id, MissionObjectives.State.SUCCESS)
+	var pages := TableDocuments.briefing_pages(briefing, m.objectives)
+	assert_str("\n".join(pages[1])).contains("[✓] " + first.title)
+	assert_str("\n".join(pages[0])).contains("FRAGMENTARY ORDER")
+
+
+func test_transcript_pages_follow_new_entries() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var docs: TableDocuments = _table.get_node("%Documents")
+	var paper: TableProp = _table.get_node("%TranscriptDoc")
+	var face: DocumentFace = paper.document_viewport.get_child(0)
+	for i in 30:
+		docs.add_transcript("ALPHA", "moving out, entry %d" % i)
+	assert_int(face.page_count()).is_greater(1)
+	assert_int(face.page).is_equal(face.page_count() - 1)
+	face.turn(-1)
+	docs.add_transcript("BRAVO", "contact")
+	assert_int(face.page).is_equal(face.page_count() - 2)  # a reader of old pages stays put
+
+
+func test_typed_order_goes_out_and_is_written_down() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var paper: TableProp = _table.get_node("%TranscriptDoc")
+	var face: DocumentFace = paper.document_viewport.get_child(0)
+	face.turn(face.page_count())  # follow the newest page
+	var subtitles: RadioSubtitles = _table.get_node("%RadioSubtitles")
+	subtitles.typed.emit("Alpha move north five hundred meters")
+	assert_str(_table.mission.radio.last_transmission).is_equal(
+		"Alpha move north five hundred meters"
+	)
+	var label: Label = subtitles.get_node("%SubtitleLabel")
+	assert_str(label.text).is_equal("alpha move north 500 meters")
+	var page: RichTextLabel = face.get_node("%PaperContent")
+	assert_str(page.text).contains("[PLAYER]")
+
+
+func test_script_dialog_pauses_points_and_closes() -> void:
+	var world := _table.mission.world
+	world.resume()
+	var d := ScriptDialog.new("Call the radio.", true, Vector2.INF, "%Radio")
+	_table.mission.triggers.open_dialog(d)
+	var dialog: MissionDialog = _table.get_node("%MissionDialog")
+	assert_bool(dialog.visible).is_true()
+	assert_int(world.state).is_equal(SimWorld.State.PAUSED)
+	var ok: Button = dialog.get_node("%OkButton")
+	ok.pressed.emit()
+	assert_bool(dialog.visible).is_false()
+	assert_bool(d.closed).is_true()
+	assert_int(world.state).is_equal(SimWorld.State.RUNNING)
+	world.pause()
+
+
+func test_dialog_line_leaves_the_box_toward_the_point() -> void:
+	var box := Rect2(0, 0, 100, 50)
+	assert_vector(MissionDialog.edge_toward(box, Vector2(250, 25))).is_equal(Vector2(100, 25))
+	assert_vector(MissionDialog.edge_toward(box, Vector2(50, -100))).is_equal(Vector2(50, 0))
+	assert_vector(MissionDialog.edge_toward(box, Vector2(10, 10))).is_equal(Vector2(50, 25))

@@ -45,3 +45,11 @@ static func default_assignments(s: ScenarioData) -> Dictionary[String, String]:
 				out[slot.key] = id
 				break
 	return out
+
+
+## Build the path grids [param world]'s units plan on now (loading) rather than on the first
+## orders and commander plans of the mission.
+static func warm_paths(world: SimWorld) -> void:
+	for u in world.units:
+		for route: PathGrid.Route in [PathGrid.Route.ROADS, PathGrid.Route.SHORTEST]:
+			world.paths.grid_for(u, route)

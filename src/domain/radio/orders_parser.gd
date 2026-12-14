@@ -39,6 +39,19 @@ func parse(text: String) -> Array[RadioOrder]:
 	return orders
 
 
+## [param text] in lower case with spoken numbers written as digits, for subtitles:
+## "alpha move north five hundred" -> "alpha move north 500".
+func with_digits(text: String) -> String:
+	var words := RadioGrammar.split(text)
+	var out := PackedStringArray()
+	var i := 0
+	while i < words.size():
+		var n := _number(words, i)
+		out.append(str(n[0]) if n[1] > 0 else words[i])
+		i += maxi(n[1], 1)
+	return " ".join(out)
+
+
 func _orders(tokens: PackedStringArray) -> Array[RadioOrder]:
 	var out: Array[RadioOrder] = []
 	var cur := RadioOrder.new()
