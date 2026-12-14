@@ -150,7 +150,12 @@ func reload() -> void:
 func _fetch(kind: String, id: String) -> Resource:
 	var cache := _kind_cache(kind)
 	if not cache.has(id):
-		cache[id] = _load(kind, "%s/%s/%s.json" % [data_dir, kind, id])
+		var res := _load(kind, "%s/%s/%s.json" % [data_dir, kind, id])
+		# Content is looked up by file name, so that is its id whatever the file says.
+		if res and "id" in res and res.get("id") != id:
+			Log.warn(_CATEGORY, "%s '%s' says its id is '%s'" % [kind, id, res.get("id")])
+			res.set("id", id)
+		cache[id] = res
 	return cache[id]
 
 

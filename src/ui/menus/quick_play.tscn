@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://assets/themes/menu.theme" id="1_theme"]
+[ext_resource type="Script" path="res://ui/menus/quick_play.gd" id="2_script"]
+[ext_resource type="Script" path="res://ui/controls/oc_menu_container.gd" id="3_container"]
+[ext_resource type="Script" path="res://ui/controls/oc_menu_button.gd" id="4_button"]
+[ext_resource type="Script" path="res://ui/controls/oc_menu_item_list.gd" id="5_list"]
+
+[node name="QuickPlay" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Root" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_container")
+
+[node name="VBox" type="VBoxContainer" parent="Root"]
+layout_mode = 2
+
+[node name="Options" type="HBoxContainer" parent="Root/VBox"]
+layout_mode = 2
+
+[node name="Back" type="Button" parent="Root/VBox/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Back to Main Menu"
+script = ExtResource("4_button")
+
+[node name="Spacer" type="Control" parent="Root/VBox/Options"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Start" type="Button" parent="Root/VBox/Options"]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+text = "Start Scenario"
+script = ExtResource("4_button")
+
+[node name="Body" type="HBoxContainer" parent="Root/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ScenarioList" type="ItemList" parent="Root/VBox/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 0)
+layout_mode = 2
+script = ExtResource("5_list")
+
+[node name="Details" type="VBoxContainer" parent="Root/VBox/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Preview" type="TextureRect" parent="Root/VBox/Body/Details"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 300)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Difficulty" type="Label" parent="Root/VBox/Body/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Description" type="RichTextLabel" parent="Root/VBox/Body/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+bbcode_enabled = true
+text = "No standalone scenarios yet: scenarios made in the scenario editor that belong to no campaign appear here."

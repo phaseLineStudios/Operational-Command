@@ -12,7 +12,7 @@ const QUIET_START_S := 1.0
 ## Height above the map where counters are dropped, in metres.
 const COUNTER_DROP_M := 0.05
 
-## The scenario played until the mission flow (phase 7) passes one in.
+## The scenario played when the table is run on its own (no scenario chosen in the menus).
 @export var scenario_id := "us_crested_cap"
 
 ## The mission being played; null while loading or if the scenario could not be loaded.
@@ -30,9 +30,13 @@ var _spotted: Dictionary[SimUnit, bool] = {}
 @onready var subtitles: RadioSubtitles = %RadioSubtitles
 @onready var dialog: MissionDialog = %MissionDialog
 @onready var loading: LoadingScreen = %LoadingScreen
+@onready var pause: PauseMenu = %PauseMenu
 
 
 func _ready() -> void:
+	if Session.scenario:
+		play(Session.scenario, Session.assignments, Session.states)
+		return
 	var scenario := Content.scenario(scenario_id)
 	if scenario == null:
 		Log.error("table", "no scenario '%s'" % scenario_id)
@@ -40,12 +44,17 @@ func _ready() -> void:
 	play(scenario, MissionSetup.default_assignments(scenario))
 
 
-## Set the table up for [param scenario] with [param assignments] (slot key -> unit id), behind
-## the loading screen; [signal loaded] when the mission is on the table.
-func play(scenario: ScenarioData, assignments: Dictionary[String, String]) -> void:
+## Set the table up for [param scenario] with [param assignments] (slot key -> unit id) starting
+## from [param states] (by unit id), behind the loading screen; [signal loaded] when the mission
+## is on the table.
+func play(
+	scenario: ScenarioData,
+	assignments: Dictionary[String, String],
+	states: Dictionary[String, UnitState] = {}
+) -> void:
 	loading.open(scenario, "Initializing mission")
 	await _next_step()
-	var m := MissionSetup.build(scenario, assignments)
+	var m := MissionSetup.build(scenario, assignments, 0, states)
 	if m == null:
 		loading.say("This mission could not be loaded.")
 		return
@@ -83,6 +92,7 @@ func play(scenario: ScenarioData, assignments: Dictionary[String, String]) -> vo
 		if u.playable:
 			_place_counter(MilSymbol.Affiliation.FRIEND, u, u.position_m)
 	mission = m
+	m.ended.connect(_on_mission_ended.unbind(1))
 	_on_minefield_changed()
 	world.start()
 	clock.world = world
@@ -97,6 +107,20 @@ func play(scenario: ScenarioData, assignments: Dictionary[String, String]) -> vo
 ## Let a frame draw, so the loading screen shows its new message.
 func _next_step() -> void:
 	await get_tree().process_frame
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# The table's root hears a key last: Esc that closed a prop or the map read view is used up.
+	if event.is_action_pressed(&"pause_menu") and mission:
+		get_viewport().set_input_as_handled()
+		pause.open()
+
+
+func _on_mission_ended() -> void:
+	Session.mission_over(mission)
+	await get_tree().create_timer(2.0).timeout
+	# shortcut: back to mission select until the debrief screen (phase 7d) exists.
+	Session.leave_mission()
 
 
 func _process(delta: float) -> void:

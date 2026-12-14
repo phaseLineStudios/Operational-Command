@@ -404,3 +404,5 @@ Carried to later phases:
 - Outcome is based on score against the scenario's total objective points: SUCCESS at 80 % or more, PARTIAL at 50 % or more, FAILED below (ABORTED when the player quits). SUCCESS and PARTIAL complete the mission and unlock the next one.
 - One commendation per debrief, +25 XP to the recipient (the old Assign button could be clicked again and again). Experience stays cosmetic.
 - Destroyed campaign units stay in the pool at 0 strength; they can be rebuilt from the replacement pool and cannot be deployed at 0.
+- Quick play (main menu SCENARIOS) lists only scenarios that belong to no campaign (none yet); fresh units, nothing saved.
+- The pause menu pauses the mission while open; Resume returns to the table clock's setting.

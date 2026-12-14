@@ -1,0 +1,37 @@
+extends Control
+## The main menu: campaign, quick play, (multiplayer, not built), the editors, settings, quit.
+
+var _editors: VBoxContainer
+
+@onready var _menu: VBoxContainer = %MenuContainer
+@onready var _editor: OCMenuButton = %EditorButton
+
+
+func _ready() -> void:
+	Audio.play_music(Audio.menu_music)
+	(%CampaignButton as Button).pressed.connect(Session.goto.bind(Session.Screen.CAMPAIGN_SELECT))
+	var quick := %ScenariosButton as Button
+	quick.disabled = false
+	quick.pressed.connect(Session.goto.bind(Session.Screen.QUICK_PLAY))
+	(%MultiplayerButton as Button).disabled = true
+	(%SettingsButton as Button).pressed.connect(Session.goto.bind(Session.Screen.SETTINGS))
+	(%CloseButton as Button).pressed.connect(get_tree().quit)
+	_build_editor_menu()
+
+
+## The editors open in a list below the Editor button.
+func _build_editor_menu() -> void:
+	var wrapper := VBoxContainer.new()
+	_menu.add_child(wrapper)
+	_menu.move_child(wrapper, _editor.get_index())
+	_editor.reparent(wrapper)
+	_editors = VBoxContainer.new()
+	_editors.visible = false
+	_editors.add_theme_constant_override("separation", 6)
+	wrapper.add_child(_editors)
+	for title: String in ["Campaign Editor", "Scenario Editor", "Terrain Editor"]:
+		var b := Button.new()
+		b.text = title
+		b.disabled = true  # the editors come in phase 8
+		_editors.add_child(b)
+	_editor.pressed.connect(func() -> void: _editors.visible = not _editors.visible)

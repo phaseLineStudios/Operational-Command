@@ -1,11 +1,9 @@
 class_name DisplayService
 extends Node
-## Renders the game at the player's chosen resolution and render scale (from the settings file)
-## whatever the window size, and lowers 3D anti-aliasing when that is many pixels. Applied at
-## start and whenever the window changes size.
+## The player's video settings: window mode, vsync and frame cap, and rendering at the chosen
+## resolution and render scale whatever the window size, with 3D anti-aliasing lowered when that
+## is many pixels. Applied at start; the render size again whenever the window changes size.
 
-## The settings file.
-const SETTINGS_PATH := "user://settings.cfg"
 ## The resolutions the settings offer; [code]video/res_index[/code] picks one.
 const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(1920, 1080), Vector2i(1600, 900), Vector2i(1366, 768), Vector2i(1280, 720)
@@ -22,13 +20,35 @@ var _pending := false
 func _ready() -> void:
 	_project_msaa = get_tree().root.msaa_3d
 	get_window().size_changed.connect(_on_size_changed)
+	apply_window(SettingsFile.open())
 	apply()
 
 
-## Apply the video settings now (after they changed).
+## Apply the window mode, vsync and frame cap in [param cfg]; a windowed window takes the chosen
+## resolution.
+func apply_window(cfg: ConfigFile) -> void:
+	var fps: float = cfg.get_value("video", "fps_cap", 0.0)
+	Engine.max_fps = roundi(fps)
+	if DisplayServer.get_name() == "headless":
+		return
+	var full: bool = cfg.get_value("video", "mode", 0) == 1
+	var window := get_window()
+	var res_index: int = cfg.get_value("video", "res_index", 0)
+	if full:
+		window.mode = Window.MODE_FULLSCREEN
+	elif window.mode == Window.MODE_FULLSCREEN:
+		window.mode = Window.MODE_WINDOWED
+	if window.mode == Window.MODE_WINDOWED and cfg.has_section_key("video", "res_index"):
+		window.size = RESOLUTIONS[clampi(res_index, 0, RESOLUTIONS.size() - 1)]
+	var vsync: bool = cfg.get_value("video", "vsync", true)
+	DisplayServer.window_set_vsync_mode(
+		DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED
+	)
+
+
+## Apply the render size settings now (after they changed).
 func apply() -> void:
-	var cfg := ConfigFile.new()
-	cfg.load(SETTINGS_PATH)
+	var cfg := SettingsFile.open()
 	var scale_pct: float = cfg.get_value("video", "scale_pct", 100.0)
 	var res_index: int = cfg.get_value("video", "res_index", 0)
 	var window := get_window()

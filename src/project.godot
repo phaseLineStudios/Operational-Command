@@ -15,7 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Operational Command"
-run/main_scene="res://ui/table/hq_table.tscn"
+run/main_scene="res://ui/menus/main_menu.tscn"
 config/version="0.2.2rc1"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="uid://dlsstpfgchh2t"
@@ -30,6 +30,8 @@ driver/enable_input=true
 Log="*res://core/log/log_service.gd"
 Content="*res://services/content_service.gd"
 Display="*res://services/display_service.gd"
+Audio="*res://services/audio_service.gd"
+Session="*res://services/session_service.gd"
 SpeechToText="*res://services/speech/speech_to_text_service.gd"
 TextToSpeech="*res://services/speech/text_to_speech_service.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"

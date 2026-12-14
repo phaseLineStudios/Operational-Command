@@ -60,6 +60,7 @@
 [ext_resource type="PackedScene" path="res://ui/table/radio_subtitles.tscn" id="73_subtitles"]
 [ext_resource type="PackedScene" path="res://ui/table/mission_dialog.tscn" id="74_dialog"]
 [ext_resource type="PackedScene" path="res://ui/table/loading_screen.tscn" id="75_loading"]
+[ext_resource type="PackedScene" path="res://ui/menus/pause_menu.tscn" id="76_pause"]
 [sub_resource type="BoxShape3D" id="BoxShape3D_qevx8"]
 size = Vector3(1, 0.75, 0.7)
 
@@ -893,6 +894,9 @@ unique_name_in_owner = true
 [node name="LoadingScreen" parent="UI" instance=ExtResource("75_loading")]
 unique_name_in_owner = true
 visible = false
+
+[node name="PauseMenu" parent="UI" instance=ExtResource("76_pause")]
+unique_name_in_owner = true
 
 [editable path="Tent/Mesh"]
 [editable path="StaticObjects/Radio"]
