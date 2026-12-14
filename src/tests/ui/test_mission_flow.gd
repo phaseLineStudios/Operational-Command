@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 
 const BRIEFING := preload("res://ui/menus/briefing.tscn")
 const UNIT_SELECT := preload("res://ui/menus/unit_select.tscn")
+const DEBRIEF := preload("res://ui/menus/debrief.tscn")
 const MissionVideo := preload("res://ui/menus/mission_video.gd")
 
 
@@ -14,6 +15,8 @@ func before_test() -> void:
 
 func after_test() -> void:
 	Session.scenario = null
+	Session.result = null
+	Session.states = {}
 
 
 func test_subtitles_follow_the_video() -> void:
@@ -68,3 +71,55 @@ func test_unit_select_fills_the_slots_then_deploys() -> void:
 		assert_array(shown).not_contains([id])
 	screen.call("_reset")
 	assert_bool(deploy.disabled).is_true()
+
+
+func _result() -> MissionResult:
+	var r := MissionResult.new()
+	r.scenario_id = Session.scenario.id
+	r.outcome = MissionResult.Outcome.PARTIAL
+	r.objective_points = 40
+	r.max_points = 60
+	r.score = 33
+	var o := MissionResult.ObjectiveResult.new()
+	o.title = "Take the bridge"
+	o.score = 40
+	o.state = MissionObjectives.State.SUCCESS
+	r.objectives.append(o)
+	var u := MissionResult.UnitResult.new()
+	u.template_id = "scout_plt_1a111_acr"
+	u.title = "Scouts"
+	u.kills = 3
+	u.experience_gained = 25.0
+	r.units.append(u)
+	return r
+
+
+func test_the_debrief_shows_the_result_and_awards_one_commendation() -> void:
+	var save := CampaignSave.new()
+	var state := UnitState.new()
+	state.experience = 5.0
+	save.unit_states["scout_plt_1a111_acr"] = state
+	Session.save = save
+	Session.saves = SaveStore.new("user://test_debrief_saves")
+	Session.result = _result()
+	Session.states = {"scout_plt_1a111_acr": state}
+	var screen: Control = auto_free(DEBRIEF.instantiate())
+	add_child(screen)
+	var title: Label = screen.get_node("Root/BottomBar/Title")
+	assert_str(title.text).contains("PARTIAL")
+	var row := screen.get_node("Root/Content/RightCol/UnitsPanel/VBoxContainer/Units") as Tree
+	var first := row.get_root().get_first_child()
+	assert_str(first.get_text(2)).is_equal("3")
+	assert_str(first.get_text(5)).is_equal("30")
+	var assign: Button = screen.get_node(
+		"Root/Content/RightCol/CommendationPanel/VBoxContainer/Assign"
+	)
+	assign.pressed.emit()
+	assert_float(state.experience).is_equal(5.0 + CampaignProgress.COMMENDATION_XP)
+	assert_bool(assign.disabled).is_true()
+	var dir := ProjectSettings.globalize_path("user://test_debrief_saves")
+	for f: String in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(f))
+	DirAccess.remove_absolute(dir)
+	Session.save = null
+	Session.saves = SaveStore.new()

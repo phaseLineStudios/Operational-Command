@@ -117,10 +117,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_mission_ended() -> void:
+	if Session.scenario == null:  # the table run on its own has no session to report to
+		return
 	Session.mission_over(mission)
 	await get_tree().create_timer(2.0).timeout
-	# shortcut: back to mission select until the debrief screen (phase 7d) exists.
-	Session.leave_mission()
+	Session.goto(Session.Screen.DEBRIEF)
 
 
 func _process(delta: float) -> void:

@@ -16,6 +16,7 @@ enum Screen {
 	BRIEFING,
 	UNIT_SELECT,
 	TABLE,
+	DEBRIEF,
 }
 
 const SCENES: Dictionary[Screen, String] = {
@@ -28,6 +29,7 @@ const SCENES: Dictionary[Screen, String] = {
 	Screen.BRIEFING: "res://ui/menus/briefing.tscn",
 	Screen.UNIT_SELECT: "res://ui/menus/unit_select.tscn",
 	Screen.TABLE: "res://ui/table/hq_table.tscn",
+	Screen.DEBRIEF: "res://ui/menus/debrief.tscn",
 }
 
 var saves := SaveStore.new()
