@@ -37,7 +37,8 @@ func open(text: String, point := Callable()) -> void:
 	_point = point
 	_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = true
-	_ok.grab_focus()
+	if not get_viewport().gui_get_focus_owner() is LineEdit:  # don't eat an order being typed
+		_ok.grab_focus()
 
 
 func _process(_delta: float) -> void:

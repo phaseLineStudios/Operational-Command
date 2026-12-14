@@ -14,6 +14,8 @@ signal selected(id: String)
 var unit_id := ""
 var _hovered := false
 var _selected := false
+## The scene's own panel style, shown when no other applies.
+var _base: StyleBox
 
 @onready var _icon: TextureRect = $Row/Icon
 @onready var _name: Label = $Row/Text/Name
@@ -22,6 +24,7 @@ var _selected := false
 
 
 func _ready() -> void:
+	_base = get_theme_stylebox("panel")
 	for c: Control in [$Row, _icon, _name, _role, _cost]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mouse_entered.connect(_hover.bind(true))
@@ -55,10 +58,8 @@ func _hover(on: bool) -> void:
 
 func _restyle() -> void:
 	var style := selected_style if _selected else hover_style if _hovered else null
-	if style:
-		add_theme_stylebox_override("panel", style)
-	else:
-		remove_theme_stylebox_override("panel")
+	# keep the base style: without it the theme's wider margins resize the item under the mouse
+	add_theme_stylebox_override("panel", style if style else _base)
 
 
 func _gui_input(event: InputEvent) -> void:

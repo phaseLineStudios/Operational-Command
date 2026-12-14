@@ -78,6 +78,16 @@ func test_script_dialog_pauses_points_and_closes() -> void:
 	_table.clock.set_speed(TableClock.Speed.PAUSED)
 
 
+func test_a_dialog_leaves_an_order_being_typed_alone() -> void:
+	var subtitles: RadioSubtitles = _table.get_node("%RadioSubtitles")
+	subtitles.open_typing()
+	var field: LineEdit = subtitles.get_node("%TypedOrder")
+	_table.mission.triggers.open_dialog(ScriptDialog.new("Hello.", false, Vector2.INF, ""))
+	assert_object(field.get_viewport().gui_get_focus_owner()).is_same(field)
+	var ok: Button = _table.get_node("%MissionDialog").get_node("%OkButton")
+	ok.pressed.emit()
+
+
 func test_dialog_line_leaves_the_box_toward_the_point() -> void:
 	var box := Rect2(0, 0, 100, 50)
 	assert_vector(MissionDialog.edge_toward(box, Vector2(250, 25))).is_equal(Vector2(100, 25))

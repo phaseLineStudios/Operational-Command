@@ -7,6 +7,13 @@ extends Control
 ## Back was pressed.
 signal back_requested
 
+## What the Controls tab calls each rebindable action.
+const ACTION_LABELS: Dictionary[StringName, String] = {
+	&"ptt": "Push to Talk",
+	&"radio_type": "Type an Order",
+	&"pause_menu": "Pause Menu",
+}
+
 var _cfg := SettingsFile.open()
 var _volumes: Dictionary[StringName, HSlider] = {}
 var _mutes: Dictionary[StringName, CheckBox] = {}
@@ -117,7 +124,7 @@ func _build_rebinds() -> void:
 			continue
 		var row := HBoxContainer.new()
 		var label := Label.new()
-		label.text = String(action).replace("_", " ").capitalize()
+		label.text = ACTION_LABELS.get(action, String(action).capitalize())
 		label.custom_minimum_size.x = 200
 		var button := template.duplicate() as ActionRebindButton
 		button.visible = true

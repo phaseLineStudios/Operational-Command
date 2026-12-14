@@ -24,6 +24,8 @@ var _number := ""
 var _unit: UnitData
 var _hovered := false
 var _deny := false
+## The scene's own panel style, shown when no other applies.
+var _base: StyleBox
 
 @onready var _icon: TextureRect = $Row/Icon
 @onready var _title: Label = $Row/Column/Title
@@ -31,6 +33,7 @@ var _deny := false
 
 
 func _ready() -> void:
+	_base = get_theme_stylebox("panel")
 	for c: Control in [$Row, _icon, $Row/Column, _title, _info]:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mouse_entered.connect(_hover.bind(true))
@@ -87,10 +90,8 @@ func _restyle() -> void:
 		style = hover_style_filled if _hovered else filled_style
 	elif _hovered:
 		style = hover_style_empty
-	if style:
-		add_theme_stylebox_override("panel", style)
-	else:
-		remove_theme_stylebox_override("panel")
+	# keep the base style: without it the theme's wider margins resize the item under the mouse
+	add_theme_stylebox_override("panel", style if style else _base)
 
 
 func _gui_input(event: InputEvent) -> void:
