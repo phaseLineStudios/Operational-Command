@@ -108,7 +108,7 @@ func test_weather_rejects_a_bad_start_time() -> void:
 
 func test_playtest_plays_a_copy_and_comes_back_to_the_same_document() -> void:
 	_editor.place_slot(Vector2(100, 100))
-	Session.playtest_document = _editor.doc
+	Session.scenario_document = _editor.doc
 	var copy := ScenarioData.from_dict(DictReader.new(_data.to_dict()))
 	assert_int(copy.deployment.slots.size()).is_equal(1)
 	var back: ScenarioEditor = auto_free(EDITOR.instantiate())
@@ -116,5 +116,5 @@ func test_playtest_plays_a_copy_and_comes_back_to_the_same_document() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_object(back.doc).is_same(_editor.doc)
-	assert_object(Session.playtest_document).is_null()
+	assert_object(Session.scenario_document).is_null()
 	assert_array(back.doc.past()).is_equal(["Place slot"])

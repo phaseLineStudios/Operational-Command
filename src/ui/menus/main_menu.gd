@@ -30,7 +30,7 @@ func _build_editor_menu() -> void:
 	_editors.add_theme_constant_override("separation", 6)
 	wrapper.add_child(_editors)
 	var editors: Dictionary[String, int] = {
-		"Campaign Editor": -1,
+		"Campaign Editor": Session.Screen.CAMPAIGN_EDITOR,
 		"Scenario Editor": Session.Screen.SCENARIO_EDITOR,
 		"Unit Editor": Session.Screen.UNIT_EDITOR,
 		"Terrain Editor": Session.Screen.TERRAIN_EDITOR,
@@ -38,8 +38,6 @@ func _build_editor_menu() -> void:
 	for title in editors:
 		var b := Button.new()
 		b.text = title
-		b.disabled = editors[title] < 0  # shortcut: the other editors come later in phase 8
-		if not b.disabled:
-			b.pressed.connect(Session.goto.bind(editors[title]))
+		b.pressed.connect(Session.goto.bind(editors[title]))
 		_editors.add_child(b)
 	_editor.pressed.connect(func() -> void: _editors.visible = not _editors.visible)

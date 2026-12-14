@@ -61,9 +61,9 @@ func _ready() -> void:
 	)
 	(%PlayTest as Button).pressed.connect(_playtest)
 	_set_hint()
-	if Session.playtest_document:
-		var back := Session.playtest_document
-		Session.playtest_document = null
+	if Session.scenario_document:
+		var back := Session.scenario_document
+		Session.scenario_document = null
 		shell.open_document.call_deferred(back)
 	else:
 		request_new.call_deferred()

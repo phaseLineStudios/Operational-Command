@@ -8,6 +8,8 @@ extends Control
 
 ## [param doc] is now the open document (after New or Open).
 signal opened(doc: EditorDocument)
+## The open document was written; an editor saves what belongs with it here.
+signal saved(doc: EditorDocument)
 
 const CONTENT_LOAD := preload("res://ui/controls/oc_menu_content_load.tscn")
 const WINDOW := preload("res://ui/controls/oc_menu_window.tscn")
@@ -228,6 +230,7 @@ func _write() -> void:
 		notify("Save failed: %s" % error_string(err))
 		_after = Callable()
 		return
+	saved.emit(document)
 	document.mark_saved()
 	notify("Saved %s" % document.resource.get("id"))
 	if _after.is_valid():

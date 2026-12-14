@@ -20,6 +20,7 @@ enum Screen {
 	TERRAIN_EDITOR,
 	SCENARIO_EDITOR,
 	UNIT_EDITOR,
+	CAMPAIGN_EDITOR,
 }
 
 const SCENES: Dictionary[Screen, String] = {
@@ -36,6 +37,7 @@ const SCENES: Dictionary[Screen, String] = {
 	Screen.TERRAIN_EDITOR: "res://editors/terrain/terrain_editor.tscn",
 	Screen.SCENARIO_EDITOR: "res://editors/scenario/scenario_editor.tscn",
 	Screen.UNIT_EDITOR: "res://editors/unit/unit_editor.tscn",
+	Screen.CAMPAIGN_EDITOR: "res://editors/campaign/campaign_editor.tscn",
 }
 
 var saves := SaveStore.new()
@@ -50,8 +52,9 @@ var assignments: Dictionary[String, String] = {}
 var states: Dictionary[String, UnitState] = {}
 ## How the last mission went; null before one ended.
 var result: MissionResult
-## The scenario document being play-tested; the scenario editor opens it again on return.
-var playtest_document: EditorDocument
+## The scenario document the scenario editor opens next (back from a play-test, or sent from
+## the campaign editor).
+var scenario_document: EditorDocument
 
 ## The unit selection of [member _plan_key] (save and scenario), kept until a mission ends so
 ## leaving and coming back neither loses the picks nor refills the pools.
@@ -143,7 +146,7 @@ func mission_over(m: Mission, aborted := false) -> MissionResult:
 ## Play-test the scenario in [param doc] (a copy of it, as it is now) from its briefing; leaving
 ## the mission returns to the scenario editor with [param doc] open.
 func playtest(doc: EditorDocument) -> void:
-	playtest_document = doc
+	scenario_document = doc
 	var source: ScenarioData = doc.resource
 	var copy := ScenarioData.from_dict(DictReader.new(source.to_dict()))
 	if copy.id == "":
