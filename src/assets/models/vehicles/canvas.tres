@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/props/rough_linen/rough_linen_diff_1k.jpg" id="1_vwk5a"]
+[ext_resource type="Texture2D" path="res://assets/textures/props/rough_linen/rough_linen_nor_gl_1k.jpg" id="2_cx368"]
+
+[resource]
+albedo_color = Color(0.47, 0.43, 0.27, 1)
+albedo_texture = ExtResource("1_vwk5a")
+roughness = 0.95
+normal_enabled = true
+normal_texture = ExtResource("2_cx368")
+uv1_scale = Vector3(1.2, 1.2, 1.2)
+uv1_triplanar = true

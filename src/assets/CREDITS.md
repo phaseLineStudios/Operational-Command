@@ -12,3 +12,5 @@
 - `rock_moss_set_01`: Poly Haven, CC0, https://polyhaven.com/a/rock_moss_set_01
 - `fern_02`: Poly Haven, CC0, https://polyhaven.com/a/fern_02
 - `pine_bark`: Poly Haven, CC0, https://polyhaven.com/a/pine_bark
+- `hessian_380`: Poly Haven, CC0, https://polyhaven.com/a/hessian_380
+- `rough_linen`: Poly Haven, CC0, https://polyhaven.com/a/rough_linen

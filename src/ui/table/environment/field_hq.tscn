@@ -7,6 +7,10 @@
 [ext_resource type="PackedScene" path="res://assets/models/props/old_military_crate/old_military_crate_2k.gltf" id="e5"]
 [ext_resource type="PackedScene" path="res://assets/models/props/metal_jerrycan_green/metal_jerrycan_green_2k.gltf" id="e6"]
 [ext_resource type="PackedScene" path="res://assets/models/props/ammo_box/ammo_box_2k.gltf" id="e7"]
+[ext_resource type="PackedScene" path="res://assets/models/vehicles/m151a2.tscn" id="e8"]
+[ext_resource type="ArrayMesh" path="res://assets/models/positions/fighting_position.res" id="e10"]
+[ext_resource type="ArrayMesh" path="res://assets/models/positions/concertina_50m.res" id="e11"]
+[ext_resource type="ArrayMesh" path="res://assets/models/positions/fuel_drum.res" id="e12"]
 
 [sub_resource type="StandardMaterial3D" id="s1"]
 albedo_color = Color(0.2, 0.21, 0.14, 1)
@@ -239,3 +243,26 @@ transform = Transform3D(0.99863, 0, -0.052336, 0, 1, 0, 0.052336, 0, 0.99863, 1.
 
 [node name="Jerrycan3" parent="Supplies" instance=ExtResource("e6")]
 transform = Transform3D(0.98769, 0, 0.15643, 0, 1, 0, -0.15643, 0, 0.98769, 1.18, 0, 0.27)
+
+[node name="ParkedJeep" parent="." instance=ExtResource("e8")]
+transform = Transform3D(0.25882, 0, 0.96593, 0, 1, 0, -0.96593, 0, 0.25882, -2.6, 0, -18.6)
+
+[node name="FightingPosition" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.99027, 0, 0.13917, 0, 1, 0, -0.13917, 0, 0.99027, 0.7, 0, -17.0)
+mesh = ExtResource("e10")
+
+[node name="Wire" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.99863, 0, 0.05234, 0, 1, 0, -0.05234, 0, 0.99863, -10.0, 0, -28.5)
+mesh = ExtResource("e11")
+
+[node name="Drum1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.96593, 0, 0.25882, 0, 1, 0, -0.25882, 0, 0.96593, -2.3, 0, -23.0)
+mesh = ExtResource("e12")
+
+[node name="Drum2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, 0.34202, -1.7, 0, -23.3)
+mesh = ExtResource("e12")
+
+[node name="Drum3" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.76604, 0, 0.64279, 0, 1, 0, -0.64279, 0, -0.76604, -2.35, 0, -23.65)
+mesh = ExtResource("e12")
