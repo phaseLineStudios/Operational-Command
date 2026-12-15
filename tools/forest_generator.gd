@@ -6,7 +6,7 @@ extends SceneTree
 ##
 ##     <godot> --path src -s ../tools/forest_generator.gd
 ##
-## The pictures come out as <name>_impostor_raw.png: bleed their edges into <name>_impostor.png.
+## The pictures come out as <name>_impostor_raw.png: then run `python tools/forest_textures.py bleed`.
 ##
 ## Needs a window (mesh data lives on the renderer). Writes into res://assets/models/trees/spruce/.
 

@@ -14,3 +14,4 @@
 - `pine_bark`: Poly Haven, CC0, https://polyhaven.com/a/pine_bark
 - `hessian_380`: Poly Haven, CC0, https://polyhaven.com/a/hessian_380
 - `rough_linen`: Poly Haven, CC0, https://polyhaven.com/a/rough_linen
+- `barrel_03`: Poly Haven, CC0, https://polyhaven.com/a/barrel_03

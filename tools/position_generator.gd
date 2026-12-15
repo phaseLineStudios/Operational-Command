@@ -1,17 +1,26 @@
 extends SceneTree
-## Builds the HQ's local defences and stores as single meshes: a sandbagged two-man fighting
-## position (a U of bags, three layers, open at the back), a run of triple-strand concertina wire on
-## pickets, and a 200 l fuel drum in the vehicles' olive paint.
+## Builds the HQ's local defences: a dug two-man foxhole (the spoil thrown forward and to the sides
+## as a parapet, cut spruce boughs over it, two courses of olive-drab sandbags on the front lip)
+## saved as foxhole.tscn, and a run of triple-strand concertina wire on pickets.
 ##
 ##     <godot> --path src -s ../tools/position_generator.gd
 ##
 ## Needs a window (mesh data lives on the renderer). Writes into res://assets/models/positions/.
 
 const OUT := "res://assets/models/positions/"
-## A sandbag's half size (length, height, width) in metres.
-const BAG := Vector3(0.3, 0.075, 0.17)
+## Half size of a filled sandbag laid in a wall (length, height, width), and how many shapes.
+const BAG := Vector3(0.28, 0.07, 0.16)
+const BAG_SHAPES := 3
+## Half size of the hole (x, z): two men side by side, facing -z.
+const HOLE := Vector2(0.95, 0.4)
+## Parapet height and how far the spoil spreads from the hole: front, sides, back.
+const PEAK := Vector3(0.42, 0.28, 0.1)
+const SPREAD := Vector3(1.5, 1.0, 0.55)
+## Grid step of the spoil mesh, in metres.
+const STEP := 0.05
 
 var _rng := RandomNumberGenerator.new()
+var _lumps := FastNoiseLite.new()
 
 
 func _init() -> void:
@@ -20,17 +29,9 @@ func _init() -> void:
 
 func _run() -> void:
 	_rng.seed = 1983
+	_lumps.seed = 1983
+	_lumps.frequency = 2.2
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	var bag_mat := StandardMaterial3D.new()
-	bag_mat.albedo_texture = load("res://assets/textures/props/hessian_380/hessian_380_diff_1k.jpg")
-	bag_mat.normal_enabled = true
-	bag_mat.normal_texture = load(
-		"res://assets/textures/props/hessian_380/hessian_380_nor_gl_1k.jpg"
-	)
-	bag_mat.albedo_color = Color(0.62, 0.55, 0.4)
-	bag_mat.roughness = 1.0
-	bag_mat.vertex_color_use_as_albedo = true
-	ResourceSaver.save(bag_mat, OUT + "sandbag.tres", ResourceSaver.FLAG_CHANGE_PATH)
 	var wire_mat := StandardMaterial3D.new()
 	wire_mat.albedo_color = Color(0.32, 0.31, 0.29)
 	wire_mat.metallic = 0.8
@@ -41,138 +42,219 @@ func _run() -> void:
 	picket_mat.albedo_color = Color(0.2, 0.22, 0.15)
 	picket_mat.roughness = 0.7
 	ResourceSaver.save(picket_mat, OUT + "picket.tres", ResourceSaver.FLAG_CHANGE_PATH)
-	print(
-		(
-			"POS fighting %d"
-			% ResourceSaver.save(_fighting_position(bag_mat), OUT + "fighting_position.res")
-		)
-	)
-	print(
-		(
-			"POS wire %d"
-			% ResourceSaver.save(
-				_concertina(wire_mat, picket_mat, 50.0), OUT + "concertina_50m.res"
-			)
-		)
-	)
-	print("POS drum %d" % ResourceSaver.save(_drum(), OUT + "fuel_drum.res"))
+	var wire := _concertina(wire_mat, picket_mat, 50.0)
+	print("POS wire %d" % ResourceSaver.save(wire, OUT + "concertina_50m.res"))
+	var scene := PackedScene.new()
+	var root := _foxhole()
+	print("POS foxhole pack %d" % scene.pack(root))
+	print("POS foxhole %d" % ResourceSaver.save(scene, OUT + "foxhole.tscn"))
+	root.free()
 	quit()
 
 
-## A drum: shell, two rolling hoops and a lid with its bung.
-func _drum() -> ArrayMesh:
+## Distance from (x, z) to the hole's rim (rounded corners); negative inside.
+func _rim(x: float, z: float) -> float:
+	var q := Vector2(absf(x), absf(z)) - HOLE + Vector2.ONE * 0.12
+	return Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - 0.12
+
+
+## Spoil height at local (x, z): 0 in the hole and out past the spoil, a steep inner face, then
+## a long ragged slope away; front, sides and back blend by direction.
+func _spoil(x: float, z: float) -> float:
+	var d := _rim(x, z)
+	if d <= 0.0:
+		return 0.0
+	var front := clampf(-z / (absf(x) + absf(z) + 0.001), 0.0, 1.0)
+	var back := clampf(z / (absf(x) + absf(z) + 0.001), 0.0, 1.0)
+	var heading := atan2(x, -z)
+	var ragged := 1.0 + 0.35 * _lumps.get_noise_1d(heading * 3.0)
+	var peak := lerpf(lerpf(PEAK.y, PEAK.x, front), PEAK.z, back) * (ragged * 0.5 + 0.5)
+	var spread := lerpf(lerpf(SPREAD.y, SPREAD.x, front), SPREAD.z, back) * ragged
+	var top := 0.18 + 0.1 * front
+	var h := peak * (smoothstep(0.0, top, d) if d < top else 1.0 - smoothstep(top, spread, d))
+	# clods and shovel-loads: lumpy, never a smooth berm
+	var lumps := 0.07 * _lumps.get_noise_2d(x, z) + 0.025 * _lumps.get_noise_2d(x * 6.0, z * 6.0)
+	h += lumps * smoothstep(0.0, 0.1, d) * (1.0 - smoothstep(spread * 0.6, spread, d))
+	return maxf(h, 0.0)
+
+
+func _foxhole() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Foxhole"
+	var spoil := MeshInstance3D.new()
+	spoil.name = "Spoil"
+	spoil.mesh = _spoil_mesh()
+	_own(root, spoil)
+	var boughs := MeshInstance3D.new()
+	boughs.name = "Boughs"
+	boughs.mesh = _boughs()
+	_own(root, boughs)
+	# two courses of bags along the front lip, the top course over the joints below
+	var bag_mat := load(OUT + "sandbag.tres") as Material
+	var shapes: Array[ArrayMesh] = []
+	for i in BAG_SHAPES:
+		shapes.append(_sandbag(i + 1))
+		shapes[i].surface_set_material(0, bag_mat)
+		ResourceSaver.save(shapes[i], OUT + "sandbag_%d.res" % (i + 1))
+		shapes[i] = ResourceLoader.load(
+			OUT + "sandbag_%d.res" % (i + 1), "", ResourceLoader.CACHE_MODE_REPLACE
+		)
+	var course_y: Array[float] = []
+	var row: Array[Vector3] = []
+	for k in 4:
+		var x := (k - 1.5) * BAG.x * 2.0
+		var y := _spoil(x, -0.62) - 0.035
+		course_y.append(y)
+		row.append(Vector3(x, y, -0.62))
+	for k in 3:
+		var y := maxf(course_y[k], course_y[k + 1]) + BAG.y * 1.75
+		row.append(Vector3((k - 1.0) * BAG.x * 2.0, y, -0.6))
+	for i in row.size():
+		var bag := MeshInstance3D.new()
+		bag.name = "Sandbag%d" % (i + 1)
+		bag.mesh = shapes[i % BAG_SHAPES]
+		var yaw := _rng.randf_range(-0.07, 0.07) + (PI if i % 2 else 0.0)
+		var tilt := Basis(Vector3.FORWARD, _rng.randf_range(-0.05, 0.05))
+		bag.transform = Transform3D(Basis(Vector3.UP, yaw) * tilt, row[i])
+		_own(root, bag)
+	return root
+
+
+func _own(root: Node, node: Node) -> void:
+	root.add_child(node)
+	node.owner = root
+
+
+## The spoil as a height grid, sunk 1.5 cm so its edge goes under the ground plane; the hole floor
+## stays 3 cm above the ground (closer, they flicker), dark.
+func _spoil_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var r := 0.29
-	var h := 0.88
-	var sides := 20
-	for i in sides:
-		var a0 := TAU * i / sides
-		var a1 := TAU * (i + 1) / sides
-		var d0 := Vector3(cos(a0), 0, sin(a0))
-		var d1 := Vector3(cos(a1), 0, sin(a1))
-		var n := (d0 + d1).normalized()
-		var rings: Array[Vector2] = [
-			Vector2(0.0, r),
-			Vector2(0.29, r),
-			Vector2(0.3, r + 0.012),
-			Vector2(0.33, r + 0.012),
-			Vector2(0.34, r),
-			Vector2(0.54, r),
-			Vector2(0.55, r + 0.012),
-			Vector2(0.58, r + 0.012),
-			Vector2(0.59, r),
-			Vector2(h, r),
-		]
-		for k in rings.size() - 1:
-			var lo := rings[k]
-			var hi := rings[k + 1]
-			var lo_y := lo.x * h / 0.88
-			var hi_y := hi.x * h / 0.88
-			var quad: Array[Vector3] = [
-				d0 * lo.y + Vector3(0, lo_y, 0),
-				d1 * lo.y + Vector3(0, lo_y, 0),
-				d1 * hi.y + Vector3(0, hi_y, 0),
-				d0 * hi.y + Vector3(0, hi_y, 0),
-			]
-			for idx: int in [0, 1, 2, 0, 2, 3]:
-				st.set_normal(n)
-				st.set_uv(Vector2(float(i) / sides, quad[idx].y))
-				st.add_vertex(quad[idx])
-		for p: Vector3 in [Vector3(0, h, 0), d1 * r + Vector3(0, h, 0), d0 * r + Vector3(0, h, 0)]:
-			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(p.x, p.z))
-			st.add_vertex(p)
-	st.set_material(load("res://assets/models/vehicles/paint_plain.tres") as Material)
+	var lo := Vector2(-HOLE.x - SPREAD.y, -HOLE.y - SPREAD.x)
+	var hi := Vector2(HOLE.x + SPREAD.y, HOLE.y + SPREAD.z)
+	var nx := int((hi.x - lo.x) / STEP) + 1
+	var nz := int((hi.y - lo.y) / STEP) + 1
+	var pts := PackedVector3Array()
+	var cols := PackedColorArray()
+	for j in nz:
+		for i in nx:
+			var x := lo.x + i * STEP
+			var z := lo.y + j * STEP
+			var h := _spoil(x, z)
+			var d := _rim(x, z)
+			# in and at the hole the floor stays just above the ground plane, dark
+			var at_hole := d < 0.05
+			pts.append(Vector3(x, maxf(h, 0.03) if at_hole else h - 0.015, z))
+			# rgb: shade, darkening down the inner face to the floor; a: soil (1) fading, patchy,
+			# into the forest floor it was thrown on (0)
+			var shade := lerpf(0.06, 1.0, smoothstep(-0.05, 0.22, d))
+			var patchy := 0.5 + 0.5 * _lumps.get_noise_2d(x * 3.0 + 40.0, z * 3.0)
+			var soil := smoothstep(0.0, 0.05 + 0.1 * patchy, h)
+			cols.append(Color(shade, shade, shade, 1.0 if at_hole else soil))
+	for j in nz - 1:
+		for i in nx - 1:
+			var k := j * nx + i
+			var quad: Array[int] = [k, k + 1, k + nx + 1, k + nx]
+			if quad.all(func(v: int) -> bool: return pts[v].y < 0.0):
+				continue
+			for v: int in [quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]]:
+				st.set_color(cols[v])
+				st.set_uv(Vector2(pts[v].x, pts[v].z))
+				st.add_vertex(pts[v])
+	st.generate_normals()
+	st.set_material(load(OUT + "spoil.tres") as Material)
 	return st.commit()
 
 
-## Bags along an arc in front (toward -z) and down both sides, staggered layer on layer.
-func _fighting_position(mat: Material) -> ArrayMesh:
+## A filled woven sandbag laid flat: a flattened tube that bulges in the middle, gathered at the
+## tied end into a knot folded under, pressed flat into a seam with corner ears at the sewn end,
+## creased and slack, its bottom and top pressed flat by the courses. Vertex colour: dirt and
+## shade (creases, underside).
+func _sandbag(shape: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1983 + shape
+	var creases := FastNoiseLite.new()
+	creases.seed = shape
+	creases.frequency = 1.0
+	var rings := 48
+	var around := 40
+	var length := rng.randf_range(0.94, 1.06)
+	var fill := rng.randf_range(0.9, 1.1)
+	var pts := PackedVector3Array()
+	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	for i in rings + 1:
+		var u := float(i) / rings
+		var tie := 1.0 - minf(u / 0.14, 1.0)
+		var knot := sqrt(1.0 - tie * tie)
+		var seam := smoothstep(0.86, 1.0, u)
+		var h := BAG.y * fill * knot * cos(seam * PI * 0.5) * (1.0 + 0.1 * sin(u * PI))
+		var w := BAG.z * lerpf(0.0, 1.0, sqrt(knot)) * (1.0 + 0.05 * seam - 0.04 * fill)
+		var x := lerpf(-BAG.x, BAG.x, u) * length
+		for j in around + 1:
+			var a := TAU * j / around
+			var c := cos(a)
+			var sn := sin(a)
+			var y := h * signf(sn) * pow(absf(sn), 0.75)
+			var z := w * signf(c) * pow(absf(c), 0.45)
+			# pressed flat where it lies on the course below and where the next one lies on it
+			y = clampf(y, -h * 0.78, h * 0.88)
+			var fold := creases.get_noise_2d(u * 9.0, j * 1.1) * (0.008 + 0.016 * tie)
+			var slack := creases.get_noise_2d(u * 3.0 + 30.0, j * 0.35) * 0.014 * (1.0 - seam)
+			var out := Vector3(0.0, y / maxf(h, 0.001), z / maxf(w, 0.001)).normalized()
+			var p := Vector3(x, y + BAG.y * 0.78 - 0.3 * BAG.y * tie, z) + out * (fold + slack)
+			pts.append(p)
+			var low := 1.0 - smoothstep(0.0, BAG.y * 0.9, p.y)
+			var shade := clampf(0.9 + fold * 25.0, 0.6, 1.05) * lerpf(1.0, 0.7, low)
+			cols.append(Color(shade, shade * lerpf(1.0, 0.93, low), shade * lerpf(1.0, 0.82, low)))
+			uvs.append(Vector2(x / 0.25, float(j) / around * 0.9 / 0.25))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var radius := 1.15
-	for layer in 3:
-		var y := BAG.y + layer * BAG.y * 1.85
-		var r := radius - layer * 0.05
-		var step := (BAG.x * 2.0 - 0.02) / r
-		var a := -1.95 + (step * 0.5 if layer % 2 else 0.0)
-		while a <= 1.95:
-			var p := Vector3(sin(a) * r, y, -cos(a) * r)
-			var b := Basis(Vector3.UP, -a + _rng.randf_range(-0.06, 0.06))
-			b = b * Basis(Vector3.FORWARD, _rng.randf_range(-0.04, 0.04))
-			_bag(st, Transform3D(b, p), _rng.randf_range(0.8, 1.0))
-			# a second row behind the first on the front, where fire comes from
-			if absf(a) < 0.9 and layer < 2:
-				_bag(st, Transform3D(b, p * ((r - 0.36) / r) + Vector3(0, 0.0, 0)), 0.85)
-			a += step
-	# the hole: a dark pit floor just below the ground, seen over the parapet
-	var pit := Color(0.05, 0.04, 0.03)
-	var half := Vector3(0.9, 0, 0.35)
-	for q: Array in [[Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]]:
-		var pts: Array[Vector3] = []
-		for v: Vector3 in q:
-			pts.append(v * half + Vector3(0, 0.005, -0.15))
-		for k: int in [0, 2, 1, 0, 3, 2]:
-			st.set_color(pit)
-			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(pts[k].x, pts[k].z))
-			st.add_vertex(pts[k])
-	st.set_material(mat)
+	for i in rings:
+		for j in around:
+			var k := i * (around + 1) + j
+			for v: int in [k, k + 1, k + around + 1, k + 1, k + around + 2, k + around + 1]:
+				st.set_color(cols[v])
+				st.set_uv(uvs[v])
+				st.add_vertex(pts[v])
+	st.generate_normals()
 	st.generate_tangents()
 	return st.commit()
 
 
-## A sandbag: a rounded box (superellipsoid) slightly squashed and uneven.
-func _bag(st: SurfaceTool, xf: Transform3D, shade: float) -> void:
-	var rings := 6
-	var segs := 12
-	var grid: Array[Vector3] = []
-	var normals: Array[Vector3] = []
-	for i in rings + 1:
-		var v := PI * i / rings - PI * 0.5
-		for j in segs + 1:
-			var u := TAU * j / segs
-			var c := Vector3(cos(v) * cos(u), sin(v), cos(v) * sin(u))
-			var p := Vector3(_shape(c.x), _shape(c.y), _shape(c.z)) * BAG
-			p.y -= 0.02 * absf(p.x) / BAG.x  # ends sag
-			grid.append(xf * p)
-			normals.append((xf.basis * (c / BAG)).normalized())
-	var col := Color(shade, shade, shade)
-	for i in rings:
-		for j in segs:
-			var k0 := i * (segs + 1) + j
-			var quad: Array[int] = [k0, k0 + 1, k0 + segs + 2, k0 + segs + 1]
-			for k: int in [0, 1, 2, 0, 2, 3]:
-				var idx := quad[k]
-				st.set_color(col)
-				st.set_normal(normals[idx])
-				st.set_uv(Vector2(float(idx % (segs + 1)) / segs, float(idx / (segs + 1)) / rings))
-				st.add_vertex(grid[idx])
-
-
-func _shape(c: float) -> float:
-	return signf(c) * pow(absf(c), 0.35)
+## Cut spruce boughs laid over the front and sides: branch cards bent over the spoil, arched across.
+func _boughs() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 15:
+		var around := lerpf(-2.4, 2.4, float(i) / 14.0) + _rng.randf_range(-0.2, 0.2)
+		var start := Vector2(sin(around) * 1.0, -cos(around) * 0.6) * _rng.randf_range(0.9, 1.3)
+		var heading := around + _rng.randf_range(-0.7, 0.7)
+		var dir := Vector2(sin(heading), -cos(heading))
+		var length := _rng.randf_range(0.7, 1.15)
+		var width := _rng.randf_range(0.35, 0.5)
+		var side := Vector2(-dir.y, dir.x)
+		var tint := Color(0.72, 0.72, 0.6).darkened(_rng.randf_range(0.0, 0.25))
+		var segs := 5
+		var grid: Array[Vector3] = []
+		for a in segs + 1:
+			for b in 3:
+				var u := float(a) / segs
+				var v := float(b) / 2.0
+				var p := start + dir * u * length + side * (v - 0.5) * width
+				var arch := 0.05 * (1.0 - absf(v - 0.5) * 2.0) * (1.0 - u * 0.5)
+				grid.append(Vector3(p.x, _spoil(p.x, p.y) + 0.03 + arch, p.y))
+		for a in segs:
+			for b in 2:
+				var k := a * 3 + b
+				var quad: Array[int] = [k, k + 1, k + 4, k + 3]
+				for idx: int in [quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]]:
+					st.set_color(tint)
+					st.set_uv(Vector2(float(idx / 3) / segs, float(idx % 3) / 2.0))
+					st.add_vertex(grid[idx])
+	st.generate_normals()
+	st.set_material(load("res://assets/models/trees/spruce/needles.tres") as Material)
+	return st.commit()
 
 
 ## Two coils side by side with a third on top, along x, and pickets every 4 m.

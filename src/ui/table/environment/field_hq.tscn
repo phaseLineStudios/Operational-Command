@@ -7,10 +7,9 @@
 [ext_resource type="PackedScene" path="res://assets/models/props/old_military_crate/old_military_crate_2k.gltf" id="e5"]
 [ext_resource type="PackedScene" path="res://assets/models/props/metal_jerrycan_green/metal_jerrycan_green_2k.gltf" id="e6"]
 [ext_resource type="PackedScene" path="res://assets/models/props/ammo_box/ammo_box_2k.gltf" id="e7"]
-[ext_resource type="PackedScene" path="res://assets/models/vehicles/m151a2.tscn" id="e8"]
-[ext_resource type="ArrayMesh" path="res://assets/models/positions/fighting_position.res" id="e10"]
+[ext_resource type="PackedScene" path="res://assets/models/positions/foxhole.tscn" id="e8"]
 [ext_resource type="ArrayMesh" path="res://assets/models/positions/concertina_50m.res" id="e11"]
-[ext_resource type="ArrayMesh" path="res://assets/models/positions/fuel_drum.res" id="e12"]
+[ext_resource type="PackedScene" path="res://assets/models/props/barrel_03/barrel_03_1k.gltf" id="e12"]
 
 [sub_resource type="StandardMaterial3D" id="s1"]
 albedo_color = Color(0.2, 0.21, 0.14, 1)
@@ -131,8 +130,9 @@ mesh = SubResource("s9")
 transform = Transform3D(1, 0, 0, 0, 0.25, 0, 0, 0, 1, 3.2, 0.125, -6.6)
 mesh = SubResource("s11")
 
-[node name="Antenna" type="Node3D" parent="."]
+[node name="Antenna" type="Node3D" parent="." groups=["tree_clearing"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0, -9.5)
+metadata/clearing_size = Vector2(3, 3)
 
 [node name="Mast" type="MeshInstance3D" parent="Antenna"]
 transform = Transform3D(1, 0, 0, 0, 8, 0, 0, 0, 1, 0, 4, 0)
@@ -214,8 +214,9 @@ path_interval = 0.25
 path_rotation = 2
 material = SubResource("s3")
 
-[node name="Supplies" type="Node3D" parent="."]
+[node name="Supplies" type="Node3D" parent="." groups=["tree_clearing"]]
 transform = Transform3D(0.95106, 0, 0.30902, 0, 1, 0, -0.30902, 0, 0.95106, -2.4, 0, -6.4)
+metadata/clearing_size = Vector2(3.5, 3.5)
 
 [node name="Crates" parent="Supplies" instance=ExtResource("e5")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
@@ -244,25 +245,24 @@ transform = Transform3D(0.99863, 0, -0.052336, 0, 1, 0, 0.052336, 0, 0.99863, 1.
 [node name="Jerrycan3" parent="Supplies" instance=ExtResource("e6")]
 transform = Transform3D(0.98769, 0, 0.15643, 0, 1, 0, -0.15643, 0, 0.98769, 1.18, 0, 0.27)
 
-[node name="ParkedJeep" parent="." instance=ExtResource("e8")]
-transform = Transform3D(0.25882, 0, 0.96593, 0, 1, 0, -0.96593, 0, 0.25882, -2.6, 0, -18.6)
-
-[node name="FightingPosition" type="MeshInstance3D" parent="."]
+[node name="Foxhole" parent="." groups=["tree_clearing"] instance=ExtResource("e8")]
 transform = Transform3D(0.99027, 0, 0.13917, 0, 1, 0, -0.13917, 0, 0.99027, 0.7, 0, -17.0)
-mesh = ExtResource("e10")
+metadata/clearing_size = Vector2(5, 4.5)
 
-[node name="Wire" type="MeshInstance3D" parent="."]
+[node name="Wire" type="MeshInstance3D" parent="." groups=["tree_clearing"]]
 transform = Transform3D(0.99863, 0, 0.05234, 0, 1, 0, -0.05234, 0, 0.99863, -10.0, 0, -28.5)
 mesh = ExtResource("e11")
+metadata/clearing_size = Vector2(52, 2)
 
-[node name="Drum1" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.96593, 0, 0.25882, 0, 1, 0, -0.25882, 0, 0.96593, -2.3, 0, -23.0)
-mesh = ExtResource("e12")
+[node name="Drums" type="Node3D" parent="." groups=["tree_clearing"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0, -23.3)
+metadata/clearing_size = Vector2(2, 2)
 
-[node name="Drum2" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.34202, 0, 0.93969, 0, 1, 0, -0.93969, 0, 0.34202, -1.7, 0, -23.3)
-mesh = ExtResource("e12")
+[node name="Drum1" parent="Drums" instance=ExtResource("e12")]
+transform = Transform3D(0.91763, 0, 0.24588, 0, 0.95, 0, -0.24588, 0, 0.91763, -0.2, 0, 0.3)
 
-[node name="Drum3" type="MeshInstance3D" parent="."]
-transform = Transform3D(-0.76604, 0, 0.64279, 0, 1, 0, -0.64279, 0, -0.76604, -2.35, 0, -23.65)
-mesh = ExtResource("e12")
+[node name="Drum2" parent="Drums" instance=ExtResource("e12")]
+transform = Transform3D(0.32492, 0, 0.89271, 0, 0.95, 0, -0.89271, 0, 0.32492, 0.4, 0, 0)
+
+[node name="Drum3" parent="Drums" instance=ExtResource("e12")]
+transform = Transform3D(-0.72774, 0, 0.61065, 0, 0.95, 0, -0.61065, 0, -0.72774, -0.25, 0, -0.35)

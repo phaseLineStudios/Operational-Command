@@ -6,6 +6,9 @@ extends Node3D
 ## (in the editor) saves where the trees stand in [member placed]; the tiles are built from it on
 ## load and never saved, which keeps the scene small.
 
+## Group of the props that keep trees off their ground (see [member clearings]).
+const CLEARING_GROUP := &"tree_clearing"
+
 @export_group("Tree Meshes LOD")
 ## Close-up meshes.
 @export var tree_meshes_lod0: Array[Mesh] = []
@@ -42,7 +45,9 @@ extends Node3D
 @export var min_tree_spacing := 2.5
 ## Side of a tile, in metres: each tile picks its level of detail on its own.
 @export var tile_size := 20.0
-## Areas (local x, z) left without trees.
+## Areas (local x, z) left without trees. Props clear their own ground instead: a node in
+## group [constant CLEARING_GROUP] with a [code]clearing_size[/code] meta (Vector2: its local
+## x, z, centred) keeps trees out of that box, padded by half [member min_tree_spacing].
 @export var clearings: Array[Rect2] = []
 
 @export_group("Variation")
@@ -106,6 +111,7 @@ func _transforms() -> Array[Transform3D]:
 	var half := area_size / 2.0
 	var out: Array[Transform3D] = []
 	var grid: Dictionary[Vector2i, PackedVector2Array] = {}
+	var props := _prop_clearings()
 	for attempt in tree_count * 20:
 		if out.size() >= tree_count:
 			break
@@ -114,6 +120,8 @@ func _transforms() -> Array[Transform3D]:
 		if rng.randf() > lerpf(1.0, dense, clustering) or _crowded(grid, p):
 			continue
 		if clearings.any(func(r: Rect2) -> bool: return r.has_point(p)):
+			continue
+		if props.any(func(c: Array) -> bool: return _in_box(c, p)):
 			continue
 		var ground := _ground(p)
 		var t := Transform3D().rotated(Vector3.UP, rng.randf() * TAU)
@@ -133,6 +141,28 @@ func _transforms() -> Array[Transform3D]:
 	if out.size() < tree_count:
 		push_warning("TreeSpawner: placed %d of %d trees" % [out.size(), tree_count])
 	return out
+
+
+## [to_prop_local, half_size] per prop in [constant CLEARING_GROUP].
+func _prop_clearings() -> Array[Array]:
+	var out: Array[Array] = []
+	if not is_inside_tree():
+		return out
+	for node in get_tree().get_nodes_in_group(CLEARING_GROUP):
+		var prop := node as Node3D
+		if prop == null or not prop.has_meta(&"clearing_size"):
+			continue
+		var size: Vector2 = prop.get_meta(&"clearing_size")
+		var to_prop := prop.global_transform.affine_inverse() * global_transform
+		out.append([to_prop, size / 2.0 + Vector2.ONE * min_tree_spacing / 2.0])
+	return out
+
+
+func _in_box(clearing: Array, p: Vector2) -> bool:
+	var to_prop: Transform3D = clearing[0]
+	var half: Vector2 = clearing[1]
+	var q := to_prop * Vector3(p.x, 0.0, p.y)
+	return absf(q.x) <= half.x and absf(q.z) <= half.y
 
 
 func _crowded(grid: Dictionary[Vector2i, PackedVector2Array], p: Vector2) -> bool:
