@@ -260,11 +260,11 @@ sky_material = SubResource("ShaderMaterial_66gqg")
 process_mode = 3
 
 [sub_resource type="CameraAttributesPractical" id="CameraAttributes_eye"]
-auto_exposure_enabled = true
+auto_exposure_enabled = false
 auto_exposure_scale = 0.45
 auto_exposure_speed = 0.6
 auto_exposure_min_sensitivity = 60.0
-auto_exposure_max_sensitivity = 450.0
+auto_exposure_max_sensitivity = 220.0
 
 [sub_resource type="Environment" id="Environment_idixg"]
 background_mode = 2
@@ -559,7 +559,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 1.6, -0.05)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 1.6, -1.15)
 
 [node name="Light" parent="StaticObjects/DoorBulb" index="3"]
-light_energy = 0.9
+light_energy = 0.3
+shadow_enabled = false
+
+[node name="Bounce" parent="StaticObjects/DoorBulb" index="4"]
+light_energy = 0.05
 
 [node name="PhysicsObjects" type="Node" parent="."]
 unique_name_in_owner = true
