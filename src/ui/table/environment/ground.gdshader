@@ -40,6 +40,11 @@ uniform float tone_strength : hint_range(0.0, 1.0) = 0.25;
 uniform float blend_sharpness : hint_range(0.01, 1.0) = 0.15;
 // Set by Surroundings: 1 dry, lower when it rains (wet ground darkens and shines).
 uniform float roughness_scale = 1.0;
+group_uniforms snow;
+uniform vec3 snow_color : source_color = vec3(0.84, 0.86, 0.9);
+// Trodden snow: grey slush over the mud.
+uniform vec3 slush_color : source_color = vec3(0.42, 0.42, 0.44);
+global uniform float snow_cover;
 
 varying vec3 world_pos;
 
@@ -79,4 +84,15 @@ void fragment() {
 	ROUGHNESS = arm.g * mix(1.0, roughness_scale, 0.6 + 0.4 * w.z);
 	METALLIC = 0.0;
 	NORMAL_MAP = nrm;
+	if (snow_cover > 0.0) {
+		// Thin where needles and roots poke through (high spots of the layers), full elsewhere.
+		float lumps = texture(tone_noise, p / 1.7).r;
+		float cover = smoothstep(0.25, 0.6, snow_cover * 1.2 - (h.x * w.x + h.y * w.y) * 0.4
+				+ lumps * 0.3);
+		vec3 snow = mix(snow_color, slush_color, smoothstep(0.2, 0.7, w.z));
+		ALBEDO = mix(ALBEDO, snow * (0.94 + lumps * 0.08), cover);
+		ROUGHNESS = mix(ROUGHNESS, mix(0.55, 0.3, w.z), cover);
+		AO = mix(AO, 1.0, cover * 0.7);
+		NORMAL_MAP = mix(NORMAL_MAP, vec3(0.5, 0.5, 1.0), cover * 0.75);
+	}
 }

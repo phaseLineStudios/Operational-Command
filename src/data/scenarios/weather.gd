@@ -12,6 +12,11 @@ extends Resource
 @export_range(0.0, 110.0, 0.5) var wind_speed_m: float = 1.0
 
 
+## Snow lies, and rain falls as snow, in [param month] (1 to 12): December to February.
+static func winter(month: int) -> bool:
+	return month in [12, 1, 2]
+
+
 func to_dict() -> Dictionary:
 	return {"rain": rain, "fog_m": fog_m, "wind_dir": wind_dir, "wind_speed_m": wind_speed_m}
 

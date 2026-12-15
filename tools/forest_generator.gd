@@ -20,7 +20,7 @@ const KINDS := [
 ]
 const HEIGHT := 24.0
 
-var _needles: StandardMaterial3D
+var _needles: ShaderMaterial
 var _bark: StandardMaterial3D
 
 
@@ -29,19 +29,11 @@ func _init() -> void:
 
 
 func _run() -> void:
-	_needles = StandardMaterial3D.new()
-	_needles.albedo_texture = load(OUT + "spruce_branch.png")
-	_needles.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	_needles.alpha_scissor_threshold = 0.45
-	_needles.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_needles.vertex_color_use_as_albedo = true
-	_needles.roughness = 0.85
-	_needles.backlight_enabled = true
-	_needles.backlight = Color(0.12, 0.16, 0.08)
-	_needles.metallic_specular = 0.25
-	_needles.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	ResourceSaver.save(_needles, OUT + "needles.tres")
-	_needles = load(OUT + "needles.tres")
+	var needles := ShaderMaterial.new()
+	needles.shader = load("res://assets/models/trees/foliage.gdshader")
+	needles.set_shader_parameter("albedo_texture", load(OUT + "spruce_branch.png"))
+	ResourceSaver.save(needles, OUT + "needles.tres")
+	_needles = ResourceLoader.load(OUT + "needles.tres", "", ResourceLoader.CACHE_MODE_REPLACE)
 	_bark = StandardMaterial3D.new()
 	_bark.albedo_texture = load("res://assets/textures/props/pine_bark/pine_bark_diff_1k.jpg")
 	_bark.normal_enabled = true

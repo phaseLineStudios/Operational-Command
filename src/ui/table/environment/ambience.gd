@@ -68,7 +68,7 @@ func set_hour(hour: int) -> void:
 
 ## Rain, snow and wind loops for [param w] in [param month].
 func set_weather(w: Weather, month: int) -> void:
-	var snow := not sound_snow.is_empty() and month in [12, 1, 2] and w.rain > 0.1
+	var snow := not sound_snow.is_empty() and Weather.winter(month) and w.rain > 0.1
 	var precip: Array[AudioStream] = []
 	if snow:
 		precip = sound_snow

@@ -119,6 +119,13 @@ pause_menu={
 
 3d/physics_engine="Jolt Physics"
 
+[shader_globals]
+
+snow_cover={
+"type": "float",
+"value": 0.0
+}
+
 [rendering]
 
 global_illumination/gi/use_half_resolution=true

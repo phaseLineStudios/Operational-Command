@@ -34,6 +34,8 @@ const SUN_EPSILON := 0.001
 @export var weather: Node3D
 ## Rain particles.
 @export var rain_node: GPUParticles3D
+## Falling snow, used in place of the rain in winter.
+@export var snow_node: GPUParticles3D
 
 @export_group("Sun & Moon")
 ## Sun casts shadows.
@@ -63,6 +65,7 @@ const SUN_EPSILON := 0.001
 var surroundings: Surroundings
 
 var _rain_mm_h := 0.0
+var _snow := false
 var _fog_m := 10000.0
 var _wind_speed := 0.0
 var _wind_dir_deg := 0.0
@@ -87,6 +90,8 @@ func _ready() -> void:
 ## Apply [param w] (rain, fog, wind) and the [param month] (1 to 12, for snow).
 func set_weather(w: Weather, month: int) -> void:
 	_rain_mm_h = w.rain
+	_snow = Weather.winter(month)
+	RenderingServer.global_shader_parameter_set(&"snow_cover", 1.0 if _snow else 0.0)
 	_fog_m = w.fog_m
 	_wind_speed = w.wind_speed_m
 	_wind_dir_deg = w.wind_dir
@@ -119,12 +124,16 @@ func _update_lights() -> void:
 	var light_dim := remap(_dimming, 0.3, 1.0, 0.35, 1.0)
 	sun.light_color = sky_preset.sun_light_color.gradient.sample(height)
 	sun.light_energy = clampf(sky_preset.sun_light_intensity.sample(height), 0.0, 1.0) * light_dim
+	# Under rain clouds or thick fog the sun is a bright haze: weak, and no hard shadows.
+	var overcast := _rain_mm_h > 0.0 or _fog_m < 1000.0
+	if overcast:
+		sun.light_energy *= 0.2
 	moon.light_color = sky_preset.moon_light_color.gradient.sample(height)
 	moon.light_energy = (
 		clampf(sky_preset.moon_light_intensity.sample(height), 0.0, 1.0) * light_dim
 	)
 	# A light without energy casts no visible shadow, but its shadow maps still cost a pass.
-	sun.shadow_enabled = sun_shadow and sun.light_energy > 0.0
+	sun.shadow_enabled = sun_shadow and sun.light_energy > 0.0 and not overcast
 	moon.shadow_enabled = moon_shadow and moon.light_energy > 0.0
 
 
@@ -186,14 +195,17 @@ func _update_sky() -> void:
 
 
 func _update_rain() -> void:
+	if snow_node:
+		snow_node.emitting = _rain_mm_h > 0.0 and _snow
+		if snow_node.emitting:
+			snow_node.amount = int(remap(minf(_rain_mm_h, 10.0), 0.0, 10.0, 4000.0, 16000.0))
 	if rain_node == null:
 		return
-	rain_node.emitting = _rain_mm_h > 0.0
+	rain_node.emitting = _rain_mm_h > 0.0 and not (_snow and snow_node)
 	if not rain_node.emitting:
 		return
-	rain_node.amount = int(remap(_rain_mm_h, 0.0, 50.0, 100.0, 5000.0))
-	rain_node.lifetime = remap(_rain_mm_h, 0.0, 50.0, 2.0, 0.8)
-	rain_node.speed_scale = remap(_rain_mm_h, 0.0, 50.0, 0.8, 2.0)
+	# The particles fill the view through the door, out to where the fog takes over.
+	rain_node.amount = int(remap(_rain_mm_h, 0.0, 50.0, 3000.0, 16000.0))
 	var mat := rain_node.process_material as ParticleProcessMaterial
 	if mat:
 		var v := remap(_rain_mm_h, 0.0, 50.0, 2.0, 8.0)
