@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/models/trees/spruce/spruce_branch.png" id="1_m83ky"]
+
+[resource]
+transparency = 2
+alpha_scissor_threshold = 0.45
+alpha_antialiasing_mode = 0
+cull_mode = 2
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_m83ky")
+metallic_specular = 0.25
+roughness = 0.85
+backlight_enabled = true
+backlight = Color(0.12, 0.16, 0.08, 1)
+texture_filter = 5

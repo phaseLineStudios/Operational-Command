@@ -258,17 +258,29 @@ shader_parameter/star_speed = 0.002
 sky_material = SubResource("ShaderMaterial_66gqg")
 process_mode = 3
 
+[sub_resource type="CameraAttributesPractical" id="CameraAttributes_eye"]
+auto_exposure_enabled = true
+auto_exposure_scale = 0.45
+auto_exposure_speed = 0.6
+auto_exposure_min_sensitivity = 60.0
+auto_exposure_max_sensitivity = 450.0
+
 [sub_resource type="Environment" id="Environment_idixg"]
 background_mode = 2
 background_energy_multiplier = 0.75
 sky = SubResource("Sky_nq7cy")
 ambient_light_source = 3
-ambient_light_sky_contribution = 0.5
+ambient_light_sky_contribution = 0.35
 reflected_light_source = 2
 tonemap_mode = 3
 tonemap_exposure = 0.75
 ssr_enabled = true
 ssao_enabled = true
+ssao_radius = 1.6
+ssao_intensity = 2.6
+ssao_power = 1.8
+ssao_detail = 0.8
+ssao_light_affect = 0.15
 sdfgi_enabled = true
 sdfgi_use_occlusion = true
 sdfgi_min_cell_size = 1.953125
@@ -279,6 +291,10 @@ fog_density = 4.725e-05
 fog_aerial_perspective = 0.0004725
 volumetric_fog_enabled = true
 volumetric_fog_density = 0.0053053694
+volumetric_fog_albedo = Color(0.82, 0.84, 0.8, 1)
+volumetric_fog_anisotropy = 0.75
+volumetric_fog_length = 90.0
+volumetric_fog_ambient_inject = 0.25
 adjustment_enabled = true
 adjustment_contrast = 1.05
 adjustment_saturation = 0.9
@@ -809,6 +825,7 @@ stream = ExtResource("72_squelch")
 [node name="EnvironmentController" type="WorldEnvironment" parent="Controllers" node_paths=PackedStringArray("sun_moon_parent", "sun_root", "moon_root", "sun", "moon", "env_anchor", "weather", "rain_node")]
 unique_name_in_owner = true
 environment = SubResource("Environment_idixg")
+camera_attributes = SubResource("CameraAttributes_eye")
 script = ExtResource("36_c0crp")
 sun_moon_parent = NodePath("SunMoon")
 sun_root = NodePath("SunMoon/Sun")

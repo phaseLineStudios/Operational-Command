@@ -27,6 +27,9 @@ extends Node3D
 @export var lod_fade_margin := 10.0
 ## Trees cast shadows up to this distance.
 @export var shadow_distance := 60.0
+## Up to this distance the middle-distance meshes cast the shadows (finer, dearer than the shadow
+## meshes); 0 leaves it all to the shadow meshes.
+@export var near_shadow_distance := 0.0
 
 @export_group("Distribution")
 ## Trees to place.
@@ -183,11 +186,20 @@ func _build(transforms: Array[Transform3D]) -> void:
 		# Full detail in shadow passes cost more than drawing the trees: low detail casts them.
 		[
 			tree_meshes_shadow,
-			0.0,
+			near_shadow_distance,
 			shadow_distance,
 			GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		],
 	]
+	if near_shadow_distance > 0.0 and not tree_meshes_shadow.is_empty():
+		levels.append(
+			[
+				tree_meshes_lod1,
+				0.0,
+				near_shadow_distance,
+				GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			]
+		)
 	for key: Vector2i in tiles:
 		var tile := Node3D.new()
 		tile.name = "Tile%d_%d" % [key.x, key.y]
@@ -209,7 +221,9 @@ func _build(transforms: Array[Transform3D]) -> void:
 				for i in picked.size():
 					mm.set_instance_transform(i, picked[i])
 				var mmi := MultiMeshInstance3D.new()
-				mmi.name = "LOD%d_%d" % [lod, m + 1] if lod < 3 else "Shadow_%d" % (m + 1)
+				mmi.name = (
+					["LOD0_%d", "LOD1_%d", "LOD2_%d", "Shadow_%d", "NearShadow_%d"][lod] % (m + 1)
+				)
 				mmi.multimesh = mm
 				mmi.visibility_range_begin = levels[lod][1]
 				mmi.visibility_range_end = levels[lod][2]

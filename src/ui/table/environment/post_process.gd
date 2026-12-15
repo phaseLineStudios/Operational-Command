@@ -105,7 +105,7 @@ func set_reading(on: bool, full_res := true) -> void:
 
 func _apply() -> void:
 	var e := _environment
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.adjustment_enabled = adjustments
 	e.adjustment_brightness = adjustment_brightness
 	e.adjustment_contrast = adjustment_contrast

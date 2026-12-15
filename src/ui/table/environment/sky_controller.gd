@@ -56,6 +56,8 @@ const SUN_EPSILON := 0.001
 @export_group("Fog Curve")
 ## Fog density (y, 0 to 0.3) by visibility (x, 0 to 1 = 0 to 10 km); null uses a built-in table.
 @export var fog_visibility_curve: Curve
+## Least fog density: the haze under the trees that shows light shafts, even in clear weather.
+@export_range(0.0, 0.05, 0.001) var forest_haze := 0.015
 
 ## The scene around the tent, once placed.
 var surroundings: Surroundings
@@ -214,7 +216,7 @@ func _update_fog() -> void:
 	)
 	if _rain_mm_h > 0.0:
 		density = maxf(density, remap(_rain_mm_h, 0.0, 50.0, 0.0, 0.15))
-	density = clampf(density, 0.0, 0.3)
+	density = clampf(maxf(density, forest_haze), 0.0, 0.3)
 	# shortcut: depth fog only approximates the volumetric look, tune it if players use it
 	environment.fog_enabled = density > 0.0 and not _volumetric
 	environment.fog_density = density * 0.2

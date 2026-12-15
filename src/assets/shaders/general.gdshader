@@ -8,6 +8,12 @@ uniform bool chromatic_abberation = true;
 uniform float ca_intensity       : hint_range(0.0, 5.0) = 1.25;
 uniform bool sharpen = true;
 uniform float sharpen_strength   : hint_range(0.0, 3.0) = 0.6;
+// Grading: tired, desaturated colour with cool shadows and warm highlights.
+uniform bool grade = true;
+uniform float grade_desaturate : hint_range(0.0, 1.0) = 0.22;
+uniform vec3 grade_shadows : source_color = vec3(0.9, 0.97, 0.98);
+uniform vec3 grade_highlights : source_color = vec3(1.04, 1.0, 0.9);
+uniform float grade_contrast : hint_range(0.5, 2.0) = 1.12;
 
 varying vec2 pixel_pos;
 
@@ -20,7 +26,7 @@ void fragment() {
 	vec3 src = texture(screen_texture, uv).rgb;
 
 	// Chromatic aberration (radial, subtle)
-	vec3 ca_col;
+	vec3 ca_col = src;
 	vec2 center = vec2(0.5);
 	vec2 to_center = uv - center;
 	float r = length(to_center);
@@ -33,7 +39,7 @@ void fragment() {
 	}
 
 	// Sharpen (simple unsharp mask)
-	vec3 col;
+	vec3 col = ca_col;
 	if (sharpen) {
 		vec2 px = 1.0 / (pixel_pos / UV);
 		vec3 blur = (
@@ -46,6 +52,14 @@ void fragment() {
 	}
 
 	// Vignette
+	if (grade) {
+		float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+		col = mix(col, vec3(l), grade_desaturate);
+		col *= mix(grade_shadows, grade_highlights, smoothstep(0.05, 0.75, l));
+		col = (col - 0.5) * grade_contrast + 0.5;
+		col = max(col, vec3(0.0));
+	}
+
 	if (vignette) {
 		float vig = smoothstep(1.0, 1.0 - vignette_softness, r);
 		col *= mix(1.0, 1.0 - vignette_intensity, vig);
