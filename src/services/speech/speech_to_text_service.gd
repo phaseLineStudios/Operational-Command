@@ -1,9 +1,14 @@
 class_name SpeechToTextService
 extends Node
-## Speech recognition for push-to-talk (autoload [code]SpeechToText[/code]): reads the
-## microphone straight from the [AudioServer] and runs it through Vosk, limited to the
-## radio's words. (Not through a bus with an [AudioEffectCapture]: on surround output every
-## speaker pair writes into the capture, so the voice arrived with three silent copies.)
+## Speech recognition for push-to-talk (autoload [code]SpeechToText[/code]): pulls the
+## microphone from its own [AudioStreamMicrophone] playback and runs it through Vosk, limited
+## to the radio's words. Not through a bus with an [AudioEffectCapture] (on surround output
+## every speaker pair writes into the capture: the voice arrived with three silent copies),
+## and not with [method AudioServer.get_input_frames] (it waits on the audio thread per sample:
+## with the table's sound playing one read took seconds, and the game fell to 1 fps).
+##
+## Once opened, the microphone is pulled every frame so no backlog builds up; it is only
+## measured and recognised while listening or monitoring.
 ##
 ## The model is loaded by the first [method set_vocabulary] call (mission start). Where
 ## the Vosk extension is missing, [method is_available] is false and nothing is heard.
@@ -29,7 +34,8 @@ const GATE_MIN_DB := -60.0
 const _CATEGORY := "Speech"
 
 var _recogniser: Object = null
-var _input_open := false
+var _mic: AudioStreamPlayback = null
+var _mic_us := 0
 var _listening := false
 var _transcript := SpeechTranscript.new()
 var _monitoring := false
@@ -67,7 +73,6 @@ func monitor(on: bool) -> bool:
 		return false
 	_monitoring = on
 	_level = 0.0
-	set_process(_listening or _monitoring)
 	return true
 
 
@@ -116,13 +121,11 @@ func start() -> void:
 	if _recogniser == null or not _open_input():
 		error.emit("Speech recognition is not ready.")
 		return
-	AudioServer.get_input_frames(AudioServer.get_input_frames_available())  # old sound
 	_transcript.reset()
 	_talk_peak = 0.0
 	_talk_start_ms = Time.get_ticks_msec()
 	_heard_frames = 0
 	_listening = true
-	set_process(true)
 
 
 ## Stop listening (push-to-talk released) and emit what was said.
@@ -130,7 +133,6 @@ func stop() -> void:
 	if not _listening:
 		return
 	_listening = false
-	set_process(_monitoring)
 	var tail: String = _recogniser.call("result")
 	var final := SpeechTranscript.result_text(tail)
 	if not final.is_empty():
@@ -144,8 +146,8 @@ func stop() -> void:
 				'Transmission %.1f s, %.1f s of sound at %d Hz, loudest %d dB, heard "%s"'
 				% [
 					(Time.get_ticks_msec() - _talk_start_ms) / 1000.0,
-					_heard_frames / AudioServer.get_input_mix_rate(),
-					roundi(AudioServer.get_input_mix_rate()),
+					_heard_frames / AudioServer.get_mix_rate(),
+					roundi(AudioServer.get_mix_rate()),
 					roundi(linear_to_db(maxf(_talk_peak, 0.00001))),
 					text,
 				]
@@ -162,10 +164,15 @@ func is_listening() -> bool:
 
 
 func _process(_dt: float) -> void:
-	var frames := AudioServer.get_input_frames_available()
+	# The playback gives the sound since the last pull at the mix rate, however long the frame.
+	var now := Time.get_ticks_usec()
+	var frames := floori((now - _mic_us) * AudioServer.get_mix_rate() / 1000000.0)
 	if frames <= 0:
 		return
-	var buffer := AudioServer.get_input_frames(frames)
+	_mic_us += roundi(frames * 1000000.0 / AudioServer.get_mix_rate())
+	var buffer := _mic.mix_audio(1.0, frames)
+	if not (_listening or _monitoring):
+		return
 	_level = peak(buffer)
 	if not _listening:
 		return
@@ -174,7 +181,7 @@ func _process(_dt: float) -> void:
 	if _level < _gate:
 		buffer.fill(Vector2.ZERO)  # below the gate: silence
 	var before := _transcript.text()
-	var sound := for_recogniser(buffer, AudioServer.get_input_mix_rate())
+	var sound := for_recogniser(buffer, AudioServer.get_mix_rate())
 	var done: bool = _recogniser.call("accept_wave_form_stereo_float", sound)
 	if done:
 		var final_raw: String = _recogniser.call("result")
@@ -217,11 +224,13 @@ static func peak(buffer: PackedVector2Array) -> float:
 
 # The microphone is opened by the first push-to-talk or level meter and stays open.
 func _open_input() -> bool:
-	if _input_open:
+	if _mic != null:
 		return true
-	var err := AudioServer.set_input_device_active(true)
-	if err != OK:
-		Log.error(_CATEGORY, "Cannot open the microphone: %s." % error_string(err))
+	_mic = AudioStreamMicrophone.new().instantiate_playback()
+	if _mic == null:
+		Log.error(_CATEGORY, "Cannot open the microphone.")
 		return false
-	_input_open = true
+	_mic.start()
+	_mic_us = Time.get_ticks_usec()
+	set_process(true)
 	return true
