@@ -7,7 +7,7 @@ extends Node3D
 const ROUGHNESS := &"roughness_scale"
 
 @onready var _ambience: Ambience = %EnvSoundController
-@onready var _ground: MeshInstance3D = %Terrain.get_node("Terrain")
+@onready var _ground: MeshInstance3D = %Ground
 
 
 func _ready() -> void:

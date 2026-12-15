@@ -1,0 +1,66 @@
+[gd_resource type="ShaderMaterial" load_steps=19 format=3]
+
+[ext_resource type="Shader" path="res://ui/table/environment/ground.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/forest_leaves_04/forest_leaves_04_diff_2k.jpg" id="2_n_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/forest_leaves_04/forest_leaves_04_nor_gl_2k.jpg" id="3_n_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/forest_leaves_04/forest_leaves_04_arm_2k.jpg" id="4_n_r"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/forest_leaves_04/forest_leaves_04_disp_2k.jpg" id="5_n_h"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/forrest_ground_01/forrest_ground_01_diff_2k.jpg" id="6_m_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/forrest_ground_01/forrest_ground_01_nor_gl_2k.jpg" id="7_m_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/forrest_ground_01/forrest_ground_01_arm_2k.jpg" id="8_m_r"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/forrest_ground_01/forrest_ground_01_disp_2k.jpg" id="9_m_h"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/muddy_tracks/muddy_tracks_diff_2k.jpg" id="10_d_a"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/muddy_tracks/muddy_tracks_nor_gl_2k.jpg" id="11_d_n"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/muddy_tracks/muddy_tracks_arm_2k.jpg" id="12_d_r"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/muddy_tracks/muddy_tracks_disp_2k.jpg" id="13_d_h"]
+[ext_resource type="Texture2D" path="res://ui/table/environment/trample_mask.png" id="14_mask"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_moss"]
+frequency = 0.004
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_moss"]
+width = 256
+height = 256
+seamless = true
+noise = SubResource("FastNoiseLite_moss")
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_tone"]
+seed = 3
+frequency = 0.008
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_tone"]
+width = 256
+height = 256
+seamless = true
+noise = SubResource("FastNoiseLite_tone")
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/needles_albedo = ExtResource("2_n_a")
+shader_parameter/needles_normal = ExtResource("3_n_n")
+shader_parameter/needles_arm = ExtResource("4_n_r")
+shader_parameter/needles_height = ExtResource("5_n_h")
+shader_parameter/needles_tile = 2.5
+shader_parameter/moss_albedo = ExtResource("6_m_a")
+shader_parameter/moss_normal = ExtResource("7_m_n")
+shader_parameter/moss_arm = ExtResource("8_m_r")
+shader_parameter/moss_height = ExtResource("9_m_h")
+shader_parameter/moss_tile = 3.0
+shader_parameter/moss_mask = SubResource("NoiseTexture2D_moss")
+shader_parameter/moss_mask_tile = 70.0
+shader_parameter/moss_amount = 0.45
+shader_parameter/mud_albedo = ExtResource("10_d_a")
+shader_parameter/mud_normal = ExtResource("11_d_n")
+shader_parameter/mud_arm = ExtResource("12_d_r")
+shader_parameter/mud_height = ExtResource("13_d_h")
+shader_parameter/mud_tile = 3.0
+shader_parameter/trample_mask = ExtResource("14_mask")
+shader_parameter/trample_rect = Vector4(-60, -40, 120, 40)
+shader_parameter/tone_noise = SubResource("NoiseTexture2D_tone")
+shader_parameter/tone_tile = 23.0
+shader_parameter/tone_strength = 0.25
+shader_parameter/blend_sharpness = 0.15
+shader_parameter/roughness_scale = 1.0

@@ -1,0 +1,241 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/props/pine_bark/pine_bark_diff_1k.jpg" id="e1"]
+[ext_resource type="Texture2D" path="res://assets/textures/props/pine_bark/pine_bark_nor_gl_1k.jpg" id="e2"]
+[ext_resource type="Shader" path="res://ui/table/environment/camo_net.gdshader" id="e3"]
+[ext_resource type="Texture2D" path="res://assets/textures/props/camo_net.png" id="e4"]
+[ext_resource type="PackedScene" path="res://assets/models/props/old_military_crate/old_military_crate_2k.gltf" id="e5"]
+[ext_resource type="PackedScene" path="res://assets/models/props/metal_jerrycan_green/metal_jerrycan_green_2k.gltf" id="e6"]
+[ext_resource type="PackedScene" path="res://assets/models/props/ammo_box/ammo_box_2k.gltf" id="e7"]
+
+[sub_resource type="StandardMaterial3D" id="s1"]
+albedo_color = Color(0.2, 0.21, 0.14, 1)
+metallic = 0.35
+roughness = 0.55
+
+[sub_resource type="StandardMaterial3D" id="s2"]
+albedo_color = Color(0.42, 0.37, 0.27, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="s3"]
+albedo_color = Color(0.03, 0.03, 0.03, 1)
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="s4"]
+albedo_texture = ExtResource("e1")
+normal_enabled = true
+normal_texture = ExtResource("e2")
+roughness = 0.95
+uv1_scale = Vector3(1, 4, 1)
+
+[sub_resource type="ShaderMaterial" id="s5"]
+render_priority = 0
+shader = ExtResource("e3")
+shader_parameter/albedo_texture = ExtResource("e4")
+shader_parameter/texture_metres = 2.0
+shader_parameter/size = Vector2(5.4, 3.6)
+shader_parameter/sag = 0.3
+shader_parameter/ripple = 0.05
+
+[sub_resource type="PlaneMesh" id="s6"]
+material = SubResource("s5")
+size = Vector2(5.4, 3.6)
+subdivide_width = 30
+subdivide_depth = 20
+
+[sub_resource type="CylinderMesh" id="s7"]
+material = SubResource("s1")
+top_radius = 0.025
+bottom_radius = 0.025
+height = 1.0
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="s8"]
+material = SubResource("s1")
+top_radius = 0.008
+bottom_radius = 0.008
+height = 1.0
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="s9"]
+material = SubResource("s2")
+top_radius = 0.004
+bottom_radius = 0.004
+height = 1.0
+radial_segments = 4
+rings = 1
+
+[sub_resource type="CylinderMesh" id="s10"]
+material = SubResource("s4")
+top_radius = 0.04
+bottom_radius = 0.04
+height = 1.0
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="s11"]
+material = SubResource("s4")
+top_radius = 0.015
+bottom_radius = 0.015
+height = 1.0
+radial_segments = 6
+rings = 1
+
+[sub_resource type="Curve3D" id="s12"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -0.1, 0, -2.1, 0, 0, 0, 0, 0, 0, -0.25, 0, -4.5, 0, 0, 0, 0, 0, 0, -0.6, 0, -7, 0, 0, 0, 0, 0, 0, -0.8, 0, -8.6, 0, 0, 0, 0, 0, 0, -0.9, 0, -9.45, 0, 0, 0, 0, 0, 0, -0.9, 0.6, -9.47),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
+[sub_resource type="Curve3D" id="s13"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -0.7, 0, -2.1, 0, 0, 0, 0, 0, 0, -1.6, 0, -4, 0, 0, 0, 0, 0, 0, -2.4, 0, -7.6, 0, 0, 0, 0, 0, 0, -4, 0, -10.6, 0, 0, 0, 0, 0, 0, -6.5, 0, -13.2, 0, 0, 0, 0, 0, 0, -9, 0, -15.5),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+}
+point_count = 6
+
+[node name="FieldHQ" type="Node3D"]
+
+[node name="CamoNet" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.99756, 0.069756, 0, -0.069756, 0.99756, -0.35, 2.28, -3.75)
+mesh = SubResource("s6")
+
+[node name="NetPole1" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.99974, -0.05, 0.00051613, 0.022721, 2.2, -0.02271, -0, 0.05, 0.99974, -2.875, 1.1, -5.425)
+mesh = SubResource("s10")
+
+[node name="NetGuy1" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.91037, -1, -0.18404, 0.4138, -2.2, -0.40489, 0, -1.2, 0.89565, -3.4, 1.1, -6)
+mesh = SubResource("s9")
+
+[node name="NetStake1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.25, 0, 0, 0, 1, -3.9, 0.125, -6.6)
+mesh = SubResource("s11")
+
+[node name="NetPole2" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.99974, -0.05, 0.00051613, 0.022721, 2.2, -0.02271, -0, 0.05, 0.99974, 2.225, 1.1, -5.425)
+mesh = SubResource("s10")
+
+[node name="NetGuy2" type="MeshInstance3D" parent="."]
+transform = Transform3D(-0.91037, 1, 0.18404, -0.4138, -2.2, -0.40489, 0, -1.2, 0.89565, 2.7, 1.1, -6)
+mesh = SubResource("s9")
+
+[node name="NetStake2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.25, 0, 0, 0, 1, 3.2, 0.125, -6.6)
+mesh = SubResource("s11")
+
+[node name="Antenna" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0, -9.5)
+
+[node name="Mast" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(1, 0, 0, 0, 8, 0, 0, 0, 1, 0, 4, 0)
+mesh = SubResource("s7")
+
+[node name="Radiator" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(1, 0, 0, 0, 2.7, 0, 0, 0, 1, 0, 9.35, 0)
+mesh = SubResource("s8")
+
+[node name="GroundPlane1" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(-0.75593, 1.6454, -0.23146, -0.65465, -1.9, 0.26726, 0, 0.95, 0.93541, 0.82272, 7.05, 0.475)
+mesh = SubResource("s8")
+
+[node name="GroundPlane2" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(-0.75593, -1.6454, 0.23146, 0.65465, -1.9, 0.26726, 0, 0.95, 0.93541, -0.82272, 7.05, 0.475)
+mesh = SubResource("s8")
+
+[node name="GroundPlane3" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(-1, -3.4902e-16, -1.2989e-16, 1.837e-16, -1.9, -0.70711, 0, -1.9, 0.70711, -1.7451e-16, 7.05, -0.95)
+mesh = SubResource("s8")
+
+[node name="Guy00" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(-1, 2.5718e-16, -6.3927e-17, -8.0367e-17, -3.2, 0.79543, 0, 4.2, 0.60604, 1.2859e-16, 1.6, 2.1)
+mesh = SubResource("s9")
+
+[node name="Stake0" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(1, 0, 0, 0, 0.3, 0, 0, 0, 1, 2.5718e-16, 0.15, 4.2)
+mesh = SubResource("s11")
+
+[node name="Guy01" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(-0.66053, -3.6373, -0.2986, 0.7508, -3.2, -0.2627, 0, -2.1, 0.91751, -1.8187, 1.6, -1.05)
+mesh = SubResource("s9")
+
+[node name="Stake1" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(1, 0, 0, 0, 0.3, 0, 0, 0, 1, -3.6373, 0.15, -2.1)
+mesh = SubResource("s11")
+
+[node name="Guy02" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(-0.66053, 3.6373, 0.2986, -0.7508, -3.2, -0.2627, 0, -2.1, 0.91751, 1.8187, 1.6, -1.05)
+mesh = SubResource("s9")
+
+[node name="Stake2" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(1, 0, 0, 0, 0.3, 0, 0, 0, 1, 3.6373, 0.15, -2.1)
+mesh = SubResource("s11")
+
+[node name="Guy10" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(-0.99598, -0.58453, 0.048136, 0.089566, -6.5, 0.53527, 0, 4.1591, 0.84331, -0.29226, 3.25, 2.0796)
+mesh = SubResource("s9")
+
+[node name="Guy11" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(-0.89113, -3.3096, -0.15161, 0.45374, -6.5, -0.29775, 0, -2.5858, 0.94253, -1.6548, 3.25, -1.2929)
+mesh = SubResource("s9")
+
+[node name="Guy12" type="MeshInstance3D" parent="Antenna"]
+transform = Transform3D(-0.85783, 3.8942, 0.10448, -0.51393, -6.5, -0.1744, 0, -1.5733, 0.97912, 1.9471, 3.25, -0.78667)
+mesh = SubResource("s9")
+
+[node name="Coax" type="Path3D" parent="."]
+curve = SubResource("s12")
+
+[node name="Cable" type="CSGPolygon3D" parent="Coax"]
+polygon = PackedVector2Array(0.006, 0.006, 0.003, 0.0112, -0.003, 0.0112, -0.006, 0.006, -0.003, 0.0008038, 0.003, 0.0008038)
+mode = 2
+path_node = NodePath("..")
+path_interval_type = 0
+path_interval = 0.25
+path_rotation = 2
+material = SubResource("s3")
+
+[node name="PhoneWire" type="Path3D" parent="."]
+curve = SubResource("s13")
+
+[node name="Cable" type="CSGPolygon3D" parent="PhoneWire"]
+polygon = PackedVector2Array(0.0025, 0.0025, 0.00125, 0.004665, -0.00125, 0.004665, -0.0025, 0.0025, -0.00125, 0.0003349, 0.00125, 0.0003349)
+mode = 2
+path_node = NodePath("..")
+path_interval_type = 0
+path_interval = 0.25
+path_rotation = 2
+material = SubResource("s3")
+
+[node name="Supplies" type="Node3D" parent="."]
+transform = Transform3D(0.95106, 0, 0.30902, 0, 1, 0, -0.30902, 0, 0.95106, -2.4, 0, -6.4)
+
+[node name="Crates" parent="Supplies" instance=ExtResource("e5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Ammo1" parent="Supplies" instance=ExtResource("e7")]
+transform = Transform3D(0.99756, 0, 0.069756, 0, 1, 0, -0.069756, 0, 0.99756, -0.75, 0.27, -0.05)
+
+[node name="Ammo2" parent="Supplies" instance=ExtResource("e7")]
+transform = Transform3D(0.99255, 0, -0.12187, 0, 1, 0, 0.12187, 0, 0.99255, -0.45, 0.27, 0.02)
+
+[node name="Ammo3" parent="Supplies" instance=ExtResource("e7")]
+transform = Transform3D(0.034899, 0, 0.99939, 0, 1, 0, -0.99939, 0, 0.034899, 0.45, 0.27, 0.05)
+
+[node name="Ammo4" parent="Supplies" instance=ExtResource("e7")]
+transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 0.35, 0, 0.55)
+
+[node name="Ammo5" parent="Supplies" instance=ExtResource("e7")]
+transform = Transform3D(0.93358, 0, 0.35837, 0, 1, 0, -0.35837, 0, 0.93358, 0.62, 0, 0.5)
+
+[node name="Jerrycan1" parent="Supplies" instance=ExtResource("e6")]
+transform = Transform3D(0.99756, 0, 0.069756, 0, 1, 0, -0.069756, 0, 0.99756, 1.2, 0, -0.15)
+
+[node name="Jerrycan2" parent="Supplies" instance=ExtResource("e6")]
+transform = Transform3D(0.99863, 0, -0.052336, 0, 1, 0, 0.052336, 0, 0.99863, 1.22, 0, 0.06)
+
+[node name="Jerrycan3" parent="Supplies" instance=ExtResource("e6")]
+transform = Transform3D(0.98769, 0, 0.15643, 0, 1, 0, -0.15643, 0, 0.98769, 1.18, 0, 0.27)

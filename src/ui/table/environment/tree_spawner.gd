@@ -1,16 +1,20 @@
 @tool
 class_name TreeSpawner
 extends Node3D
-## Scatters trees over [member area_size] in the editor (the result is saved in the scene) with
-## one multimesh per mesh and level of detail. At run time it only fills in if nothing was baked.
+## Scatters trees over [member area_size] in square tiles, each with one multimesh per mesh and
+## level of detail, so far tiles draw cheap meshes and tiles out of view are skipped. Regenerate
+## (in the editor) saves where the trees stand in [member placed]; the tiles are built from it on
+## load and never saved, which keeps the scene small.
 
 @export_group("Tree Meshes LOD")
 ## Close-up meshes.
-@export var tree_meshes_lod0: Array[ArrayMesh] = []
+@export var tree_meshes_lod0: Array[Mesh] = []
 ## Middle-distance meshes.
-@export var tree_meshes_lod1: Array[ArrayMesh] = []
-## Far meshes.
-@export var tree_meshes_lod2: Array[ArrayMesh] = []
+@export var tree_meshes_lod1: Array[Mesh] = []
+## Far meshes (flat pictures of the trees work: see impostor.gdshader).
+@export var tree_meshes_lod2: Array[Mesh] = []
+## Meshes that cast the shadows, one per tree mesh; none means no shadows.
+@export var tree_meshes_shadow: Array[Mesh] = []
 
 @export_group("LOD Distances")
 ## LOD0 shows up to this distance in metres.
@@ -19,8 +23,10 @@ extends Node3D
 @export var lod1_distance := 100.0
 ## LOD2 shows up to this distance.
 @export var lod2_distance := 200.0
-## Fade between levels, in metres.
+## Metres a tile may pass a level's distance before switching (stops flicker at the edge).
 @export var lod_fade_margin := 10.0
+## Trees cast shadows up to this distance.
+@export var shadow_distance := 60.0
 
 @export_group("Distribution")
 ## Trees to place.
@@ -31,6 +37,10 @@ extends Node3D
 @export_range(0.0, 1.0) var clustering := 0.5
 ## Least distance between two trees, in metres.
 @export var min_tree_spacing := 2.5
+## Side of a tile, in metres: each tile picks its level of detail on its own.
+@export var tile_size := 20.0
+## Areas (local x, z) left without trees.
+@export var clearings: Array[Rect2] = []
 
 @export_group("Variation")
 ## Random scale between x and y.
@@ -60,20 +70,24 @@ extends Node3D
 ## Remove the trees.
 @export_tool_button("Clear") var clear_button := clear_trees
 
+## Where the trees stand: one [Transform3D] per tree, set by [method regenerate].
+@export_storage var placed: Array[Transform3D] = []
+
 
 func _ready() -> void:
-	if not Engine.is_editor_hint() and get_child_count() == 0:
-		_build(_transforms())
+	_build(placed)
 
 
 ## Scatter the trees again.
 func regenerate() -> void:
 	clear_trees()
-	_build(_transforms())
+	placed = _transforms()
+	_build(placed)
 
 
 ## Remove the trees.
 func clear_trees() -> void:
+	placed = []
 	for child in get_children():
 		child.queue_free()
 
@@ -88,12 +102,15 @@ func _transforms() -> Array[Transform3D]:
 	noise.seed = random_seed if random_seed != 0 else rng.randi()
 	var half := area_size / 2.0
 	var out: Array[Transform3D] = []
+	var grid: Dictionary[Vector2i, PackedVector2Array] = {}
 	for attempt in tree_count * 20:
 		if out.size() >= tree_count:
 			break
 		var p := Vector2(rng.randf_range(-half.x, half.x), rng.randf_range(-half.y, half.y))
 		var dense := (noise.get_noise_2d(p.x, p.y) + 1.0) / 2.0
-		if rng.randf() > lerpf(1.0, dense, clustering) or _crowded(out, p):
+		if rng.randf() > lerpf(1.0, dense, clustering) or _crowded(grid, p):
+			continue
+		if clearings.any(func(r: Rect2) -> bool: return r.has_point(p)):
 			continue
 		var ground := _ground(p)
 		var t := Transform3D().rotated(Vector3.UP, rng.randf() * TAU)
@@ -106,16 +123,28 @@ func _transforms() -> Array[Transform3D]:
 		var sink := ground_sink + rng.randf_range(-sink_variation, sink_variation) * ground_sink
 		t.origin = Vector3(p.x, ground.d + height_offset - sink, p.y)
 		out.append(t)
+		var cell := _cell(p)
+		var near: PackedVector2Array = grid.get(cell, PackedVector2Array())
+		near.append(p)
+		grid[cell] = near
 	if out.size() < tree_count:
 		push_warning("TreeSpawner: placed %d of %d trees" % [out.size(), tree_count])
 	return out
 
 
-func _crowded(placed: Array[Transform3D], p: Vector2) -> bool:
-	return placed.any(
-		func(t: Transform3D) -> bool:
-			return p.distance_to(Vector2(t.origin.x, t.origin.z)) < min_tree_spacing
-	)
+func _crowded(grid: Dictionary[Vector2i, PackedVector2Array], p: Vector2) -> bool:
+	var c := _cell(p)
+	for x in range(c.x - 1, c.x + 2):
+		for y in range(c.y - 1, c.y + 2):
+			var near: PackedVector2Array = grid.get(Vector2i(x, y), PackedVector2Array())
+			for q in near:
+				if p.distance_to(q) < min_tree_spacing:
+					return true
+	return false
+
+
+func _cell(p: Vector2) -> Vector2i:
+	return Vector2i((p / min_tree_spacing).floor())
 
 
 ## The ground under [param p] (local x, z): its normal, and its height as [member Plane.d].
@@ -132,47 +161,63 @@ func _ground(p: Vector2) -> Plane:
 
 
 func _build(transforms: Array[Transform3D]) -> void:
+	var tiles: Dictionary[Vector2i, Array] = {}
+	for i in transforms.size():
+		var o := transforms[i].origin
+		var key := Vector2i(floori(o.x / tile_size), floori(o.z / tile_size))
+		(tiles.get_or_add(key, []) as Array).append(i)
 	var levels: Array[Array] = [
-		[tree_meshes_lod0, 0.0, lod0_distance],
-		[tree_meshes_lod1, lod0_distance, lod1_distance],
-		[tree_meshes_lod2, lod1_distance, lod2_distance],
+		[tree_meshes_lod0, 0.0, lod0_distance, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF],
+		[
+			tree_meshes_lod1,
+			lod0_distance,
+			lod1_distance,
+			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		],
+		[
+			tree_meshes_lod2,
+			lod1_distance,
+			lod2_distance,
+			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		],
+		# Full detail in shadow passes cost more than drawing the trees: low detail casts them.
+		[
+			tree_meshes_shadow,
+			0.0,
+			shadow_distance,
+			GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		],
 	]
-	for lod in levels.size():
-		var meshes: Array[ArrayMesh] = levels[lod][0]
-		for m in meshes.size():
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.mesh = meshes[m]
-			var mine: Array[Transform3D] = []
-			for i in range(m, transforms.size(), meshes.size()):
-				mine.append(transforms[i])
-			mm.instance_count = mine.size()
-			for i in mine.size():
-				mm.set_instance_transform(i, mine[i])
-			var mmi := MultiMeshInstance3D.new()
-			mmi.name = "TreeMultiMeshLOD%d%d" % [lod, m + 1]
-			mmi.multimesh = mm
-			mmi.visibility_range_begin = levels[lod][1]
-			mmi.visibility_range_end = levels[lod][2]
-			mmi.visibility_range_begin_margin = lod_fade_margin
-			mmi.visibility_range_end_margin = lod_fade_margin
-			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DEPENDENCIES
-			mmi.extra_cull_margin = 16384.0  # keeps shadows of culled trees
-			# Shadows come from the lowest detail only (below): full detail in shadow passes
-			# cost more than drawing the trees themselves.
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_add(mmi)
-			if lod == levels.size() - 1:
-				var shadow := MultiMeshInstance3D.new()
-				shadow.name = "TreeShadow%d" % (m + 1)
-				shadow.multimesh = mm
-				shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-				shadow.visibility_range_end = lod2_distance
-				shadow.extra_cull_margin = 16384.0
-				_add(shadow)
+	for key: Vector2i in tiles:
+		var tile := Node3D.new()
+		tile.name = "Tile%d_%d" % [key.x, key.y]
+		_add(tile, self)
+		var mine: Array = tiles[key]
+		for lod in levels.size():
+			var meshes: Array[Mesh] = levels[lod][0]
+			for m in meshes.size():
+				var picked: Array[Transform3D] = []
+				for i: int in mine:
+					if i % meshes.size() == m:
+						picked.append(transforms[i])
+				if picked.is_empty():
+					continue
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = meshes[m]
+				mm.instance_count = picked.size()
+				for i in picked.size():
+					mm.set_instance_transform(i, picked[i])
+				var mmi := MultiMeshInstance3D.new()
+				mmi.name = "LOD%d_%d" % [lod, m + 1] if lod < 3 else "Shadow_%d" % (m + 1)
+				mmi.multimesh = mm
+				mmi.visibility_range_begin = levels[lod][1]
+				mmi.visibility_range_end = levels[lod][2]
+				mmi.visibility_range_begin_margin = lod_fade_margin
+				mmi.visibility_range_end_margin = lod_fade_margin
+				mmi.cast_shadow = levels[lod][3]
+				_add(mmi, tile)
 
 
-func _add(mmi: MultiMeshInstance3D) -> void:
-	add_child(mmi)
-	if Engine.is_editor_hint():
-		mmi.owner = get_tree().edited_scene_root
+func _add(node: Node, parent: Node) -> void:
+	parent.add_child(node)
