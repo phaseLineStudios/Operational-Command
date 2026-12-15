@@ -13,12 +13,12 @@ func test_clocks_show_each_zone_from_utc() -> void:
 
 func test_berlin_lands_where_the_map_draws_it() -> void:
 	var p := TheatreBoard.project(Vector2(13.40, 52.52))
-	assert_float(p.x).is_equal_approx(677.0, 1.0)
-	assert_float(p.y).is_equal_approx(310.0, 1.0)
+	assert_float(p.x).is_equal_approx(1336.8, 1.0)
+	assert_float(p.y).is_equal_approx(366.2, 1.0)
 
 
 func test_formations_go_out_and_back_along_their_path() -> void:
-	var f: Dictionary = TheatreFormations.ALL[0]
+	var f: Dictionary = TheatreFormations.all()[0]
 	var path: Array = f["path"]
 	var period: float = f["period"]
 	var eps := Vector2.ONE * 0.001
@@ -32,12 +32,19 @@ func test_formations_go_out_and_back_along_their_path() -> void:
 	assert_str(TheatreBoard.activity_text(f, period * 0.75)).ends_with(home)
 
 
+func test_a_formation_in_garrison_stays_there() -> void:
+	var f := {"path": [Vector2(9.0, 50.0)], "places": ["ULM"], "activity": "IN GARRISON"}
+	f["period"] = 100.0
+	assert_vector(TheatreBoard.position_at(f, 37.0)).is_equal(Vector2(9.0, 50.0))
+	assert_str(TheatreBoard.activity_text(f, 37.0)).is_equal("IN GARRISON, ULM")
+
+
 func test_every_formation_is_on_the_board() -> void:
-	for f in TheatreFormations.ALL:
+	for f in TheatreFormations.all():
 		for lonlat: Vector2 in f["path"]:
 			var p := TheatreBoard.project(lonlat)
 			(
-				assert_bool(Rect2(0, 0, 1280, 800).has_point(p))
+				assert_bool(Rect2(0, 0, 1872, 1032).has_point(p))
 				. override_failure_message("%s off the board at %s" % [f["short"], p])
 				. is_true()
 			)

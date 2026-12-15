@@ -1,303 +1,43 @@
 class_name TheatreFormations
 extends RefCounted
-## The formations on the main menu's theatre board: NATO's corps in the Central Region and the
-## Warsaw Pact armies facing them, as stationed in autumn 1983. Each moves between its garrison
-## and a training or deployment area, as on an exercise.
+## The formations on the main menu's theatre board: NATO's forces in and around the Central
+## Region and the Warsaw Pact forces facing them, as stationed in autumn 1983. Each moves between
+## its garrison and a training or deployment area, as on an exercise. Read from [constant PATH].
 ##
 ## Fields: [code]short[/code] (board label), [code]name[/code], [code]nation[/code],
 ## [code]parent[/code] (higher command), [code]hq[/code], [code]units[/code] (main subordinate
-## formations), [code]east[/code] (Warsaw Pact), [code]kind[/code] / [code]size[/code] (symbol),
-## [code]path[/code] (garrison, then destination, lon / lat), [code]places[/code] (their
-## names), [code]activity[/code], [code]period[/code] (seconds out and back).
+## formations), [code]east[/code] (Warsaw Pact), [code]kind[/code] / [code]size[/code]
+## ([enum UnitData.Kind] / [enum UnitData.Size]), [code]path[/code] (garrison, then destination,
+## Vector2 lon / lat), [code]places[/code] (their names), [code]activity[/code],
+## [code]period[/code] (seconds out and back).
 
-const K := UnitData.Kind
-const S := UnitData.Size
+## The formation table; enums by name, paths as [lon, lat] pairs.
+const PATH := "res://ui/menus/theatre_formations.json"
 
-## All formations, NATO first.
-const ALL: Array[Dictionary] = [
-	{
-		"short": "I NL",
-		"name": "I (NL) CORPS",
-		"nation": "NETHERLANDS",
-		"parent": "NORTHAG",
-		"hq": "APELDOORN (NL)",
-		"units": "1, 4, 5 DIVISIE",
-		"east": false,
-		"kind": K.MECHANIZED,
-		"size": S.CORPS,
-		"path": [Vector2(9.28, 53.31), Vector2(9.95, 52.80)],
-		"places": ["SEEDORF", "BERGEN-HOHNE TA"],
-		"activity": "FTX",
-		"period": 190.0,
-	},
-	{
-		"short": "I GE",
-		"name": "I (GE) CORPS",
-		"nation": "WEST GERMANY",
-		"parent": "NORTHAG",
-		"hq": "MUENSTER",
-		"units": "1, 3, 7 PZDIV, 6, 11 PZGRENDIV",
-		"east": false,
-		"kind": K.ARMOR,
-		"size": S.CORPS,
-		"path": [Vector2(9.73, 52.37), Vector2(10.09, 52.98)],
-		"places": ["HANNOVER", "MUNSTER TA"],
-		"activity": "FTX",
-		"period": 170.0,
-	},
-	{
-		"short": "I BR",
-		"name": "I (BR) CORPS",
-		"nation": "UNITED KINGDOM",
-		"parent": "NORTHAG",
-		"hq": "BIELEFELD",
-		"units": "1, 3, 4 ARMD DIV",
-		"east": false,
-		"kind": K.ARMOR,
-		"size": S.CORPS,
-		"path": [Vector2(8.53, 52.02), Vector2(8.77, 51.77)],
-		"places": ["BIELEFELD", "SENNELAGER TA"],
-		"activity": "FTX",
-		"period": 150.0,
-	},
-	{
-		"short": "I BE",
-		"name": "I (BE) CORPS",
-		"nation": "BELGIUM",
-		"parent": "NORTHAG",
-		"hq": "KOELN",
-		"units": "1, 16 DIV",
-		"east": false,
-		"kind": K.MECHANIZED,
-		"size": S.CORPS,
-		"path": [Vector2(8.11, 51.57), Vector2(9.30, 51.35)],
-		"places": ["SOEST", "KASSEL (GDP AREA)"],
-		"activity": "GDP RECCE",
-		"period": 220.0,
-	},
-	{
-		"short": "III GE",
-		"name": "III (GE) CORPS",
-		"nation": "WEST GERMANY",
-		"parent": "CENTAG",
-		"hq": "KOBLENZ",
-		"units": "5, 12 PZDIV, 2 PZGRENDIV",
-		"east": false,
-		"kind": K.ARMOR,
-		"size": S.CORPS,
-		"path": [Vector2(7.59, 50.36), Vector2(9.40, 50.90)],
-		"places": ["KOBLENZ", "SCHWARZENBORN TA"],
-		"activity": "FTX",
-		"period": 230.0,
-	},
-	{
-		"short": "V US",
-		"name": "V (US) CORPS",
-		"nation": "UNITED STATES",
-		"parent": "CENTAG",
-		"hq": "FRANKFURT (ABRAMS BLDG)",
-		"units": "3 AD, 8 ID (M), 11 ACR",
-		"east": false,
-		"kind": K.ARMOR,
-		"size": S.CORPS,
-		"path": [Vector2(8.68, 50.11), Vector2(9.80, 50.36)],
-		"places": ["FRANKFURT", "WILDFLECKEN TA"],
-		"activity": "FTX",
-		"period": 200.0,
-	},
-	{
-		"short": "11 ACR",
-		"name": "11TH ARMORED CAVALRY REGT",
-		"nation": "UNITED STATES",
-		"parent": "V (US) CORPS",
-		"hq": "FULDA (DOWNS BKS)",
-		"units": "1, 2, 3 SQDN, 4 AVN SQDN",
-		"east": false,
-		"kind": K.RECON,
-		"size": S.REGIMENT,
-		"path": [Vector2(9.68, 50.55), Vector2(9.92, 50.73)],
-		"places": ["FULDA", "OP ALPHA"],
-		"activity": "BORDER SURVEILLANCE",
-		"period": 90.0,
-	},
-	{
-		"short": "VII US",
-		"name": "VII (US) CORPS",
-		"nation": "UNITED STATES",
-		"parent": "CENTAG",
-		"hq": "STUTTGART (KELLEY BKS)",
-		"units": "1 AD, 3 ID (M), 2 ACR",
-		"east": false,
-		"kind": K.ARMOR,
-		"size": S.CORPS,
-		"path": [Vector2(9.18, 48.78), Vector2(11.90, 49.70)],
-		"places": ["STUTTGART", "GRAFENWOEHR TA"],
-		"activity": "FTX",
-		"period": 260.0,
-	},
-	{
-		"short": "2 ACR",
-		"name": "2ND ARMORED CAVALRY REGT",
-		"nation": "UNITED STATES",
-		"parent": "VII (US) CORPS",
-		"hq": "NUERNBERG (MERRELL BKS)",
-		"units": "1, 2, 3 SQDN",
-		"east": false,
-		"kind": K.RECON,
-		"size": S.REGIMENT,
-		"path": [Vector2(11.62, 49.98), Vector2(11.92, 50.31)],
-		"places": ["BINDLACH", "HOF BORDER SECTOR"],
-		"activity": "BORDER SURVEILLANCE",
-		"period": 110.0,
-	},
-	{
-		"short": "II GE",
-		"name": "II (GE) CORPS",
-		"nation": "WEST GERMANY",
-		"parent": "CENTAG",
-		"hq": "ULM",
-		"units": "10 PZDIV, 4 PZGRENDIV, 1 GEBDIV",
-		"east": false,
-		"kind": K.MECHANIZED,
-		"size": S.CORPS,
-		"path": [Vector2(9.99, 48.40), Vector2(11.85, 49.20)],
-		"places": ["ULM", "HOHENFELS TA"],
-		"activity": "FTX",
-		"period": 240.0,
-	},
-	{
-		"short": "2 GTA",
-		"name": "2ND GUARDS TANK ARMY",
-		"nation": "SOVIET UNION",
-		"parent": "GSFG",
-		"hq": "FUERSTENBERG/HAVEL",
-		"units": "16 GTD, 21 MRD, 94 GMRD",
-		"east": true,
-		"kind": K.ARMOR,
-		"size": S.ARMY,
-		"path": [Vector2(13.15, 53.18), Vector2(12.47, 53.17)],
-		"places": ["FUERSTENBERG", "WITTSTOCK TA"],
-		"activity": "FTX",
-		"period": 180.0,
-	},
-	{
-		"short": "3 SA",
-		"name": "3RD SHOCK ARMY",
-		"nation": "SOVIET UNION",
-		"parent": "GSFG",
-		"hq": "MAGDEBURG",
-		"units": "7, 10, 12, 47 GTD, 207 MRD",
-		"east": true,
-		"kind": K.ARMOR,
-		"size": S.ARMY,
-		"path": [Vector2(11.63, 52.13), Vector2(11.45, 52.45)],
-		"places": ["MAGDEBURG", "LETZLINGER HEIDE TA"],
-		"activity": "FTX",
-		"period": 150.0,
-	},
-	{
-		"short": "8 GA",
-		"name": "8TH GUARDS ARMY",
-		"nation": "SOVIET UNION",
-		"parent": "GSFG",
-		"hq": "NOHRA (WEIMAR)",
-		"units": "27, 39, 57 GMRD, 79 GTD",
-		"east": true,
-		"kind": K.MECHANIZED,
-		"size": S.ARMY,
-		"path": [Vector2(11.26, 50.97), Vector2(10.73, 50.83)],
-		"places": ["NOHRA", "OHRDRUF TA"],
-		"activity": "FTX",
-		"period": 160.0,
-	},
-	{
-		"short": "20 GA",
-		"name": "20TH GUARDS ARMY",
-		"nation": "SOVIET UNION",
-		"parent": "GSFG",
-		"hq": "EBERSWALDE",
-		"units": "6, 14 GMRD, 25 TD, 35 MRD",
-		"east": true,
-		"kind": K.MECHANIZED,
-		"size": S.ARMY,
-		"path": [Vector2(13.82, 52.83), Vector2(13.07, 51.99)],
-		"places": ["EBERSWALDE", "JUETERBOG TA"],
-		"activity": "FTX",
-		"period": 230.0,
-	},
-	{
-		"short": "1 GTA",
-		"name": "1ST GUARDS TANK ARMY",
-		"nation": "SOVIET UNION",
-		"parent": "GSFG",
-		"hq": "DRESDEN",
-		"units": "9 TD, 11 GTD, 20 GMRD",
-		"east": true,
-		"kind": K.ARMOR,
-		"size": S.ARMY,
-		"path": [Vector2(13.74, 51.05), Vector2(13.90, 51.27)],
-		"places": ["DRESDEN", "KOENIGSBRUECK TA"],
-		"activity": "FTX",
-		"period": 130.0,
-	},
-	{
-		"short": "8 MSD",
-		"name": "8TH MOTOR RIFLE DIVISION",
-		"nation": "EAST GERMANY (NVA)",
-		"parent": "MILITAERBEZIRK V",
-		"hq": "SCHWERIN",
-		"units": "3 MOT RIFLE REGTS, 1 TANK REGT",
-		"east": true,
-		"kind": K.MECHANIZED,
-		"size": S.DIVISION,
-		"path": [Vector2(11.41, 53.63), Vector2(11.08, 53.30)],
-		"places": ["SCHWERIN", "LUEBTHEEN TA"],
-		"activity": "FTX",
-		"period": 140.0,
-	},
-	{
-		"short": "9 PD",
-		"name": "9TH TANK DIVISION",
-		"nation": "EAST GERMANY (NVA)",
-		"parent": "MILITAERBEZIRK V",
-		"hq": "EGGESIN",
-		"units": "3 TANK REGTS, 1 MOT RIFLE REGT",
-		"east": true,
-		"kind": K.ARMOR,
-		"size": S.DIVISION,
-		"path": [Vector2(14.08, 53.68), Vector2(13.70, 53.45)],
-		"places": ["EGGESIN", "JAEGERBRUECK TA"],
-		"activity": "FTX",
-		"period": 150.0,
-	},
-	{
-		"short": "1 A",
-		"name": "1ST ARMY (CSLA)",
-		"nation": "CZECHOSLOVAKIA",
-		"parent": "WESTERN MILITARY DISTRICT",
-		"hq": "PRIBRAM",
-		"units": "1 TD, 2, 19, 20 MRD",
-		"east": true,
-		"kind": K.MECHANIZED,
-		"size": S.ARMY,
-		"path": [Vector2(14.00, 49.69), Vector2(13.38, 49.75)],
-		"places": ["PRIBRAM", "PLZEN BORDER SECTOR"],
-		"activity": "FTX",
-		"period": 200.0,
-	},
-	{
-		"short": "CGF",
-		"name": "CENTRAL GROUP OF FORCES",
-		"nation": "SOVIET UNION",
-		"parent": "SOVIET GROUND FORCES",
-		"hq": "MILOVICE",
-		"units": "15 GTD, 18, 30 GMRD, 31 TD, 48 MRD",
-		"east": true,
-		"kind": K.ARMOR,
-		"size": S.ARMY,
-		"path": [Vector2(14.89, 50.23), Vector2(14.72, 50.62)],
-		"places": ["MILOVICE", "RALSKO TA"],
-		"activity": "FTX",
-		"period": 170.0,
-	},
-]
+static var _all: Array[Dictionary] = []
+
+
+## All formations, NATO first; read once.
+static func all() -> Array[Dictionary]:
+	if not _all.is_empty():
+		return _all
+	var read := JsonFile.read(PATH)
+	if not read.ok:
+		Log.warn("ui", read.error)
+		return _all
+	var rows: Array = read.data.get("formations", [])
+	for row: Dictionary in rows:
+		var f := row.duplicate()
+		var kind: int = UnitData.Kind.get(str(row["kind"]), UnitData.Kind.INFANTRY)
+		var size: int = UnitData.Size.get(str(row["size"]), UnitData.Size.DIVISION)
+		f["kind"] = kind
+		f["size"] = size
+		var rows_path: Array = row["path"]
+		var path: Array[Vector2] = []
+		for pair: Array in rows_path:
+			var lon: float = pair[0]
+			var lat: float = pair[1]
+			path.append(Vector2(lon, lat))
+		f["path"] = path
+		_all.append(f)
+	return _all

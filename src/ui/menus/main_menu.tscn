@@ -12,6 +12,18 @@
 [ext_resource type="Script" path="res://ui/menus/world_clocks.gd" id="10_clocks"]
 [ext_resource type="Script" path="res://ui/menus/teletype_feed.gd" id="11_feed"]
 
+[sub_resource type="StyleBoxFlat" id="panel_over_map"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.011, 0.014, 0.02, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.4, 0.48, 0.6, 1)
+
 [node name="MainMenu" type="Control" groups=["crt_screen"]]
 layout_mode = 3
 anchors_preset = 15
@@ -36,18 +48,58 @@ caption = "OPCOM-83 // FIELD HQ TERMINAL"
 caption_right = "SECURE LINK ESTABLISHED"
 noise_opacity = 0.03
 
+[node name="Backdrop" type="Control" parent="Frame"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Map" type="TextureRect" parent="Frame/Backdrop"]
+unique_name_in_owner = true
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -48.0
+offset_top = -32.0
+offset_right = 32.0
+offset_bottom = 24.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+texture = ExtResource("3_bqqt6")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Board" type="Control" parent="Frame/Backdrop/Map"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("8_board")
+
+[node name="Blip" type="Control" parent="Frame/Backdrop/Map"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("6_blip")
+at_px = Vector2(1337, 366)
+
 [node name="Row" type="HBoxContainer" parent="Frame"]
 layout_mode = 2
 theme_override_constants/separation = 48
+mouse_filter = 2
 
 [node name="Left" type="VBoxContainer" parent="Frame/Row"]
 custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
 theme_override_constants/separation = 0
+mouse_filter = 2
 
 [node name="Top" type="Control" parent="Frame/Row/Left"]
 layout_mode = 2
 size_flags_vertical = 3
+mouse_filter = 2
 
 [node name="Title" type="Label" parent="Frame/Row/Left"]
 unique_name_in_owner = true
@@ -70,11 +122,13 @@ text = "FIELD HQ COMMAND SYSTEM"
 [node name="Gap" type="Control" parent="Frame/Row/Left"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+mouse_filter = 2
 
 [node name="MenuContainer" type="VBoxContainer" parent="Frame/Row/Left"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 2
+mouse_filter = 2
 
 [node name="CampaignButton" type="Button" parent="Frame/Row/Left/MenuContainer"]
 unique_name_in_owner = true
@@ -134,10 +188,12 @@ cursor = "> "
 [node name="Bottom" type="Control" parent="Frame/Row/Left"]
 layout_mode = 2
 size_flags_vertical = 3
+mouse_filter = 2
 
 [node name="StatusRow" type="HBoxContainer" parent="Frame/Row/Left"]
 layout_mode = 2
 theme_override_constants/separation = 4
+mouse_filter = 2
 
 [node name="Status" type="Label" parent="Frame/Row/Left/StatusRow"]
 unique_name_in_owner = true
@@ -155,53 +211,30 @@ script = ExtResource("7_blink")
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
+mouse_filter = 2
 
-[node name="BoardPanel" type="PanelContainer" parent="Frame/Row/Right"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_type_variation = &"FramePanel"
-
-[node name="Column" type="VBoxContainer" parent="Frame/Row/Right/BoardPanel"]
-layout_mode = 2
-
-[node name="BoardHeader" type="Label" parent="Frame/Row/Right/BoardPanel/Column"]
+[node name="BoardHeader" type="Label" parent="Frame/Row/Right"]
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"
 text = "// AFCENT SITUATION DISPLAY  -  CENTRAL REGION"
+horizontal_alignment = 2
 
-[node name="Map" type="TextureRect" parent="Frame/Row/Right/BoardPanel/Column"]
-unique_name_in_owner = true
+[node name="BoardSpace" type="Control" parent="Frame/Row/Right"]
 layout_mode = 2
 size_flags_vertical = 3
-clip_contents = true
-texture = ExtResource("3_bqqt6")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Board" type="Control" parent="Frame/Row/Right/BoardPanel/Column/Map"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-script = ExtResource("8_board")
-
-[node name="Blip" type="Control" parent="Frame/Row/Right/BoardPanel/Column/Map"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-script = ExtResource("6_blip")
-at_px = Vector2(677, 310)
+mouse_filter = 2
 
 [node name="Panels" type="HBoxContainer" parent="Frame/Row/Right"]
 custom_minimum_size = Vector2(0, 200)
 layout_mode = 2
 theme_override_constants/separation = 12
+mouse_filter = 2
 
 [node name="ReadinessPanel" type="PanelContainer" parent="Frame/Row/Right/Panels"]
 custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 theme_type_variation = &"FramePanel"
+theme_override_styles/panel = SubResource("panel_over_map")
 
 [node name="Column" type="VBoxContainer" parent="Frame/Row/Right/Panels/ReadinessPanel"]
 layout_mode = 2
@@ -229,6 +262,7 @@ text = "EXERCISE ABLE ARCHER 83"
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 theme_type_variation = &"FramePanel"
+theme_override_styles/panel = SubResource("panel_over_map")
 
 [node name="Column" type="VBoxContainer" parent="Frame/Row/Right/Panels/TimePanel"]
 layout_mode = 2
@@ -247,6 +281,7 @@ script = ExtResource("10_clocks")
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"FramePanel"
+theme_override_styles/panel = SubResource("panel_over_map")
 
 [node name="Column" type="VBoxContainer" parent="Frame/Row/Right/Panels/FeedPanel"]
 layout_mode = 2

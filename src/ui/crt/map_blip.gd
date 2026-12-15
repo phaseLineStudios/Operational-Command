@@ -39,5 +39,7 @@ static func point_in(rect: TextureRect, px: Vector2) -> Vector2:
 	if rect == null or rect.texture == null:
 		return Vector2.INF
 	var tex := rect.texture.get_size()
-	var scale := minf(rect.size.x / tex.x, rect.size.y / tex.y)
+	var fit := Vector2(rect.size.x / tex.x, rect.size.y / tex.y)
+	var covered := rect.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var scale := maxf(fit.x, fit.y) if covered else minf(fit.x, fit.y)
 	return (rect.size - tex * scale) * 0.5 + px * scale
