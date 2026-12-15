@@ -87,7 +87,9 @@ const TRACKS: Array[Dictionary] = [
 ## Seconds per turn of the sweep.
 @export var sweep_period := 6.0
 @export var friendly_color := Color(0.8, 0.92, 1.0)
-@export var hostile_color := Color(1.0, 0.16, 0.12)
+## Lighter than the map's red, so hostile contacts stand out on Warsaw Pact ground.
+@export var hostile_color := Color(1.0, 0.45, 0.38)
+@export var backing_color := Color(0.011, 0.014, 0.02, 0.85)
 
 var _font: Font
 
@@ -144,7 +146,7 @@ func _draw() -> void:
 		var p := MapBlip.point_in(map, project(lonlat))
 		var angle := fposmod((p - centre).angle(), TAU)
 		var since := fposmod(sweep - angle, TAU) / TAU  # 0: just swept
-		var glow := 0.4 + 0.6 * exp(-since * 4.0)
+		var glow := 0.55 + 0.45 * exp(-since * 4.0)
 		_draw_contact(p, track, lonlat, glow)
 
 
@@ -166,32 +168,26 @@ func _draw_sweep(centre: Vector2, reach: float, sweep: float) -> void:
 func _draw_contact(p: Vector2, track: Dictionary, lonlat: Vector2, glow: float) -> void:
 	var east: bool = track["east"]
 	var col := Color(hostile_color if east else friendly_color, glow)
+	var name := str(track["name"])
+	var grid := grid_text(lonlat)
+	# a dark plate under symbol and label, so contacts read over the red bloc and its lines
+	if _font != null:
+		var w := maxf(_font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x, 60.0)
+		draw_rect(Rect2(p + Vector2(-11, -11), Vector2(w + 28, 26)), backing_color)
 	if east:  # hostile: a diamond
 		var pts := PackedVector2Array(
-			[
-				p + Vector2(0, -6),
-				p + Vector2(6, 0),
-				p + Vector2(0, 6),
-				p + Vector2(-6, 0),
-				p + Vector2(0, -6)
-			]
+			[p + Vector2(0, -8), p + Vector2(8, 0), p + Vector2(0, 8), p + Vector2(-8, 0)]
 		)
-		draw_polyline(pts, col, 1.5, true)
+		draw_colored_polygon(pts, Color(col, glow * 0.25))
+		pts.append(pts[0])
+		draw_polyline(pts, col, 2.0, true)
 	else:  # friendly: a rectangle
-		draw_rect(Rect2(p - Vector2(7, 4.5), Vector2(14, 9)), col, false, 1.5)
-	draw_circle(p, 1.8, col)
+		draw_rect(Rect2(p - Vector2(8, 5), Vector2(16, 10)), Color(col, glow * 0.2))
+		draw_rect(Rect2(p - Vector2(8, 5), Vector2(16, 10)), col, false, 2.0)
+	draw_circle(p, 2.0, col)
 	if _font == null:
 		return
-	var text_col := Color(col, glow * 0.9)
+	draw_string(_font, p + Vector2(13, -1), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, col)
 	draw_string(
-		_font, p + Vector2(10, -2), str(track["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, text_col
-	)
-	draw_string(
-		_font,
-		p + Vector2(10, 10),
-		grid_text(lonlat),
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		9,
-		Color(text_col, glow * 0.6)
+		_font, p + Vector2(13, 11), grid, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(col, glow * 0.7)
 	)
