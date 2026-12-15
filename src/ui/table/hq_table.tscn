@@ -67,14 +67,12 @@
 [ext_resource type="AudioStream" path="res://audio/sfx/sfx_distant_combat_loop.wav" id="80_loop"]
 [ext_resource type="PackedScene" path="res://ui/table/environment/tent_bulb.tscn" id="80_bulb"]
 [ext_resource type="Material" path="res://assets/models/tent/canvas.tres" id="81_canvas"]
+[ext_resource type="PackedScene" path="res://assets/models/card_box/card_box.gltf" id="82_cardbox"]
 [sub_resource type="BoxShape3D" id="BoxShape3D_qevx8"]
 size = Vector3(1, 0.75, 0.7)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_cdjkm"]
-size = Vector3(0.2, 0.12, 0.12)
-
-[sub_resource type="BoxMesh" id="BoxMesh_wrosp"]
-size = Vector3(0.2, 0.12, 0.12)
+size = Vector3(0.12, 0.09, 0.165)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ge8rp"]
 disable_ambient_light = true
@@ -524,17 +522,11 @@ unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.024217911, 0.8045154, -0.26940298)
 
 [node name="Collision" type="CollisionShape3D" parent="StaticObjects/UnitCounterDrawer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.015, 0)
 shape = SubResource("BoxShape3D_cdjkm")
 
-[node name="Mesh" type="MeshInstance3D" parent="StaticObjects/UnitCounterDrawer"]
-mesh = SubResource("BoxMesh_wrosp")
-
-[node name="Label3D" type="Label3D" parent="StaticObjects/UnitCounterDrawer"]
-transform = Transform3D(0.2801153, 0, 0, 0, 0.2801153, 0, 0, 0, 1, 0, 0, 0.06194757)
-pixel_size = 0.001
-text = "UNIT COUNTER DRAWER"
-font_size = 48
-outline_size = 5
+[node name="Model" parent="StaticObjects/UnitCounterDrawer" instance=ExtResource("82_cardbox")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
 
 [node name="Map" type="MeshInstance3D" parent="StaticObjects"]
 unique_name_in_owner = true
