@@ -2,6 +2,7 @@
 scans, paper, typed labels.
 
     python tools/prop_textures.py card_box     # src/assets/models/card_box/textures/
+    python tools/prop_textures.py clock        # src/assets/models/clock/textures/
 
 Every drawing is seeded, so a rerun gives the same picture. The models that use them are built
 by the Blender scripts in tools/blender/.
@@ -16,6 +17,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 SRC = pathlib.Path(__file__).resolve().parent.parent / "src"
 TEX = SRC / "assets" / "textures" / "props"
 MONO = SRC / "assets" / "fonts" / "ibm_plex_mono" / "IBMPlexMono-Medium.ttf"
+SANS = SRC / "assets" / "fonts" / "ibm_plex_sans_condensed" / "IBMPlexSansCondensed-Medium.ttf"
 
 
 def _linear(a: np.ndarray) -> np.ndarray:
@@ -113,7 +115,37 @@ def card_box(out: pathlib.Path) -> None:
         print("  ", f)
 
 
+def clock(out: pathlib.Path) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    # moulded plastic: a fine stipple as a normal map
+    rng = np.random.default_rng(7)
+    n = Image.fromarray((rng.random((512, 512)) * 255).astype(np.uint8))
+    hgt = np.asarray(n.filter(ImageFilter.GaussianBlur(1.2))).astype(np.float32) / 255
+    dx = (np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)) * 6
+    dy = (np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)) * 6
+    nor = np.dstack([-dx, dy, np.ones_like(dx)])
+    nor /= np.linalg.norm(nor, axis=2, keepdims=True)
+    Image.fromarray(((nor * 0.5 + 0.5) * 255).astype(np.uint8)).save(out / "plastic_nor.png")
+    # printed legends, white on clear: the top row names the buttons (on the lid), the bottom
+    # row runs along the plinth under the window
+    img = Image.new("RGBA", (1024, 192), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    font = ImageFont.truetype(str(SANS), 64)
+    for i, word in enumerate(["HOLD", "RUN", "FAST"]):
+        w = d.textlength(word, font=font)
+        d.text((i * 341 + (341 - w) / 2, 8), word, font=font, fill=(222, 220, 210, 255))
+    small = ImageFont.truetype(str(SANS), 58)
+    for x, word in [(30, "MISSION ELAPSED TIME"), (790, "MIN : SEC")]:
+        d.text((x, 108), word, font=small, fill=(196, 194, 186, 255))
+    img.filter(ImageFilter.GaussianBlur(0.6)).save(out / "legend.png")
+    for f in sorted(out.glob("*.png")):
+        print("  ", f)
+
+
 if __name__ == "__main__":
-    jobs = {"card_box": lambda: card_box(SRC / "assets" / "models" / "card_box" / "textures")}
+    jobs = {
+        "card_box": lambda: card_box(SRC / "assets" / "models" / "card_box" / "textures"),
+        "clock": lambda: clock(SRC / "assets" / "models" / "clock" / "textures"),
+    }
     for job in sys.argv[1:] or jobs:
         jobs[job]()

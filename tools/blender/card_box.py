@@ -12,10 +12,14 @@ that into y-up facing +z (toward the player).
 import math
 import pathlib
 import random
+import sys
 
 import bmesh
-import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from blender_util import (  # noqa: E402
+    bpy, cylinder, export, material, obj_from_bm, open_box, quad)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "src" / "assets" / "models" / "card_box"
@@ -27,110 +31,6 @@ FOOT = 0.002
 LID_OPEN_DEG = 108.0
 CARD_W, CARD_H = 0.104, 0.066
 rng = random.Random(1983)
-
-
-def material(name, tex=None, rough=0.8, metal=0.0, color=(0.8, 0.8, 0.8), normal=None,
-             double=False):
-    m = bpy.data.materials.new(name)
-    m.use_backface_culling = not double
-    nodes = m.node_tree.nodes
-    bsdf = nodes["Principled BSDF"]
-    bsdf.inputs["Roughness"].default_value = rough
-    bsdf.inputs["Metallic"].default_value = metal
-    bsdf.inputs["Base Color"].default_value = (*color, 1.0)
-    if tex:
-        img = nodes.new("ShaderNodeTexImage")
-        img.image = bpy.data.images.load(str(tex))
-        m.node_tree.links.new(img.outputs["Color"], bsdf.inputs["Base Color"])
-    if normal:
-        nimg = nodes.new("ShaderNodeTexImage")
-        nimg.image = bpy.data.images.load(str(normal))
-        nimg.image.colorspace_settings.name = "Non-Color"
-        nmap = nodes.new("ShaderNodeNormalMap")
-        nmap.inputs["Strength"].default_value = 0.6
-        m.node_tree.links.new(nimg.outputs["Color"], nmap.inputs["Color"])
-        m.node_tree.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
-    return m
-
-
-def obj_from_bm(name, bm, mat):
-    me = bpy.data.meshes.new(name)
-    bm.to_mesh(me)
-    bm.free()
-    ob = bpy.data.objects.new(name, me)
-    bpy.context.collection.objects.link(ob)
-    me.materials.append(mat)
-    return ob
-
-
-def bake_modifiers(ob):
-    dg = bpy.context.evaluated_depsgraph_get()
-    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
-    ob.modifiers.clear()
-    ob.data = me
-
-
-def open_box(name, size, mat, keep_top, bevel=0.0015):
-    """A box of sheet with one face (top or bottom) open, folded edges rounded."""
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.scale(bm, vec=Vector(size), verts=bm.verts)
-    drop = [f for f in bm.faces if (f.normal.z > 0.9 if not keep_top else f.normal.z < -0.9)]
-    bmesh.ops.delete(bm, geom=drop, context="FACES")
-    ob = obj_from_bm(name, bm, mat)
-    so = ob.modifiers.new("sheet", "SOLIDIFY")
-    so.thickness = SHEET
-    so.offset = -1.0
-    bv = ob.modifiers.new("fold", "BEVEL")
-    bv.width = bevel
-    bv.segments = 3
-    bv.limit_method = "ANGLE"
-    bake_modifiers(ob)
-    box_uv(ob, 0.25)
-    smooth(ob)
-    return ob
-
-
-def box_uv(ob, metres):
-    """UVs projected on each face's main axis, [metres] per texture tile."""
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    uv = bm.loops.layers.uv.verify()
-    for f in bm.faces:
-        n = f.normal
-        axis = max(range(3), key=lambda i: abs(n[i]))
-        a, b = [(1, 2), (0, 2), (0, 1)][axis]
-        for loop in f.loops:
-            co = loop.vert.co
-            loop[uv].uv = (co[a] / metres + 0.37, co[b] / metres + 0.61)
-    bm.to_mesh(ob.data)
-    bm.free()
-
-
-def smooth(ob, angle=35.0):
-    for p in ob.data.polygons:
-        p.use_smooth = True
-    ob.data.set_sharp_from_angle(angle=math.radians(angle))
-
-
-def quad(bm, uv, corners, uvs):
-    vs = [bm.verts.new(c) for c in corners]
-    f = bm.faces.new(vs)
-    for loop, t in zip(f.loops, uvs):
-        loop[uv].uv = t
-    return f
-
-
-def cylinder(name, radius, depth, mat, at, axis="Z", sides=16):
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=sides, radius1=radius, radius2=radius,
-                          depth=depth)
-    rot = {"Z": Matrix(), "X": Matrix.Rotation(math.pi / 2, 4, "Y")}[axis]
-    bmesh.ops.transform(bm, matrix=Matrix.Translation(Vector(at)) @ rot, verts=bm.verts)
-    ob = obj_from_bm(name, bm, mat)
-    box_uv(ob, 0.05)
-    smooth(ob, 50.0)
-    return ob
 
 
 def main():
@@ -228,14 +128,7 @@ def main():
     follower.location = (0, D / 2 - 0.012, FOOT + SHEET + 0.015)
     follower.rotation_euler = (math.radians(-8), 0, 0)
 
-    OUT.mkdir(parents=True, exist_ok=True)
-    bpy.ops.export_scene.gltf(
-        filepath=str(OUT / "card_box.gltf"),
-        export_format="GLTF_SEPARATE",
-        export_keep_originals=True,
-        export_yup=True,
-        export_apply=True,
-    )
+    export(OUT / "card_box.gltf")
     print("CARDBOX exported", OUT / "card_box.gltf")
 
 

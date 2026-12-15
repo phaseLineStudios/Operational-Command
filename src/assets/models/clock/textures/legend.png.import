@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b70qrx6xsrhmb"
-path="res://.godot/imported/timer_body_no.png-6c32e15985ce8d484d8703a3de077091.ctex"
+uid="uid://rt0pklitqyhd"
+path="res://.godot/imported/legend.png-2ff3d08cc655c39372f3a1076bf6d076.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/models/timer/timer_body_no.png"
-dest_files=["res://.godot/imported/timer_body_no.png-6c32e15985ce8d484d8703a3de077091.ctex"]
+source_file="res://assets/models/clock/textures/legend.png"
+dest_files=["res://.godot/imported/legend.png-2ff3d08cc655c39372f3a1076bf6d076.ctex"]
 
 [params]
 

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/table/table_prop.gd" id="1_oof4l"]
 [ext_resource type="Script" path="res://ui/table/hq_table.gd" id="1_qgda6"]
-[ext_resource type="PackedScene" path="res://assets/models/timer/Timer.glb" id="2_2llyq"]
+[ext_resource type="PackedScene" path="res://assets/models/clock/clock.gltf" id="2_2llyq"]
 [ext_resource type="PackedScene" path="res://assets/models/table/table.glb" id="2_5bsee"]
 [ext_resource type="Script" path="res://ui/table/table_camera.gd" id="3_3f477"]
 [ext_resource type="PackedScene" path="res://assets/models/tent/tent.glb" id="3_rio5r"]
@@ -804,9 +804,12 @@ unique_name_in_owner = true
 script = ExtResource("60_clock")
 timer = NodePath("../../StaticObjects/Timer")
 press_depth = 0.005
-collision_box_position = Vector3(0, 0.06, 0)
+collision_box_position = Vector3(0, 0.057, 0)
+lcd_bg_color = Color(0.03, 0.0, 0.0, 1)
+lcd_text_color = Color(1, 0.13, 0.06, 1)
 button_sound_pitch_variation = 0.05
 lcd_font = ExtResource("61_lcd")
+lcd_font_size = 44
 lcd_letter_spacing = 2
 pause_icon = ExtResource("62_pause")
 play_icon = ExtResource("63_play")

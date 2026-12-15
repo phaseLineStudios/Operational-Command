@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ckco0bef6t8es"
-path="res://.godot/imported/Timer.glb-a8447d1dd55a8c5b6bab844d31f47e01.scn"
+uid="uid://xh011y2vkwcw"
+path="res://.godot/imported/clock.gltf-7f6a1b5ee077bf9d944b73da81f2f585.scn"
 
 [deps]
 
-source_file="res://assets/models/timer/Timer.glb"
-dest_files=["res://.godot/imported/Timer.glb-a8447d1dd55a8c5b6bab844d31f47e01.scn"]
+source_file="res://assets/models/clock/clock.gltf"
+dest_files=["res://.godot/imported/clock.gltf-7f6a1b5ee077bf9d944b73da81f2f585.scn"]
 
 [params]
 
