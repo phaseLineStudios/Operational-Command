@@ -19,7 +19,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from blender_util import (  # noqa: E402
-    bevel_and_bake, bpy, cylinder, export, material, obj_from_bm, open_box, quad)
+    bevel_and_bake, bpy, cylinder, export, join, material, obj_from_bm, open_box, quad)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "src" / "assets" / "models" / "clock"
@@ -128,21 +128,7 @@ def main():
         for ob in group:
             weight(ob, bone)
             obs.append(ob)
-    bpy.ops.object.select_all(action="DESELECT")
-    for ob in obs:
-        ob.select_set(True)
-    body = obs[0]
-    bpy.context.view_layer.objects.active = body
-    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-    bpy.ops.object.join()
-    body.name = "Timer"
-    me = body.data
-    names = [m.name for m in me.materials]
-    remap = [order.index(bpy.data.materials[n]) for n in names]
-    for p in me.polygons:
-        p.material_index = remap[p.material_index]
-    for i, m in enumerate(order):  # the join made one slot per material, so six
-        me.materials[i] = m
+    body = join(obs, order, "Timer")
 
     arm = bpy.data.armatures.new("Armature")
     rig = bpy.data.objects.new("Armature", arm)

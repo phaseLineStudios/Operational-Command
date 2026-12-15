@@ -3,6 +3,7 @@ scans, paper, typed labels.
 
     python tools/prop_textures.py card_box     # src/assets/models/card_box/textures/
     python tools/prop_textures.py clock        # src/assets/models/clock/textures/
+    python tools/prop_textures.py clipboard    # src/assets/models/clipboard/textures/
 
 Every drawing is seeded, so a rerun gives the same picture. The models that use them are built
 by the Blender scripts in tools/blender/.
@@ -142,10 +143,34 @@ def clock(out: pathlib.Path) -> None:
         print("  ", f)
 
 
+def clipboard(out: pathlib.Path) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(11)
+    w = h = 1024
+
+    def noise(r, sx=1.0):
+        n = Image.fromarray((rng.random((h, w)) * 255).astype(np.uint8))
+        if sx != 1.0:  # fibres: stretched along one axis
+            n = n.resize((int(w / sx), h)).resize((w, h), Image.BICUBIC)
+        b = np.asarray(n.filter(ImageFilter.GaussianBlur(r))).astype(np.float32) / 255
+        return (b - b.mean()) / (b.std() + 1e-6)
+
+    # hardboard: smooth brown face with fine fibre streaks, darker blotches, handled shine worn
+    tone = 1.0 + 0.05 * noise(40) + 0.035 * noise(1.5, 6.0) + 0.02 * noise(0.7)
+    col = _linear(np.array((118, 78, 46)) / 255) * tone[..., None]
+    Image.fromarray((_srgb(col) * 255).astype(np.uint8)).save(out / "board_diff.png")
+    # paper under the top sheet: plain office paper
+    img = Image.fromarray((_srgb(paper((256, 256), (236, 234, 226), 12)) * 255).astype(np.uint8))
+    img.save(out / "paper_diff.png")
+    for f in sorted(out.glob("*.png")):
+        print("  ", f)
+
+
 if __name__ == "__main__":
     jobs = {
         "card_box": lambda: card_box(SRC / "assets" / "models" / "card_box" / "textures"),
         "clock": lambda: clock(SRC / "assets" / "models" / "clock" / "textures"),
+        "clipboard": lambda: clipboard(SRC / "assets" / "models" / "clipboard" / "textures"),
     }
     for job in sys.argv[1:] or jobs:
         jobs[job]()

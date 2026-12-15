@@ -121,6 +121,26 @@ def cylinder(name, radius, depth, mat, at, axis="Z", sides=16):
     return ob
 
 
+def join(obs, order, name):
+    """One mesh object of [param obs], its surfaces in the order of the materials in [param order]
+    (glTF writes one primitive per slot, so this is the surface index Godot sees)."""
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in obs:
+        ob.select_set(True)
+    body = obs[0]
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bpy.ops.object.join()
+    body.name = name
+    me = body.data
+    remap = [order.index(m) for m in me.materials]
+    for p in me.polygons:
+        p.material_index = remap[p.material_index]
+    for i, m in enumerate(order):  # the join made one slot per material
+        me.materials[i] = m
+    return body
+
+
 def export(path):
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(

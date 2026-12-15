@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d2b1vlbjtd6xp"
-path="res://.godot/imported/Clipboard.glb-80cfe83dec3e8b7434eb9a7da5fa2520.scn"
+uid="uid://gbcuj568ab0r"
+path="res://.godot/imported/clipboard.gltf-a3b6ead8fcab096af56bc01ee374304e.scn"
 
 [deps]
 
-source_file="res://assets/models/clipboard/Clipboard.glb"
-dest_files=["res://.godot/imported/Clipboard.glb-80cfe83dec3e8b7434eb9a7da5fa2520.scn"]
+source_file="res://assets/models/clipboard/clipboard.gltf"
+dest_files=["res://.godot/imported/clipboard.gltf-a3b6ead8fcab096af56bc01ee374304e.scn"]
 
 [params]
 
