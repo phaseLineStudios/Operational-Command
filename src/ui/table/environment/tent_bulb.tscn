@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://assets/models/props/pull_chain_light_socket/pull_chain_light_socket_1k.gltf" id="1"]
 [ext_resource type="PackedScene" path="res://assets/models/props/lightbulb_01/lightbulb_01_1k.gltf" id="2"]
+[ext_resource type="Script" path="res://ui/table/environment/tent_bulb.gd" id="3"]
 
 [sub_resource type="StandardMaterial3D" id="rubber"]
 albedo_color = Color(0.05, 0.05, 0.045, 1)
@@ -16,6 +17,7 @@ radial_segments = 6
 rings = 1
 
 [node name="TentBulb" type="Node3D"]
+script = ExtResource("3")
 
 [node name="Cable" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.375, 0)

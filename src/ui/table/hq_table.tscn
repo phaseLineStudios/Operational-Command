@@ -761,6 +761,7 @@ script = ExtResource("4_py2wd")
 
 [node name="InteractionBounds" type="MeshInstance3D" parent="Controllers/ObjectController"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7437553, 0)
+cast_shadow = 0
 mesh = SubResource("PlaneMesh_ge8rp")
 metadata/_edit_lock_ = true
 
@@ -798,6 +799,7 @@ tilt_smooth = 15.0
 
 [node name="CameraBounds" type="MeshInstance3D" parent="Controllers/CameraController"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0213583, 0.2977755)
+cast_shadow = 0
 mesh = SubResource("PlaneMesh_uk27s")
 metadata/_edit_lock_ = true
 
