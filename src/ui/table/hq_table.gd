@@ -84,6 +84,7 @@ func play(
 	radio.talking.connect(_on_talking)
 	radio.partial_heard.connect(subtitles.show_partial)
 	radio.heard.connect(subtitles.show_result)
+	radio.replied.connect(subtitles.show_reply)
 	subtitles.typed.connect(radio.send)
 	m.triggers.dialog_opened.connect(_on_dialog_opened)
 	dialog.closed.connect(_on_dialog_closed)

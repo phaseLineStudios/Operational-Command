@@ -67,9 +67,14 @@ var _wind_dir_deg := 0.0
 var _clouds := 0.5
 var _dimming := 1.0
 var _cached_sun := -1.0
+## The player allows volumetric fog (settings); without it the weather's fog is depth fog.
+var _volumetric := true
 
 
 func _ready() -> void:
+	add_to_group(SettingsFile.GROUP)
+	var volumetric: bool = SettingsFile.value(SettingsFile.open(), "video/fog")
+	_volumetric = volumetric
 	if env_anchor and surroundings_scene:
 		surroundings = surroundings_scene.instantiate()
 		env_anchor.add_child(surroundings)
@@ -209,9 +214,18 @@ func _update_fog() -> void:
 	if _rain_mm_h > 0.0:
 		density = maxf(density, remap(_rain_mm_h, 0.0, 50.0, 0.0, 0.15))
 	density = clampf(density, 0.0, 0.3)
-	environment.fog_enabled = false
-	environment.volumetric_fog_enabled = density > 0.0
+	# shortcut: depth fog only approximates the volumetric look, tune it if players use it
+	environment.fog_enabled = density > 0.0 and not _volumetric
+	environment.fog_density = density * 0.2
+	environment.volumetric_fog_enabled = density > 0.0 and _volumetric
 	environment.volumetric_fog_density = density
+
+
+## Take the volumetric fog setting from [param cfg].
+func apply_settings(cfg: ConfigFile) -> void:
+	var volumetric: bool = SettingsFile.value(cfg, "video/fog")
+	_volumetric = volumetric
+	_update_fog()
 
 
 ## Volumetric fog density for [param visibility_m] of visibility (meteorological table).

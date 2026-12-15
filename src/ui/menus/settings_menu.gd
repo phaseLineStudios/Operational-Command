@@ -1,165 +1,250 @@
 class_name SettingsMenu
 extends Control
-## Video, audio and control settings. Volumes are heard as they move; Apply saves everything,
-## Back without Apply puts the saved settings back. Opened as a screen it returns to the main
-## menu; inside another screen (the pause menu) it emits [signal back_requested].
+## The settings screen: categories on the left, the category's settings as rows in the middle
+## (one [SettingRow] per [method SettingsFile.defs] entry), and on the right what the setting
+## under the mouse does and its default. Volumes are heard as they move and keys rebind at once;
+## the rest takes effect on Apply, which saves and calls [code]apply_settings[/code] on
+## [constant SettingsFile.GROUP]. A changed display setting asks to be kept and reverts after
+## [constant KEEP_S] seconds. Back with unsaved changes asks first, then puts the saved settings
+## back. Opened as a screen it returns to the main menu; inside another screen (the pause menu)
+## it emits [signal back_requested].
 
-## Back was pressed.
+## Back was pressed (and nothing unsaved is left).
 signal back_requested
 
-## What the Controls tab calls each rebindable action.
-const ACTION_LABELS: Dictionary[StringName, String] = {
-	&"ptt": "Push to Talk",
-	&"radio_type": "Type an Order",
-	&"pause_menu": "Pause Menu",
-}
+## Seconds to keep a display change before it reverts by itself.
+const KEEP_S := 15
 
-var _cfg := SettingsFile.open()
-var _volumes: Dictionary[StringName, HSlider] = {}
-var _mutes: Dictionary[StringName, CheckBox] = {}
-var _rebinds: Array[ActionRebindButton] = []
+## The settings file (tests use their own).
+var path := SettingsFile.PATH
 
-@onready var _mode: OptionButton = %Mode
-@onready var _res: OptionButton = %Resolution
-@onready var _vsync: CheckBox = %VSync
-@onready var _crt: CheckBox = %CrtEffect
-@onready var _scale: HSlider = %RenderScale
-@onready var _scale_label: Label = %ScaleValue
-@onready var _fps: SpinBox = %FPSCap
-@onready var _output: OptionButton = %OutputDevice
-@onready var _input: OptionButton = %InputDevice
+var _cfg: ConfigFile
+var _rows: Array[SettingRow] = []
+var _pages: Dictionary[String, Control] = {}
+var _tabs: Dictionary[String, Button] = {}
+var _dirty := false
+var _presetting := false
+var _mic: MicTest
+## The settings before a display change, to go back to.
+var _undo: ConfigFile
+var _keep_left := 0
+var _keep_timer := Timer.new()
+## What OK in the confirmation does: "keep" (display) or "discard" (leave unsaved).
+var _asking := ""
+
+@onready var _title: Label = $OCMenuContainer/Root/TopBar/Row/Title
+@onready var _confirm: OCMenuConfirmation = %Confirm
 
 
 func _ready() -> void:
-	_mode.add_item("Windowed")
-	_mode.add_item("Fullscreen")
-	for r in DisplayService.RESOLUTIONS:
-		_res.add_item("%dx%d" % [r.x, r.y])
-	for d in AudioServer.get_output_device_list():
-		_output.add_item(d)
-	for d in AudioServer.get_input_device_list():
-		_input.add_item(d)
-	_build_buses()
-	_build_rebinds()
-	_scale.value_changed.connect(func(v: float) -> void: _scale_label.text = "%d%%" % v)
+	_cfg = SettingsFile.open(path)
+	_build()
 	(%Back as Button).pressed.connect(_back)
 	(%Apply as Button).pressed.connect(apply)
 	(%Defaults as Button).pressed.connect(_defaults)
-	(%ResetBindings as Button).pressed.connect(_reset_bindings)
-	_show(_cfg)
+	_keep_timer.timeout.connect(_tick_keep)
+	add_child(_keep_timer)
+	_confirm.ok_pressed.connect(_on_confirm.bind(true))
+	_confirm.cancel_pressed.connect(_on_confirm.bind(false))
+	_confirm.close_pressed.connect(_on_confirm.bind(false))
+	_load_rows(_cfg)
+	show_category(SettingsFile.categories()[0])
+
+
+## Show the settings of [param category].
+func show_category(category: String) -> void:
+	for c in _pages:
+		_pages[c].visible = c == category
+		_tabs[c].set_pressed_no_signal(c == category)
+	for r in _rows:
+		if r.def["category"] == category:
+			_explain(r)
+			return
+
+
+## There are changes on screen that are not applied.
+func is_dirty() -> bool:
+	return _dirty
+
+
+## The row of setting [param id], or null.
+func row(id: String) -> SettingRow:
+	for r in _rows:
+		if r.def["id"] == id:
+			return r
+	return null
 
 
 ## Save the settings on screen and put them into effect.
 func apply() -> void:
-	_cfg.set_value("video", "mode", _mode.selected)
-	_cfg.set_value("video", "res_index", _res.selected)
-	_cfg.set_value("video", "vsync", _vsync.button_pressed)
-	_cfg.set_value("video", "scale_pct", _scale.value)
-	_cfg.set_value("video", "fps_cap", _fps.value)
-	_cfg.set_value("video", CrtLayer.SETTING, _crt.button_pressed)
-	for bus in _volumes:
-		_cfg.set_value("audio", "%s_vol" % bus, _volumes[bus].value)
-		_cfg.set_value("audio", "%s_mute" % bus, _mutes[bus].button_pressed)
-	if _output.selected >= 0:
-		_cfg.set_value("audio", "output_device", _output.get_item_text(_output.selected))
-	if _input.selected >= 0:
-		_cfg.set_value("audio", "input_device", _input.get_item_text(_input.selected))
+	var before := SettingsFile.open(path)
+	for r in _rows:
+		r.store_to(_cfg)
 	SettingsFile.store_bindings(_cfg)
-	_cfg.save(SettingsFile.PATH)
-	Display.apply_window(_cfg)
-	Display.apply()
-	Crt.enabled = _crt.button_pressed
-	Audio.apply(_cfg)
+	_cfg.save(path)
+	get_tree().call_group(SettingsFile.GROUP, &"apply_settings", _cfg)
+	_set_dirty(false)
+	if _display_changed(before, _cfg):
+		_ask_keep(before)
 
 
-func _show(cfg: ConfigFile) -> void:
-	var mode: int = cfg.get_value("video", "mode", 0)
-	var res: int = cfg.get_value("video", "res_index", 0)
-	_mode.select(mode)
-	_res.select(res)
-	_vsync.button_pressed = cfg.get_value("video", "vsync", true)
-	_scale.value = cfg.get_value("video", "scale_pct", 100.0)
-	_fps.value = cfg.get_value("video", "fps_cap", 0.0)
-	_crt.button_pressed = cfg.get_value("video", CrtLayer.SETTING, true)
-	for bus in _volumes:
-		_volumes[bus].value = cfg.get_value("audio", "%s_vol" % bus, 1.0)
-		_mutes[bus].button_pressed = cfg.get_value("audio", "%s_mute" % bus, false)
-	var output: String = cfg.get_value("audio", "output_device", AudioServer.output_device)
-	var input: String = cfg.get_value("audio", "input_device", AudioServer.input_device)
-	_select(_output, output)
-	_select(_input, input)
+static func _display_changed(a: ConfigFile, b: ConfigFile) -> bool:
+	for d in SettingsFile.defs():
+		var id: String = d["id"]
+		if d.get("confirm", false) and SettingsFile.value(a, id) != SettingsFile.value(b, id):
+			return true
+	return false
 
 
-static func _select(options: OptionButton, text: String) -> void:
-	for i in options.item_count:
-		if options.get_item_text(i) == text:
-			options.select(i)
+func _build() -> void:
+	var sidebar: VBoxContainer = %Sidebar
+	var pages: VBoxContainer = %Pages
+	var group := ButtonGroup.new()
+	for c in SettingsFile.categories():
+		var tab := Button.new()
+		tab.text = c
+		tab.toggle_mode = true
+		tab.button_group = group
+		tab.theme_type_variation = &"MenuItem"
+		tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		tab.pressed.connect(show_category.bind(c))
+		sidebar.add_child(tab)
+		_tabs[c] = tab
+		var page := VBoxContainer.new()
+		page.add_theme_constant_override(&"separation", 2)
+		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var header := Label.new()
+		header.text = "// " + c
+		header.theme_type_variation = &"HeaderLabel"
+		header.custom_minimum_size.y = 36
+		page.add_child(header)
+		pages.add_child(page)
+		_pages[c] = page
+	for d in SettingsFile.defs():
+		var r := SettingRow.new()
+		r.setup(d)
+		_pages[str(d["category"])].add_child(r)
+		r.changed.connect(_on_row_changed)
+		r.hovered.connect(_explain)
+		_rows.append(r)
+		if r.test:
+			_mic = r.test
 
 
-func _build_buses() -> void:
-	var grid: GridContainer = %BusesList
-	for bus in AudioService.BUSES:
-		if AudioServer.get_bus_index(bus) == -1:
-			continue
-		var name_label := Label.new()
-		name_label.text = bus
-		var slider := HSlider.new()
-		slider.max_value = 1.0
-		slider.step = 0.01
-		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var value := Label.new()
-		var mute := CheckBox.new()
-		mute.text = "Mute"
-		for c: Control in [name_label, slider, value, mute]:
-			grid.add_child(c)
-		_volumes[bus] = slider
-		_mutes[bus] = mute
-		var preview := func(_v: Variant) -> void:
-			value.text = "%d%%" % roundi(slider.value * 100.0)
-			AudioService.set_bus(bus, slider.value, mute.button_pressed)
-		slider.value_changed.connect(preview)
-		mute.toggled.connect(preview)
+func _load_rows(cfg: ConfigFile) -> void:
+	for r in _rows:
+		r.load_from(cfg)
+	var gate := row("audio/mic_gate")
+	if _mic and gate:
+		_mic.gate_pct = gate.value
 
 
-func _build_rebinds() -> void:
-	var template: ActionRebindButton = $RebindTemplate
-	for action in SettingsFile.REBINDABLE:
-		if not InputMap.has_action(action):
-			continue
-		var row := HBoxContainer.new()
-		var label := Label.new()
-		label.text = ACTION_LABELS.get(action, String(action).capitalize())
-		label.custom_minimum_size.x = 200
-		var button := template.duplicate() as ActionRebindButton
-		button.visible = true
-		button.action = action
-		row.add_child(label)
-		row.add_child(button)
-		(%ControlsList as Control).add_child(row)
-		_rebinds.append(button)
+func _on_row_changed(r: SettingRow) -> void:
+	_set_dirty(true)
+	if _presetting:
+		return
+	var id: String = r.def["id"]
+	var quality := row("video/quality")
+	if id == "video/quality":
+		var q: int = r.value
+		if q < 3:  # a preset: set what it covers
+			_presetting = true
+			for other in _rows:
+				if other.def.has("preset"):
+					var preset: Array = other.def["preset"]
+					other.value = preset[q]
+			_presetting = false
+	elif r.def.has("preset") and quality:
+		var q: int = quality.value
+		var preset: Array = r.def["preset"]
+		if q < 3 and r.value != preset[q]:
+			quality.value = 3  # Custom
+	elif id == "audio/mic_gate" and _mic:
+		_mic.gate_pct = r.value
+
+
+func _explain(r: SettingRow) -> void:
+	for other in _rows:
+		other.lit(other == r)
+	(%DetailTitle as Label).text = "// " + str(r.def["label"]).to_upper()
+	(%DetailText as Label).text = str(r.def.get("help", ""))
+	var d := r.default_text()
+	(%DetailDefault as Label).text = "DEFAULT: " + d.to_upper() if not d.is_empty() else ""
+
+
+func _set_dirty(on: bool) -> void:
+	_dirty = on
+	_title.text = "SETTINGS  //  UNSAVED CHANGES" if on else "SETTINGS"
 
 
 func _defaults() -> void:
-	_cfg = ConfigFile.new()
-	InputMap.load_from_project_settings()
-	_show(_cfg)
-	for b in _rebinds:
-		b.refresh()
-	apply()
-
-
-func _reset_bindings() -> void:
 	SettingsFile.reset_bindings(_cfg)
-	for b in _rebinds:
-		b.refresh()
+	var shown := ConfigFile.new()
+	for r in _rows:
+		r.reset()
+		r.store_to(shown)
+	Audio.apply_settings(shown)  # volumes are heard at once, as when dragged
+	_set_dirty(true)
+
+
+func _ask_keep(before: ConfigFile) -> void:
+	_undo = before
+	_keep_left = KEEP_S
+	_asking = "keep"
+	_confirm.window_title = "Display Settings"
+	(_confirm.get_node("%OkButton") as Button).text = "KEEP"
+	(_confirm.get_node("%CancelButton") as Button).text = "REVERT"
+	_keep_text()
+	_confirm.popup_centered()
+	_keep_timer.start(1.0)
+
+
+func _keep_text() -> void:
+	_confirm.description = ("Keep these display settings?\nReverting in %d seconds." % _keep_left)
+
+
+func _tick_keep() -> void:
+	_keep_left -= 1
+	if _keep_left <= 0:
+		_on_confirm(false)
+	else:
+		_keep_text()
+
+
+func _on_confirm(ok: bool) -> void:
+	_keep_timer.stop()
+	_confirm.hide()
+	var asked := _asking
+	_asking = ""
+	if asked == "keep" and not ok:
+		_cfg = _undo
+		_cfg.save(path)
+		get_tree().call_group(SettingsFile.GROUP, &"apply_settings", _cfg)
+		_load_rows(_cfg)
+	elif asked == "discard" and ok:
+		_leave()
 
 
 func _back() -> void:
-	_cfg = SettingsFile.open()
+	if not _dirty:
+		_leave()
+		return
+	_asking = "discard"
+	_confirm.window_title = "Unsaved Changes"
+	(_confirm.get_node("%OkButton") as Button).text = "DISCARD"
+	(_confirm.get_node("%CancelButton") as Button).text = "STAY"
+	_confirm.description = "Leave without applying? The changes will be lost."
+	_confirm.popup_centered()
+
+
+# put the saved settings back (volumes and keys changed live), then go
+func _leave() -> void:
+	_cfg = SettingsFile.open(path)
 	InputMap.load_from_project_settings()
 	SettingsFile.apply_bindings(_cfg)
-	Audio.apply(_cfg)
-	_show(_cfg)
+	Audio.apply_settings(_cfg)
+	_load_rows(_cfg)
+	_set_dirty(false)
 	if get_tree().current_scene == self:
 		Session.goto(Session.Screen.MAIN_MENU)
 	back_requested.emit()

@@ -67,6 +67,9 @@ extends CanvasLayer
 
 var _reading := false
 var _saved_video := {}
+## The player's graphics settings: effects they turned off stay off.
+var _allow: Dictionary[String, bool] = {"ssao": true, "ssr": true, "gi": true, "glow": true}
+var _scene_gi := true
 
 @onready var _general: ShaderMaterial = ($GeneralPP as ColorRect).material
 @onready var _grain_rect: ColorRect = $FilmGrain
@@ -75,6 +78,16 @@ var _saved_video := {}
 
 
 func _ready() -> void:
+	add_to_group(SettingsFile.GROUP)
+	_scene_gi = _environment.sdfgi_enabled
+	apply_settings(SettingsFile.open())
+
+
+## Take the graphics settings (effects on or off) from [param cfg].
+func apply_settings(cfg: ConfigFile) -> void:
+	for k in _allow:
+		var on: bool = SettingsFile.value(cfg, "video/" + k)
+		_allow[k] = on
 	_apply()
 
 
@@ -98,13 +111,14 @@ func _apply() -> void:
 	e.adjustment_contrast = adjustment_contrast
 	e.adjustment_saturation = adjustment_saturation
 	e.adjustment_color_correction = lut_texture
-	e.ssao_enabled = ssao
-	e.ssr_enabled = ssr
-	e.glow_enabled = glow and not _reading
+	e.ssao_enabled = ssao and _allow["ssao"]
+	e.ssr_enabled = ssr and _allow["ssr"]
+	e.sdfgi_enabled = _scene_gi and _allow["gi"]
+	e.glow_enabled = glow and _allow["glow"] and not _reading
 	e.glow_intensity = glow_intensity
 	e.glow_bloom = glow_bloom
-	_grain_rect.visible = film_grain and not _reading
-	_grain.set_shader_parameter("grain_amount", grain_amount)
+	_grain_rect.visible = film_grain and FilmGrain.strength > 0.0 and not _reading
+	_grain.set_shader_parameter("grain_amount", grain_amount * FilmGrain.strength)
 	_grain.set_shader_parameter("grain_size", grain_size)
 	_general.set_shader_parameter("vignette", vignette and not _reading)
 	_general.set_shader_parameter("vignette_intensity", vignette_intensity)

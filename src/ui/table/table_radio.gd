@@ -10,6 +10,8 @@ signal talking(on: bool)
 signal partial_heard(text: String)
 ## A whole transmission went out, spoken or typed.
 signal heard(text: String)
+## A unit transmitted [param text]; [param speaker] is its callsign (empty for a plain message).
+signal replied(speaker: String, text: String)
 
 ## Lowest signal strength a fade reaches, 0..1.
 const MIN_SIGNAL := 0.3
@@ -36,6 +38,7 @@ var _signal := 1.0
 var _target := 1.0
 var _fade_s := 0.0
 var _bus := -1
+var _noise_db := 0.0
 
 
 func _ready() -> void:
@@ -44,6 +47,16 @@ func _ready() -> void:
 	SpeechToText.result.connect(send)
 	SpeechToText.error.connect(_on_speech_error)
 	TextToSpeech.speaking_finished.connect(_end_transmission)
+	_noise_db = noise.volume_db if noise else 0.0
+	add_to_group(SettingsFile.GROUP)
+	apply_settings(SettingsFile.open())
+
+
+## Take the static level from [param cfg].
+func apply_settings(cfg: ConfigFile) -> void:
+	var pct: float = SettingsFile.value(cfg, "audio/radio_static")
+	if noise:
+		noise.volume_db = _noise_db + linear_to_db(maxf(pct / 100.0, 0.0001))
 
 
 ## Put the radio on [param net]: speech recognition learns its words, unit voices start.
@@ -105,6 +118,8 @@ func _process(delta: float) -> void:
 
 
 func _on_message_sent(message: RadioMessage) -> void:
+	var speaker := "" if message.plain or message.unit == null else message.unit.callsign
+	replied.emit(speaker, message.text)
 	if not TextToSpeech.say(message.spoken()):
 		return  # no voice: the message is only written down
 	_net.on_air = true

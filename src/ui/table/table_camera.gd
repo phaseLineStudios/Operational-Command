@@ -1,7 +1,8 @@
 class_name TableCamera
 extends Node
 ## The player's view over the table: WASD moves the camera inside [member bounds] (a plane at
-## eye height), and it tilts further down the closer it is to the table.
+## eye height), and it tilts further down the closer it is to the table. The player's camera
+## speed and smoothing (settings) scale and switch the movement.
 
 ## Movement speed in metres per second along x (sideways) and z (towards the table).
 @export var move_speed := Vector2(12.0, 12.0)
@@ -16,12 +17,16 @@ extends Node
 
 var _half := Vector2.ZERO
 var _target := Vector3.ZERO
+var _speed := 1.0
+var _smooth := true
 
 @onready var bounds: MeshInstance3D = $CameraBounds
 @onready var camera: Camera3D = $CameraBounds/Camera
 
 
 func _ready() -> void:
+	add_to_group(SettingsFile.GROUP)
+	apply_settings(SettingsFile.open())
 	bounds.transparency = 1.0
 	_half = (bounds.mesh as PlaneMesh).size * 0.5
 	camera.global_position.y = bounds.position.y
@@ -34,13 +39,23 @@ func _physics_process(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_backward")
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		input = Vector2.ZERO  # the keys are typing
-	_target += Vector3(input.x * move_speed.x, 0.0, input.y * move_speed.y) * delta
+	var step := Vector3(input.x * move_speed.x, 0.0, input.y * move_speed.y) * _speed * delta
+	_target += step
 	_target.y = bounds.position.y
 	_target = _clamped(_target)
 	camera.global_position = _clamped(
-		camera.global_position.lerp(_target, _damp(move_smooth, delta))
+		camera.global_position.lerp(_target, _damp(move_smooth if _smooth else 0.0, delta))
 	)
-	camera.rotation.x = lerpf(camera.rotation.x, _tilt(), _damp(tilt_smooth, delta))
+	var tilt_k := tilt_smooth if _smooth else 0.0
+	camera.rotation.x = lerpf(camera.rotation.x, _tilt(), _damp(tilt_k, delta))
+
+
+## Take camera speed and smoothing from [param cfg].
+func apply_settings(cfg: ConfigFile) -> void:
+	var pct: float = SettingsFile.value(cfg, "camera/pan_speed")
+	var smooth: bool = SettingsFile.value(cfg, "camera/smoothing")
+	_speed = pct / 100.0
+	_smooth = smooth
 
 
 func _clamped(p: Vector3) -> Vector3:

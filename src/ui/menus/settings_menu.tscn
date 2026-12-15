@@ -2,10 +2,9 @@
 
 [ext_resource type="Script" path="res://ui/menus/settings_menu.gd" id="1_5p8wc"]
 [ext_resource type="Theme" path="res://assets/themes/crt.tres" id="1_f4mfi"]
-[ext_resource type="Script" path="res://ui/controls/action_rebind_button.gd" id="2_r6d6q"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_container.gd" id="5_es4n0"]
 [ext_resource type="Script" path="res://ui/controls/oc_menu_button.gd" id="5_gis3k"]
-[ext_resource type="Script" path="res://ui/controls/oc_menu_tab_container.gd" id="6_83j8s"]
+[ext_resource type="PackedScene" path="res://ui/controls/oc_menu_confirmation.tscn" id="6_confirm"]
 
 [node name="Settings" type="Control" groups=["crt_screen"]]
 layout_mode = 3
@@ -73,165 +72,55 @@ layout_mode = 2
 text = "APPLY"
 script = ExtResource("5_gis3k")
 
-[node name="Tabs" type="TabContainer" parent="OCMenuContainer/Root"]
+[node name="Body" type="HBoxContainer" parent="OCMenuContainer/Root"]
 layout_mode = 2
 size_flags_vertical = 3
-current_tab = 0
-script = ExtResource("6_83j8s")
+theme_override_constants/separation = 16
 
-[node name="Video" type="VBoxContainer" parent="OCMenuContainer/Root/Tabs"]
-layout_mode = 2
-theme_override_constants/separation = 6
-metadata/_tab_index = 0
-
-[node name="GridContainer" type="GridContainer" parent="OCMenuContainer/Root/Tabs/Video"]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/h_separation = 20
-theme_override_constants/v_separation = 10
-columns = 2
-
-[node name="L1" type="Label" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
-layout_mode = 2
-text = "Mode"
-
-[node name="Mode" type="OptionButton" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
+[node name="Sidebar" type="VBoxContainer" parent="OCMenuContainer/Root/Body"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
+theme_override_constants/separation = 2
 
-[node name="L2" type="Label" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
-layout_mode = 2
-text = "Resolution"
-
-[node name="Resolution" type="OptionButton" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="L3" type="Label" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
-layout_mode = 2
-text = "VSync"
-
-[node name="VSync" type="CheckBox" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 0
-size_flags_vertical = 4
-
-[node name="LCrt" type="Label" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
-layout_mode = 2
-text = "CRT Effect"
-
-[node name="CrtEffect" type="CheckBox" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 0
-size_flags_vertical = 4
-
-[node name="L4" type="Label" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
-layout_mode = 2
-text = "Render Scale"
-
-[node name="RowScale" type="HBoxContainer" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
-layout_mode = 2
-
-[node name="RenderScale" type="HSlider" parent="OCMenuContainer/Root/Tabs/Video/GridContainer/RowScale"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 0)
+[node name="Scroll" type="ScrollContainer" parent="OCMenuContainer/Root/Body"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
-min_value = 50.0
-max_value = 200.0
-step = 5.0
-value = 100.0
+horizontal_scroll_mode = 0
 
-[node name="ScaleValue" type="Label" parent="OCMenuContainer/Root/Tabs/Video/GridContainer/RowScale"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "100%"
-
-[node name="L5" type="Label" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
-layout_mode = 2
-text = "FPS Cap"
-
-[node name="FPSCap" type="SpinBox" parent="OCMenuContainer/Root/Tabs/Video/GridContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-max_value = 480.0
-suffix = " FPS"
-
-[node name="Audio" type="VBoxContainer" parent="OCMenuContainer/Root/Tabs"]
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 6
-metadata/_tab_index = 1
-
-[node name="DevicesLabel" type="Label" parent="OCMenuContainer/Root/Tabs/Audio"]
-layout_mode = 2
-theme_type_variation = &"HeaderMedium"
-text = "Audio Devices"
-
-[node name="DevicesGrid" type="GridContainer" parent="OCMenuContainer/Root/Tabs/Audio"]
-layout_mode = 2
-columns = 2
-
-[node name="OutputLabel" type="Label" parent="OCMenuContainer/Root/Tabs/Audio/DevicesGrid"]
-layout_mode = 2
-text = "Output Device (Speakers):"
-
-[node name="OutputDevice" type="OptionButton" parent="OCMenuContainer/Root/Tabs/Audio/DevicesGrid"]
+[node name="Pages" type="VBoxContainer" parent="OCMenuContainer/Root/Body/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 2
 
-[node name="InputLabel" type="Label" parent="OCMenuContainer/Root/Tabs/Audio/DevicesGrid"]
+[node name="Details" type="PanelContainer" parent="OCMenuContainer/Root/Body"]
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
-text = "Input Device (Microphone):"
+theme_type_variation = &"FramePanel"
 
-[node name="InputDevice" type="OptionButton" parent="OCMenuContainer/Root/Tabs/Audio/DevicesGrid"]
+[node name="Column" type="VBoxContainer" parent="OCMenuContainer/Root/Body/Details"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="DetailTitle" type="Label" parent="OCMenuContainer/Root/Body/Details/Column"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
+theme_type_variation = &"HeaderLabel"
+text = "// SETTING"
+autowrap_mode = 3
 
-[node name="HSeparator" type="HSeparator" parent="OCMenuContainer/Root/Tabs/Audio"]
-layout_mode = 2
-
-[node name="VolumesLabel" type="Label" parent="OCMenuContainer/Root/Tabs/Audio"]
-layout_mode = 2
-theme_type_variation = &"HeaderMedium"
-text = "Volume Levels"
-
-[node name="BusesList" type="GridContainer" parent="OCMenuContainer/Root/Tabs/Audio"]
+[node name="DetailText" type="Label" parent="OCMenuContainer/Root/Body/Details/Column"]
 unique_name_in_owner = true
 layout_mode = 2
-columns = 4
+autowrap_mode = 3
 
-[node name="Controls" type="VBoxContainer" parent="OCMenuContainer/Root/Tabs"]
-visible = false
-layout_mode = 2
-theme_override_constants/separation = 6
-metadata/_tab_index = 2
-
-[node name="Info" type="Label" parent="OCMenuContainer/Root/Tabs/Controls"]
-layout_mode = 2
-text = "Click a binding to change it. Press ESC to clear."
-
-[node name="ControlsList" type="VBoxContainer" parent="OCMenuContainer/Root/Tabs/Controls"]
+[node name="DetailDefault" type="Label" parent="OCMenuContainer/Root/Body/Details/Column"]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_vertical = 3
+theme_type_variation = &"DimLabel"
 
-[node name="CtrlsButtons" type="VBoxContainer" parent="OCMenuContainer/Root/Tabs/Controls"]
-layout_mode = 2
-
-[node name="ResetBindings" type="Button" parent="OCMenuContainer/Root/Tabs/Controls/CtrlsButtons"]
+[node name="Confirm" parent="." instance=ExtResource("6_confirm")]
 unique_name_in_owner = true
-layout_mode = 2
-text = "Reset Bindings"
-
-[node name="RebindTemplate" type="Button" parent="."]
 visible = false
 layout_mode = 0
-offset_right = 8.0
-offset_bottom = 8.0
-script = ExtResource("2_r6d6q")

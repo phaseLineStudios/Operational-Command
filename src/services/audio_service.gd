@@ -1,12 +1,15 @@
 class_name AudioService
 extends Node
 ## Menu music and interface sounds, and the player's volume, mute and device settings (applied
-## at start).
+## at start and from the settings screen). In the background the sound plays on, gets quieter or
+## goes quiet, as the player chose.
 
 ## Music buses fade over this many seconds by default.
 const FADE_S := 0.5
 ## Buses the settings show.
 const BUSES: Array[StringName] = [&"Master", &"Environment", &"Music", &"SFX", &"UI", &"Radio"]
+## Master volume factor while the game is in the background and set to lower the volume.
+const BACKGROUND_FACTOR := 0.25
 
 ## The menu music loop.
 var menu_music: AudioStream = preload("res://audio/music/mus_main_menu_loop.wav")
@@ -14,6 +17,11 @@ var menu_music: AudioStream = preload("res://audio/music/mus_main_menu_loop.wav"
 var _ui := AudioStreamPlayer.new()
 var _music := AudioStreamPlayer.new()
 var _fade: Tween
+var _master := 1.0
+var _master_mute := false
+## [code]audio/unfocused[/code]: 0 keep playing, 1 lower, 2 mute.
+var _unfocused := 0
+var _focused := true
 
 
 func _ready() -> void:
@@ -22,21 +30,40 @@ func _ready() -> void:
 	_music.bus = &"Music"
 	add_child(_ui)
 	add_child(_music)
-	apply(SettingsFile.open())
+	add_to_group(SettingsFile.GROUP)
+	apply_settings(SettingsFile.open())
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_focused = what == NOTIFICATION_APPLICATION_FOCUS_IN
+		_set_master()
 
 
 ## Apply the audio settings in [param cfg].
-func apply(cfg: ConfigFile) -> void:
+func apply_settings(cfg: ConfigFile) -> void:
 	for bus in BUSES:
 		var volume: float = cfg.get_value("audio", "%s_vol" % bus, 1.0)
 		var mute: bool = cfg.get_value("audio", "%s_mute" % bus, false)
 		set_bus(bus, volume, mute)
+		if bus == &"Master":
+			_master = volume
+			_master_mute = mute
+	_unfocused = SettingsFile.value(cfg, "audio/unfocused")
+	_set_master()
 	var output: String = cfg.get_value("audio", "output_device", "")
 	if output in AudioServer.get_output_device_list():
 		AudioServer.output_device = output
 	var input: String = cfg.get_value("audio", "input_device", "")
 	if input in AudioServer.get_input_device_list():
 		AudioServer.input_device = input
+
+
+# the master bus, quieter or muted in the background when the player asked for it
+func _set_master() -> void:
+	var away := not _focused
+	var factor := BACKGROUND_FACTOR if away and _unfocused == 1 else 1.0
+	set_bus(&"Master", _master * factor, _master_mute or (away and _unfocused == 2))
 
 
 ## Set [param bus] to [param volume] (linear 0–1) and [param mute].

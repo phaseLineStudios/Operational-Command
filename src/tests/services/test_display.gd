@@ -17,3 +17,10 @@ func test_msaa_drops_with_pixel_count() -> void:
 	assert_int(DisplayService.msaa_for(3840 * 2160, base)).is_equal(Viewport.MSAA_DISABLED)
 	assert_int(DisplayService.msaa_for(1920 * 1080, base)).is_equal(Viewport.MSAA_2X)
 	assert_int(DisplayService.msaa_for(1280 * 720, base)).is_equal(base)
+
+
+func test_the_interface_keeps_its_size_at_any_resolution() -> void:
+	assert_float(DisplayService.ui_factor(Vector2i(1920, 1080), 1.0)).is_equal(1.0)
+	assert_float(DisplayService.ui_factor(Vector2i(3840, 2160), 1.0)).is_equal(2.0)
+	assert_float(DisplayService.ui_factor(Vector2i(1280, 720), 1.0)).is_equal_approx(0.667, 0.001)
+	assert_float(DisplayService.ui_factor(Vector2i(3440, 1440), 1.25)).is_equal_approx(1.667, 0.001)

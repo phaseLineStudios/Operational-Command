@@ -23,7 +23,7 @@ func refresh() -> void:
 		return
 	text = "(unbound)"
 	if InputMap.has_action(action) and not InputMap.action_get_events(action).is_empty():
-		text = InputMap.action_get_events(action)[0].as_text()
+		text = InputMap.action_get_events(action)[0].as_text().replace(" - Physical", "")
 
 
 func _begin() -> void:
