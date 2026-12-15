@@ -44,6 +44,7 @@ var _dropped_at_start := 0
 
 func _ready() -> void:
 	set_process(false)
+	process_mode = Node.PROCESS_MODE_ALWAYS  # the mic test runs in the pause menu
 	add_to_group(SettingsFile.GROUP)
 	apply_settings(SettingsFile.open())
 

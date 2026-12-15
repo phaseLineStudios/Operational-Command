@@ -47,3 +47,9 @@ func test_the_recogniser_gets_both_channels_at_its_own_rate() -> void:
 	assert_int(out.size()).is_equal(441)
 	assert_float(out[100].x).is_equal_approx(0.25, 0.0001)
 	assert_int(SpeechToTextService.for_recogniser(one_side, 44100.0).size()).is_equal(480)
+
+
+func test_the_microphone_keeps_running_while_the_game_is_paused() -> void:
+	get_tree().paused = true
+	assert_bool(SpeechToText.can_process()).is_true()
+	get_tree().paused = false
