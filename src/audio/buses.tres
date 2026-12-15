@@ -27,10 +27,6 @@ release_ms = 150.0
 resource_name = "PitchShift"
 pitch_scale = 0.98
 
-[sub_resource type="AudioEffectCapture" id="AudioEffectCapture_dgw8p"]
-resource_name = "Capture"
-buffer_length = 1.0
-
 [resource]
 bus/1/name = &"Music"
 bus/1/solo = false
@@ -72,11 +68,3 @@ bus/5/effect/3/effect = SubResource("AudioEffectCompressor_dgw8p")
 bus/5/effect/3/enabled = true
 bus/5/effect/4/effect = SubResource("AudioEffectPitchShift_radio")
 bus/5/effect/4/enabled = true
-bus/6/name = &"Capture"
-bus/6/solo = false
-bus/6/mute = true
-bus/6/bypass_fx = false
-bus/6/volume_db = 0.0
-bus/6/send = &"Master"
-bus/6/effect/0/effect = SubResource("AudioEffectCapture_dgw8p")
-bus/6/effect/0/enabled = true

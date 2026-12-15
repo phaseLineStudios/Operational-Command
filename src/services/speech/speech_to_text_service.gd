@@ -1,8 +1,9 @@
 class_name SpeechToTextService
 extends Node
-## Speech recognition for push-to-talk (autoload [code]SpeechToText[/code]): records the
-## microphone from the [code]Capture[/code] bus and runs it through Vosk, limited to the
-## radio's words.
+## Speech recognition for push-to-talk (autoload [code]SpeechToText[/code]): reads the
+## microphone straight from the [AudioServer] and runs it through Vosk, limited to the
+## radio's words. (Not through a bus with an [AudioEffectCapture]: on surround output every
+## speaker pair writes into the capture, so the voice arrived with three silent copies.)
 ##
 ## The model is loaded by the first [method set_vocabulary] call (mission start). Where
 ## the Vosk extension is missing, [method is_available] is false and nothing is heard.
@@ -17,8 +18,6 @@ signal result(text: String)
 ## Something is wrong with the microphone or the recogniser.
 signal error(message: String)
 
-## Bus with the microphone and an [AudioEffectCapture].
-const CAPTURE_BUS := "Capture"
 ## Vosk model folder.
 const MODEL_PATH := "res://third_party/vosk/small-en-us"
 ## The sample rate vosk_gd builds its recogniser for; the mix is resampled to it.
@@ -30,8 +29,7 @@ const GATE_MIN_DB := -60.0
 const _CATEGORY := "Speech"
 
 var _recogniser: Object = null
-var _capture: AudioEffectCapture = null
-var _microphone: AudioStreamPlayer = null
+var _input_open := false
 var _listening := false
 var _transcript := SpeechTranscript.new()
 var _monitoring := false
@@ -39,7 +37,7 @@ var _gate := 0.0
 var _level := 0.0
 var _talk_peak := 0.0
 var _talk_start_ms := 0
-var _dropped_at_start := 0
+var _heard_frames := 0
 
 
 func _ready() -> void:
@@ -65,7 +63,7 @@ static func gate_level(pct: float) -> float:
 ## Measure the microphone (for a level meter) while [param on], without recognising; false
 ## when there is no microphone capture.
 func monitor(on: bool) -> bool:
-	if on and not _find_capture():
+	if on and not _open_input():
 		return false
 	_monitoring = on
 	_level = 0.0
@@ -115,14 +113,14 @@ func has_vocabulary() -> bool:
 func start() -> void:
 	if _listening:
 		return
-	if _recogniser == null or not _find_capture():
+	if _recogniser == null or not _open_input():
 		error.emit("Speech recognition is not ready.")
 		return
-	_capture.clear_buffer()
+	AudioServer.get_input_frames(AudioServer.get_input_frames_available())  # old sound
 	_transcript.reset()
 	_talk_peak = 0.0
 	_talk_start_ms = Time.get_ticks_msec()
-	_dropped_at_start = _capture.get_discarded_frames()
+	_heard_frames = 0
 	_listening = true
 	set_process(true)
 
@@ -143,11 +141,12 @@ func stop() -> void:
 		. info(
 			_CATEGORY,
 			(
-				'Transmission %.1f s, loudest %d dB, %d samples lost, heard "%s"'
+				'Transmission %.1f s, %.1f s of sound at %d Hz, loudest %d dB, heard "%s"'
 				% [
 					(Time.get_ticks_msec() - _talk_start_ms) / 1000.0,
+					_heard_frames / AudioServer.get_input_mix_rate(),
+					roundi(AudioServer.get_input_mix_rate()),
 					roundi(linear_to_db(maxf(_talk_peak, 0.00001))),
-					_capture.get_discarded_frames() - _dropped_at_start,
 					text,
 				]
 			)
@@ -163,19 +162,19 @@ func is_listening() -> bool:
 
 
 func _process(_dt: float) -> void:
-	# Everything that arrived: the capture buffer is short, so audio left behind is lost.
-	var frames := _capture.get_frames_available()
+	var frames := AudioServer.get_input_frames_available()
 	if frames <= 0:
 		return
-	var buffer := _capture.get_buffer(frames)
+	var buffer := AudioServer.get_input_frames(frames)
 	_level = peak(buffer)
 	if not _listening:
 		return
 	_talk_peak = maxf(_talk_peak, _level)
+	_heard_frames += buffer.size()
 	if _level < _gate:
 		buffer.fill(Vector2.ZERO)  # below the gate: silence
 	var before := _transcript.text()
-	var sound := for_recogniser(buffer, AudioServer.get_mix_rate())
+	var sound := for_recogniser(buffer, AudioServer.get_input_mix_rate())
 	var done: bool = _recogniser.call("accept_wave_form_stereo_float", sound)
 	if done:
 		var final_raw: String = _recogniser.call("result")
@@ -216,21 +215,13 @@ static func peak(buffer: PackedVector2Array) -> float:
 	return top
 
 
-# The microphone plays into the capture bus from the first push-to-talk on.
-func _find_capture() -> bool:
-	if _capture != null:
+# The microphone is opened by the first push-to-talk or level meter and stays open.
+func _open_input() -> bool:
+	if _input_open:
 		return true
-	if _microphone == null:
-		_microphone = AudioStreamPlayer.new()
-		_microphone.stream = AudioStreamMicrophone.new()
-		_microphone.bus = CAPTURE_BUS
-		add_child(_microphone)
-		_microphone.play()
-	var bus := AudioServer.get_bus_index(CAPTURE_BUS)
-	for i in AudioServer.get_bus_effect_count(bus) if bus >= 0 else 0:
-		var effect := AudioServer.get_bus_effect(bus, i)
-		if effect is AudioEffectCapture:
-			_capture = effect
-			return true
-	Log.error(_CATEGORY, "No AudioEffectCapture on bus '%s'." % CAPTURE_BUS)
-	return false
+	var err := AudioServer.set_input_device_active(true)
+	if err != OK:
+		Log.error(_CATEGORY, "Cannot open the microphone: %s." % error_string(err))
+		return false
+	_input_open = true
+	return true
