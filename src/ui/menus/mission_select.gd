@@ -8,7 +8,7 @@ extends Control
 ## Colour of the next mission's pin.
 @export var next_color := Color(1.0, 0.722, 0.302)
 ## Colour of played missions' pins and of the route.
-@export var done_color := Color(0.49, 1.0, 0.659)
+@export var done_color := Color(0.8, 0.92, 1.0)
 
 var _scenarios: Array[ScenarioData] = []
 var _pins: Dictionary[ScenarioData, Button] = {}
@@ -116,7 +116,7 @@ func _draw_route() -> void:
 		var plate := Vector2(at.x + r + 14.0, at.y - 11.0)
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		_pins_layer.draw_rect(
-			Rect2(plate, Vector2(w + 12.0, 22.0)), Color(0.008, 0.024, 0.016, 0.85)
+			Rect2(plate, Vector2(w + 12.0, 22.0)), Color(0.011, 0.014, 0.02, 0.85)
 		)
 		_pins_layer.draw_rect(Rect2(plate, Vector2(w + 12.0, 22.0)), color, false, 1.0)
 		_pins_layer.draw_string(font, plate + Vector2(6.0, 16.0), label, 0, -1, 15, color)
