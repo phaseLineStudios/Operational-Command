@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 const DIR := "user://test_menu_saves"
 const CAMPAIGN_SELECT := preload("res://ui/menus/campaign_select.tscn")
 const MISSION_SELECT := preload("res://ui/menus/mission_select.tscn")
+const MISSION_SCRIPT := preload("res://ui/menus/mission_select.gd")
 const PAUSE_MENU := preload("res://ui/menus/pause_menu.tscn")
 const SLOT_ITEM := preload("res://ui/menus/slot_item.tscn")
 const UNIT_CARD := preload("res://ui/menus/unit_card.tscn")
@@ -93,3 +94,11 @@ func test_hovering_a_slot_or_card_keeps_its_size() -> void:
 		assert_vector(item.get_combined_minimum_size()).is_equal(before)
 		item.mouse_exited.emit()
 		assert_vector(item.get_combined_minimum_size()).is_equal(before)
+
+
+func test_mission_card_reads_the_start_time_and_weather() -> void:
+	var date := MISSION_SCRIPT.when("1983-10-14T06:30:00")
+	assert_array(Array(date)).contains_exactly(["14 OCT 1983", "0630"])
+	var fog := Weather.new()
+	fog.fog_m = 400.0
+	assert_str(MISSION_SCRIPT.weather_text(fog)).is_equal("FOG")
