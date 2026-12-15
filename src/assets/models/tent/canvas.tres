@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/models/tent/canvas.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/models/tent/body/tent_body_co.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/models/tent/body/tent_body_no.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/models/tent/body/tent_body_ao.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/models/tent/body/tent_body_roughness.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/props/rough_linen/rough_linen_nor_gl_1k.jpg" id="6"]
+[ext_resource type="Texture2D" path="res://assets/textures/props/rough_linen/rough_linen_diff_1k.jpg" id="7"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1")
+shader_parameter/albedo_texture = ExtResource("2")
+shader_parameter/normal_texture = ExtResource("3")
+shader_parameter/ao_texture = ExtResource("4")
+shader_parameter/roughness_texture = ExtResource("5")
+shader_parameter/weave_normal = ExtResource("6")
+shader_parameter/weave_albedo = ExtResource("7")

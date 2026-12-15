@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" path="res://assets/models/table/table.glb" id="2_5bsee"]
 [ext_resource type="Script" path="res://ui/table/table_camera.gd" id="3_3f477"]
 [ext_resource type="PackedScene" path="res://assets/models/tent/tent.glb" id="3_rio5r"]
-[ext_resource type="Material" path="res://assets/models/tent/body.material" id="4_8ny4p"]
 [ext_resource type="PackedScene" path="res://assets/models/clipboard/Clipboard.glb" id="4_fhiww"]
 [ext_resource type="Script" path="res://ui/table/prop_hand.gd" id="4_py2wd"]
 [ext_resource type="AudioStream" path="res://audio/sfx/sfx_drop_protractor_01.wav" id="5_66gqg"]
@@ -66,6 +65,8 @@
 [ext_resource type="AudioStream" path="res://audio/sfx/sfx_distant_artillery_outgoing.wav" id="78_out"]
 [ext_resource type="AudioStream" path="res://audio/sfx/sfx_distant_artillery_impact.wav" id="79_impact"]
 [ext_resource type="AudioStream" path="res://audio/sfx/sfx_distant_combat_loop.wav" id="80_loop"]
+[ext_resource type="PackedScene" path="res://ui/table/environment/tent_bulb.tscn" id="80_bulb"]
+[ext_resource type="Material" path="res://assets/models/tent/canvas.tres" id="81_canvas"]
 [sub_resource type="BoxShape3D" id="BoxShape3D_qevx8"]
 size = Vector3(1, 0.75, 0.7)
 
@@ -496,7 +497,7 @@ metadata/_edit_lock_ = true
 transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 2.160456e-08, 0, 0.49425477)
 
 [node name="Body" parent="Tent/Mesh" index="0"]
-surface_material_override/0 = ExtResource("4_8ny4p")
+surface_material_override/0 = ExtResource("81_canvas")
 
 [node name="Frame" parent="Tent/Mesh" index="1"]
 surface_material_override/0 = ExtResource("5_u1ngg")
@@ -510,8 +511,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.001335144, 1.1644287, 0.50
 blend_distance = 0.0
 size = Vector3(3.3557587, 4.611084, 4.726654)
 interior = true
-ambient_mode = 2
-ambient_color = Color(0.25929385, 0.25929365, 0.25929374, 1)
+ambient_mode = 0
 
 [node name="StaticObjects" type="Node" parent="."]
 
@@ -552,14 +552,14 @@ surface_material_override/0 = ExtResource("8_fpuk0")
 [node name="Panel" parent="StaticObjects/Radio" index="1"]
 surface_material_override/0 = ExtResource("9_3jg1r")
 
-[node name="Lamp" type="MeshInstance3D" parent="StaticObjects"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.248519, 0.736343, -0.305243)
-skeleton = NodePath("")
+[node name="TableBulb" parent="StaticObjects" instance=ExtResource("80_bulb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 1.6, -0.05)
 
-[node name="LampLight" type="OmniLight3D" parent="StaticObjects"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0898442, 1.24826, 0.089353114)
-light_color = Color(0.8953671, 0.9999998, 0.9876829, 1)
-light_energy = 0.25
+[node name="DoorBulb" parent="StaticObjects" instance=ExtResource("80_bulb")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 1.6, -1.15)
+
+[node name="Light" parent="StaticObjects/DoorBulb" index="3"]
+light_energy = 0.9
 
 [node name="PhysicsObjects" type="Node" parent="."]
 unique_name_in_owner = true

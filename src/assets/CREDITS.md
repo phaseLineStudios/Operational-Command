@@ -15,3 +15,5 @@
 - `hessian_380`: Poly Haven, CC0, https://polyhaven.com/a/hessian_380
 - `rough_linen`: Poly Haven, CC0, https://polyhaven.com/a/rough_linen
 - `barrel_03`: Poly Haven, CC0, https://polyhaven.com/a/barrel_03
+- `lightbulb_01`: Poly Haven, CC0, https://polyhaven.com/a/lightbulb_01
+- `pull_chain_light_socket`: Poly Haven, CC0, https://polyhaven.com/a/pull_chain_light_socket
