@@ -1,4 +1,4 @@
-[gd_scene format=4]
+[gd_scene format=4 uid="uid://b03tpask4wjhj"]
 
 [ext_resource type="Material" path="res://assets/models/positions/spoil.tres" id="1_qa8b1"]
 [ext_resource type="Material" path="res://assets/models/trees/spruce/needles.tres" id="2_fgwd4"]
@@ -39,29 +39,26 @@ mesh = SubResource("ArrayMesh_04b3i")
 mesh = SubResource("ArrayMesh_w5hdh")
 
 [node name="Sandbag1" type="MeshInstance3D" parent="." unique_id=1238634897]
-transform = Transform3D(0.999638, 0.012594863, 0.023774998, -0.012598423, 0.99992067, 0, -0.023773111, -0.00029952748, 0.99971735, -0.84000003, 0.26268435, -0.62)
+transform = Transform3D(0.95587766, 0.023540534, 0.29282045, 0.050356697, 0.96889967, -0.24227566, -0.2894169, 0.24633136, 0.9249642, -0.86607206, 0.28425598, -0.70235664)
 mesh = ExtResource("3_04b3i")
 
 [node name="Sandbag2" type="MeshInstance3D" parent="." unique_id=1730747275]
-transform = Transform3D(-0.99971575, 0.021588363, 0.010118463, 0.021589467, 0.99976695, 0, -0.010116105, 0.00021845223, -0.9999488, -0.28, 0.30110276, -0.62)
+transform = Transform3D(-0.9929745, -0.11789519, 0.010118463, -0.117901236, 0.9930253, -1.1641532e-10, -0.01004789, -0.0011929793, -0.9999488, -0.2788311, 0.30110276, -0.73551476)
 mesh = ExtResource("4_w5hdh")
 
 [node name="Sandbag3" type="MeshInstance3D" parent="." unique_id=612230676]
-transform = Transform3D(0.99831176, -0.0044153086, 0.057914518, 0.004422732, 0.9999902, 0, -0.05791395, 0.0002561404, 0.99832153, 0.28, 0.3475442, -0.62)
+transform = Transform3D(0.9971522, 0.06321737, -0.041124485, -0.06315615, 0.9979999, 0.0027875022, 0.041218445, -0.00018229992, 0.9991502, 0.2625944, 0.288945, -0.7134432)
 mesh = ExtResource("5_mvvg1")
 
 [node name="Sandbag4" type="MeshInstance3D" parent="." unique_id=1302215086]
-transform = Transform3D(-0.99991703, -0.01251424, 0.0030428441, -0.012514298, 0.9999217, 0, -0.0030426057, -3.807906e-05, -0.99999535, 0.84000003, 0.30090111, -0.62)
+transform = Transform3D(-0.92703277, 0.069996566, 0.36838922, 0.16281006, 0.96012497, 0.22727263, -0.3377914, 0.27066663, -0.9014635, 0.8150578, 0.22751991, -0.58691716)
 mesh = ExtResource("3_04b3i")
 
-[node name="Sandbag5" type="MeshInstance3D" parent="." unique_id=900155811]
-transform = Transform3D(0.99743456, -0.02603292, -0.06668306, 0.026090994, 0.9996596, 0, 0.06666036, -0.0017398273, 0.9977742, -0.56, 0.42360273, -0.6)
+[node name="Sandbag5" type="MeshInstance3D" parent="." unique_id=1097543156]
+transform = Transform3D(0.9981553, -0.051977146, -0.031374447, 0.05725313, 0.9777981, 0.2015757, 0.020200547, -0.20300016, 0.9789703, -0.61988586, 0.38126063, -0.75555086)
 mesh = ExtResource("4_w5hdh")
+skeleton = NodePath("../Sandbag2")
 
-[node name="Sandbag6" type="MeshInstance3D" parent="." unique_id=1024763791]
-transform = Transform3D(-0.9993569, -0.034152374, -0.0109313615, -0.034154415, 0.9994166, 0, 0.010924984, 0.00037335427, -0.9999403, 0, 0.4700442, -0.6)
-mesh = ExtResource("5_mvvg1")
-
-[node name="Sandbag7" type="MeshInstance3D" parent="." unique_id=2027618245]
-transform = Transform3D(0.99786955, -0.014997634, -0.06349351, 0.015027956, 0.99988705, 0, 0.06348634, -0.0009541777, 0.99798226, 0.56, 0.4700442, -0.6)
-mesh = ExtResource("3_04b3i")
+[node name="Sandbag6" type="MeshInstance3D" parent="." unique_id=28116493]
+transform = Transform3D(-0.1711253, 0.00013832934, -0.98524934, -0.13753894, 0.990205, 0.024027782, 0.97560203, 0.13962193, -0.16943008, -1.1642745, 0.23869775, -0.26876837)
+mesh = ExtResource("4_w5hdh")
