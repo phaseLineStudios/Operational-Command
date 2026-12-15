@@ -7,6 +7,11 @@
 [ext_resource type="Script" path="res://ui/table/table_camera.gd" id="3_3f477"]
 [ext_resource type="PackedScene" path="res://assets/models/tent/tent.glb" id="3_rio5r"]
 [ext_resource type="PackedScene" path="res://assets/models/clipboard/clipboard.gltf" id="4_fhiww"]
+[ext_resource type="PackedScene" path="res://assets/models/stationery/grease_pencil_black.gltf" id="83_pencil_k"]
+[ext_resource type="PackedScene" path="res://assets/models/stationery/grease_pencil_blue.gltf" id="83_pencil_b"]
+[ext_resource type="PackedScene" path="res://assets/models/stationery/grease_pencil_red.gltf" id="83_pencil_r"]
+[ext_resource type="PackedScene" path="res://assets/models/stationery/eraser.gltf" id="84_eraser"]
+[ext_resource type="PackedScene" path="res://assets/models/stationery/protractor.gltf" id="85_protractor"]
 [ext_resource type="Script" path="res://ui/table/prop_hand.gd" id="4_py2wd"]
 [ext_resource type="AudioStream" path="res://audio/sfx/sfx_drop_protractor_01.wav" id="5_66gqg"]
 [ext_resource type="Script" path="res://ui/table/table_map.gd" id="5_lmes1"]
@@ -20,15 +25,6 @@
 [ext_resource type="Material" path="res://assets/models/radio/body.material" id="8_fpuk0"]
 [ext_resource type="Material" path="res://assets/models/radio/panel.material" id="9_3jg1r"]
 [ext_resource type="Shader" path="res://assets/shaders/FilmGrain.gdshader" id="10_itljb"]
-[ext_resource type="ArrayMesh" path="res://assets/models/marker/marker.res" id="12_324us"]
-[ext_resource type="Material" path="res://assets/models/marker/Marker.material" id="13_jalr5"]
-[ext_resource type="Texture2D" path="res://assets/models/marker/marker_blue_co.png" id="14_jalr5"]
-[ext_resource type="Texture2D" path="res://assets/models/marker/marker_red_co.png" id="14_lkn30"]
-[ext_resource type="Texture2D" path="res://assets/models/marker/marker_ao.png" id="15_imwkr"]
-[ext_resource type="Texture2D" path="res://assets/models/marker/marker_height.png" id="16_n0sin"]
-[ext_resource type="Texture2D" path="res://assets/models/marker/marker_metallic.png" id="17_sxd1u"]
-[ext_resource type="Texture2D" path="res://assets/models/marker/marker_no.png" id="18_l6u77"]
-[ext_resource type="Texture2D" path="res://assets/models/marker/marker_roughness.png" id="19_8ny4p"]
 [ext_resource type="Shader" path="res://assets/shaders/SkyShader.gdshader" id="36_66gqg"]
 [ext_resource type="Script" path="res://ui/table/environment/sky_controller.gd" id="36_c0crp"]
 [ext_resource type="Script" path="res://ui/table/environment/post_process.gd" id="36_yef6r"]
@@ -101,50 +97,12 @@ size = Vector3(0.12, 0.005, 0.15)
 [sub_resource type="BoxShape3D" id="BoxShape3D_of8da"]
 size = Vector3(0.1, 0.001, 0.1)
 
-[sub_resource type="BoxMesh" id="BoxMesh_p1n4g"]
-size = Vector3(0.1, 0.001, 0.1)
-
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_cx6my"]
 height = 0.12648925
 radius = 0.005
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lkn30"]
-resource_name = "Marker"
-cull_mode = 2
-albedo_texture = ExtResource("14_jalr5")
-metallic_texture = ExtResource("17_sxd1u")
-metallic_texture_channel = 4
-roughness_texture = ExtResource("19_8ny4p")
-roughness_texture_channel = 4
-normal_enabled = true
-normal_texture = ExtResource("18_l6u77")
-ao_enabled = true
-ao_texture = ExtResource("15_imwkr")
-ao_texture_channel = 4
-heightmap_scale = 1.0
-heightmap_texture = ExtResource("16_n0sin")
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_x2xe6"]
-resource_name = "Marker"
-cull_mode = 2
-albedo_texture = ExtResource("14_lkn30")
-metallic_texture = ExtResource("17_sxd1u")
-metallic_texture_channel = 4
-roughness_texture = ExtResource("19_8ny4p")
-roughness_texture_channel = 4
-normal_enabled = true
-normal_texture = ExtResource("18_l6u77")
-ao_enabled = true
-ao_texture = ExtResource("15_imwkr")
-ao_texture_channel = 4
-heightmap_scale = 1.0
-heightmap_texture = ExtResource("16_n0sin")
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_ge0qv"]
-size = Vector3(0.04, 0.02, 0.12)
-
-[sub_resource type="BoxMesh" id="BoxMesh_ge8rp"]
-size = Vector3(0.04, 0.02, 0.12)
+size = Vector3(0.026, 0.014, 0.07)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uk27s"]
 transparency = 1
@@ -639,9 +597,7 @@ collision_sounds = Array[AudioStream]([ExtResource("5_66gqg"), ExtResource("6_id
 [node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/Protractor"]
 shape = SubResource("BoxShape3D_of8da")
 
-[node name="Mesh" type="MeshInstance3D" parent="PhysicsObjects/Protractor"]
-mesh = SubResource("BoxMesh_p1n4g")
-skeleton = NodePath("../..")
+[node name="Mesh" parent="PhysicsObjects/Protractor" instance=ExtResource("85_protractor")]
 
 [node name="PenBlack" type="RigidBody3D" parent="PhysicsObjects"]
 unique_name_in_owner = true
@@ -663,11 +619,7 @@ snap_to_origin_rotation = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0033081174, 0)
 shape = SubResource("CylinderShape3D_cx6my")
 
-[node name="Mesh" type="MeshInstance3D" parent="PhysicsObjects/PenBlack"]
-transform = Transform3D(0.012, 0, 0, 0, -5.2453664e-10, 0.012, 0, -0.012, -5.2453664e-10, 0, -0.0061503504, 2.6884034e-10)
-mesh = ExtResource("12_324us")
-skeleton = NodePath("../..")
-surface_material_override/0 = ExtResource("13_jalr5")
+[node name="Mesh" parent="PhysicsObjects/PenBlack" instance=ExtResource("83_pencil_k")]
 
 [node name="PenBlue" type="RigidBody3D" parent="PhysicsObjects"]
 unique_name_in_owner = true
@@ -689,11 +641,7 @@ snap_to_origin_rotation = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0033081174, 0)
 shape = SubResource("CylinderShape3D_cx6my")
 
-[node name="Mesh" type="MeshInstance3D" parent="PhysicsObjects/PenBlue"]
-transform = Transform3D(0.012, 0, 0, 0, -5.2453664e-10, 0.012, 0, -0.012, -5.2453664e-10, 0, -0.0061503504, 2.6884034e-10)
-mesh = ExtResource("12_324us")
-skeleton = NodePath("../..")
-surface_material_override/0 = SubResource("StandardMaterial3D_lkn30")
+[node name="Mesh" parent="PhysicsObjects/PenBlue" instance=ExtResource("83_pencil_b")]
 
 [node name="PenRed" type="RigidBody3D" parent="PhysicsObjects"]
 unique_name_in_owner = true
@@ -715,11 +663,7 @@ snap_to_origin_rotation = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0033081174, 0)
 shape = SubResource("CylinderShape3D_cx6my")
 
-[node name="Mesh" type="MeshInstance3D" parent="PhysicsObjects/PenRed"]
-transform = Transform3D(0.012, 0, 0, 0, -5.2453664e-10, 0.012, 0, -0.012, -5.2453664e-10, 0, -0.0061503504, 2.6884034e-10)
-mesh = ExtResource("12_324us")
-skeleton = NodePath("../..")
-surface_material_override/0 = SubResource("StandardMaterial3D_x2xe6")
+[node name="Mesh" parent="PhysicsObjects/PenRed" instance=ExtResource("83_pencil_r")]
 
 [node name="Eraser" type="RigidBody3D" parent="PhysicsObjects"]
 unique_name_in_owner = true
@@ -735,11 +679,10 @@ snap_to_origin_position = true
 snap_to_origin_rotation = true
 
 [node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/Eraser"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.003, 0)
 shape = SubResource("BoxShape3D_ge0qv")
 
-[node name="Mesh" type="MeshInstance3D" parent="PhysicsObjects/Eraser"]
-mesh = SubResource("BoxMesh_ge8rp")
-skeleton = NodePath("../..")
+[node name="Mesh" parent="PhysicsObjects/Eraser" instance=ExtResource("84_eraser")]
 
 [node name="CounterSpawnLocation" type="Marker3D" parent="PhysicsObjects"]
 unique_name_in_owner = true

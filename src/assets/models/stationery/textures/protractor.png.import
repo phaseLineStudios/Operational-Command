@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bvccgtpysm62p"
-path="res://.godot/imported/marker_blue_co.png-5a20e9c6c0b1d17c1af941160a568892.ctex"
+uid="uid://dn6bl17ypkogf"
+path="res://.godot/imported/protractor.png-a01eb3f5f6efafd40401241616f56a6d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/models/marker/marker_blue_co.png"
-dest_files=["res://.godot/imported/marker_blue_co.png-5a20e9c6c0b1d17c1af941160a568892.ctex"]
+source_file="res://assets/models/stationery/textures/protractor.png"
+dest_files=["res://.godot/imported/protractor.png-a01eb3f5f6efafd40401241616f56a6d.ctex"]
 
 [params]
 

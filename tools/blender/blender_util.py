@@ -121,6 +121,50 @@ def cylinder(name, radius, depth, mat, at, axis="Z", sides=16):
     return ob
 
 
+def lathe(name, rings, mat, segments=24, v_span=None):
+    """Turned round z: [param rings] are (radius, z) or (radius, f(angle) -> z), bottom to top.
+    UV u goes round, v up from the first ring to [param v_span] metres (default: the height);
+    flat rings (two rings at the same z) and the step get the plain spot (0.9, 0.5). A ring whose
+    z depends on the angle leaves a step at angle 0; a face closes it."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.verify()
+
+    def z_at(z, a):
+        return z(a) if callable(z) else z
+
+    z0 = z_at(rings[0][1], 0.0)
+    span = v_span or (z_at(rings[-1][1], 0.0) - z0) or 1.0
+    grid = []
+    for r, z in rings:
+        row = []
+        for i in range(segments + 1):
+            a = 2 * math.pi * i / segments
+            row.append(bm.verts.new((r * math.cos(a), r * math.sin(a), z_at(z, a))))
+        grid.append(row)
+    for k in range(len(rings) - 1):
+        for i in range(segments):
+            vs = [grid[k][i], grid[k][i + 1], grid[k + 1][i + 1], grid[k + 1][i]]
+            if len({v.co.to_tuple(7) for v in vs}) < 3:
+                continue
+            f = bm.faces.new(vs)
+            flat = rings[k][1] is rings[k + 1][1]  # a flat ring (an end): one plain spot
+            for loop, (kk, ii) in zip(f.loops, [(k, i), (k, i + 1), (k + 1, i + 1), (k + 1, i)]):
+                loop[uv].uv = (0.9, 0.5) if flat else (ii / segments, (loop.vert.co.z - z0) / span)
+    for k in range(len(rings) - 1):  # the step a spiral ring leaves at angle 0
+        if callable(rings[k][1]) or callable(rings[k + 1][1]):
+            a, b = grid[k][0], grid[k][segments]
+            c, d = grid[k + 1][segments], grid[k + 1][0]
+            if (a.co - b.co).length > 1e-6 or (c.co - d.co).length > 1e-6:
+                f = bm.faces.new([a, b, c, d])
+                for loop in f.loops:  # plain wrap: clear of the print
+                    loop[uv].uv = (0.9, 0.5)
+    bmesh.ops.remove_doubles(bm, verts=[v for row in grid for v in row if v.co.xy.length < 1e-7],
+                             dist=1e-7)
+    ob = obj_from_bm(name, bm, mat)
+    smooth(ob, 50.0)
+    return ob
+
+
 def join(obs, order, name):
     """One mesh object of [param obs], its surfaces in the order of the materials in [param order]
     (glTF writes one primitive per slot, so this is the surface index Godot sees)."""

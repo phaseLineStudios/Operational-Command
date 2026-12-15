@@ -4,6 +4,7 @@ scans, paper, typed labels.
     python tools/prop_textures.py card_box     # src/assets/models/card_box/textures/
     python tools/prop_textures.py clock        # src/assets/models/clock/textures/
     python tools/prop_textures.py clipboard    # src/assets/models/clipboard/textures/
+    python tools/prop_textures.py stationery   # src/assets/models/stationery/textures/
 
 Every drawing is seeded, so a rerun gives the same picture. The models that use them are built
 by the Blender scripts in tools/blender/.
@@ -166,11 +167,118 @@ def clipboard(out: pathlib.Path) -> None:
         print("  ", f)
 
 
+def _pencil(paper_col, ink, name, seed):
+    """Paper wrap of a grease pencil, u around, v along (tip at v = 1): the spiral tear line,
+    the pull string's groove, and the maker's print running along it."""
+    w, h = 256, 1024
+    base = paper((w, h), paper_col, seed)
+    img = Image.fromarray((_srgb(base) * 255).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    # the tear line: the wrap is cut in a helix, 4 turns over the length
+    shade = tuple(int(c * 0.35) for c in paper_col)
+    light = tuple(min(255, int(c * 1.5 + 30)) for c in paper_col)
+    for k in range(-1, 6):
+        x0, y0 = 0, h * k / 4.5
+        d.line([(x0, y0), (w, y0 + h / 4.5)], fill=shade, width=4)
+        d.line([(x0, y0 + 5), (w, y0 + 5 + h / 4.5)], fill=light, width=2)
+    d.line([(w * 0.72, 0), (w * 0.72, h)], fill=shade, width=2)  # the string under the wrap
+    font = ImageFont.truetype(str(SANS), 30)
+    txt = Image.new("L", (h, w), 0)
+    td = ImageDraw.Draw(txt)
+    td.text((90, 100), f"GREASE PENCIL  {name}", font=font, fill=255)
+    td.text((90, 136), "PULL STRING - PEEL", font=font, fill=255)
+    a = np.asarray(txt.rotate(90, expand=True)).astype(np.float32)[..., None] / 255
+    arr = np.asarray(img).astype(np.float32)
+    arr = arr * (1 - a * 0.85) + np.array(ink, np.float32) * a * 0.85
+    return Image.fromarray(arr.astype(np.uint8))
+
+
+def stationery(out: pathlib.Path) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    for name, col, ink, seed in [("BLACK", (34, 34, 36), (210, 206, 196), 60),
+                                 ("BLUE", (36, 64, 132), (226, 224, 214), 61),
+                                 ("RED", (150, 34, 30), (232, 226, 214), 62)]:
+        _pencil(col, ink, name, seed).save(out / f"pencil_{name.lower()}.png")
+    # pink rubber: fine pores, grey graphite smudges worn in at the bevelled ends
+    rng = np.random.default_rng(70)
+    w, h = 512, 512
+    n = Image.fromarray((rng.random((h, w)) * 255).astype(np.uint8))
+    fine = np.asarray(n.filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32) / 255
+    blot = np.asarray(Image.fromarray((rng.random((h, w)) * 255).astype(np.uint8))
+                      .filter(ImageFilter.GaussianBlur(30))).astype(np.float32) / 255
+    col = _linear(np.array((226, 128, 132)) / 255) * (0.95 + 0.1 * fine)[..., None]
+    yy = np.linspace(0, 1, h)[:, None]
+    smudge = np.clip((np.abs(yy - 0.5) * 2 - 0.72) * 4, 0, 1) * np.clip(blot * 2 - 0.4, 0, 1)
+    grey = _linear(np.array((110, 98, 104)) / 255)
+    col = col * (1 - smudge[..., None] * 0.7) + grey * smudge[..., None] * 0.7
+    Image.fromarray((_srgb(col) * 255).astype(np.uint8)).save(out / "eraser_diff.png")
+    _protractor().save(out / "protractor.png")
+    for f in sorted(out.glob("*.png")):
+        print("  ", f)
+
+
+def _protractor() -> Image.Image:
+    """Print of a military coordinate scale and protractor on clear plastic (alpha = ink): a mil
+    and degree ring round the centre hole, 1:25 000 and 1:50 000 coordinate scales in two
+    corners."""
+    px = 2048
+    img = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    ink = (14, 14, 14, 255)
+    c = px / 2
+    f_s = ImageFont.truetype(str(SANS), 44)
+    f_m = ImageFont.truetype(str(SANS), 56)
+    d.rectangle([10, 10, px - 10, px - 10], outline=ink, width=7)
+    r_out, r_deg = 780, 650
+    d.ellipse([c - r_out, c - r_out, c + r_out, c + r_out], outline=ink, width=7)
+    d.ellipse([c - r_deg, c - r_deg, c + r_deg, c + r_deg], outline=ink, width=6)
+    for m in range(0, 6400, 20):  # mils, outer ring
+        a = np.radians(m * 360 / 6400 - 90)
+        ln = 60 if m % 200 == 0 else (38 if m % 100 == 0 else 20)
+        d.line([(c + r_out * np.cos(a), c + r_out * np.sin(a)),
+                (c + (r_out - ln) * np.cos(a), c + (r_out - ln) * np.sin(a))], fill=ink,
+               width=6 if m % 100 == 0 else 4)
+        if m % 400 == 0:
+            t = str(m // 100)
+            rx, ry = c + (r_out - 100) * np.cos(a), c + (r_out - 100) * np.sin(a)
+            d.text((rx, ry), t, font=f_m, fill=ink, anchor="mm")
+    for g in range(0, 360, 2):  # degrees, inner ring
+        a = np.radians(g - 90)
+        ln = 40 if g % 10 == 0 else 18
+        d.line([(c + r_deg * np.cos(a), c + r_deg * np.sin(a)),
+                (c + (r_deg - ln) * np.cos(a), c + (r_deg - ln) * np.sin(a))], fill=ink,
+               width=4)
+        if g % 30 == 0:
+            rx, ry = c + (r_deg - 80) * np.cos(a), c + (r_deg - 80) * np.sin(a)
+            d.text((rx, ry), str(g), font=f_s, fill=ink, anchor="mm")
+    d.line([(c - 120, c), (c + 120, c)], fill=ink, width=5)
+    d.line([(c, c - 120), (c, c + 120)], fill=ink, width=5)
+    # coordinate scales: an L of 1000 m with 100 m ticks, its corner in each lower corner
+    for corner, label in [((80, px - 80), "1:25 000"), ((px - 80, px - 80), "1:50 000")]:
+        x0, y0 = corner
+        sx = 1 if x0 < c else -1
+        span = 440
+        d.line([(x0, y0), (x0 + sx * span, y0)], fill=ink, width=7)
+        d.line([(x0, y0), (x0, y0 - span)], fill=ink, width=7)
+        for k in range(11):
+            ln = 40 if k % 5 == 0 else 22
+            xk = x0 + sx * span * k / 10
+            d.line([(xk, y0), (xk, y0 - ln)], fill=ink, width=4)
+            yk = y0 - span * k / 10
+            d.line([(x0, yk), (x0 + sx * ln, yk)], fill=ink, width=4)
+        d.text((x0 + sx * 130, y0 - 90), label, font=f_m, fill=ink, anchor="mm")
+    d.text((c, 70), "COORDINATE SCALE AND PROTRACTOR", font=f_m, fill=ink, anchor="mm")
+    d.text((c, 120), "GTA 5-2-12   1981", font=f_s, fill=ink, anchor="mm")
+    d.text((c + 60, c - 80), "MILS / DEGREES", font=f_s, fill=ink, anchor="lm")
+    return img
+
+
 if __name__ == "__main__":
     jobs = {
         "card_box": lambda: card_box(SRC / "assets" / "models" / "card_box" / "textures"),
         "clock": lambda: clock(SRC / "assets" / "models" / "clock" / "textures"),
         "clipboard": lambda: clipboard(SRC / "assets" / "models" / "clipboard" / "textures"),
+        "stationery": lambda: stationery(SRC / "assets" / "models" / "stationery" / "textures"),
     }
     for job in sys.argv[1:] or jobs:
         jobs[job]()
