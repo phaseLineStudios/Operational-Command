@@ -62,3 +62,5 @@ dependencies/vosk_gd/**/obj/
 *.tmp
 *.log
 ~*.dll
+# Map render data (tools/map/fetch_data.py)
+tools/map/data/
