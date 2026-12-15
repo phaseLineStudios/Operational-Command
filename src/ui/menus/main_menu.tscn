@@ -7,6 +7,10 @@
 [ext_resource type="Script" path="res://ui/controls/oc_menu_button.gd" id="5_8ln24"]
 [ext_resource type="Script" path="res://ui/crt/map_blip.gd" id="6_blip"]
 [ext_resource type="Script" path="res://ui/crt/blink_cursor.gd" id="7_blink"]
+[ext_resource type="Script" path="res://ui/menus/theatre_board.gd" id="8_board"]
+[ext_resource type="Script" path="res://ui/menus/defcon_meter.gd" id="9_defcon"]
+[ext_resource type="Script" path="res://ui/menus/world_clocks.gd" id="10_clocks"]
+[ext_resource type="Script" path="res://ui/menus/teletype_feed.gd" id="11_feed"]
 
 [node name="MainMenu" type="Control" groups=["crt_screen"]]
 layout_mode = 3
@@ -147,17 +151,116 @@ theme_type_variation = &"DimLabel"
 text = "_"
 script = ExtResource("7_blink")
 
-[node name="Map" type="TextureRect" parent="Frame/Row"]
+[node name="Right" type="VBoxContainer" parent="Frame/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="BoardPanel" type="PanelContainer" parent="Frame/Row/Right"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"FramePanel"
+
+[node name="Column" type="VBoxContainer" parent="Frame/Row/Right/BoardPanel"]
+layout_mode = 2
+
+[node name="BoardHeader" type="Label" parent="Frame/Row/Right/BoardPanel/Column"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "// THEATRE BOARD  -  CENTRAL EUROPE"
+
+[node name="Map" type="TextureRect" parent="Frame/Row/Right/BoardPanel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+clip_contents = true
 texture = ExtResource("3_bqqt6")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Blip" type="Control" parent="Frame/Row/Map"]
+[node name="Board" type="Control" parent="Frame/Row/Right/BoardPanel/Column/Map"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("8_board")
+
+[node name="Blip" type="Control" parent="Frame/Row/Right/BoardPanel/Column/Map"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("6_blip")
-at_px = Vector2(1598, 416)
+at_px = Vector2(677, 310)
+
+[node name="Panels" type="HBoxContainer" parent="Frame/Row/Right"]
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ReadinessPanel" type="PanelContainer" parent="Frame/Row/Right/Panels"]
+custom_minimum_size = Vector2(280, 0)
+layout_mode = 2
+theme_type_variation = &"FramePanel"
+
+[node name="Column" type="VBoxContainer" parent="Frame/Row/Right/Panels/ReadinessPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="Label" parent="Frame/Row/Right/Panels/ReadinessPanel/Column"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "// READINESS"
+
+[node name="Defcon" type="Control" parent="Frame/Row/Right/Panels/ReadinessPanel/Column"]
+layout_mode = 2
+script = ExtResource("9_defcon")
+
+[node name="Level" type="Label" parent="Frame/Row/Right/Panels/ReadinessPanel/Column"]
+layout_mode = 2
+text = "DEFCON 4  //  ROUND HOUSE"
+
+[node name="Alert" type="Label" parent="Frame/Row/Right/Panels/ReadinessPanel/Column"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "EXERCISE ABLE ARCHER 83"
+
+[node name="TimePanel" type="PanelContainer" parent="Frame/Row/Right/Panels"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+theme_type_variation = &"FramePanel"
+
+[node name="Column" type="VBoxContainer" parent="Frame/Row/Right/Panels/TimePanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="Label" parent="Frame/Row/Right/Panels/TimePanel/Column"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "// TIME"
+
+[node name="Clocks" type="GridContainer" parent="Frame/Row/Right/Panels/TimePanel/Column"]
+layout_mode = 2
+script = ExtResource("10_clocks")
+
+[node name="FeedPanel" type="PanelContainer" parent="Frame/Row/Right/Panels"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"FramePanel"
+
+[node name="Column" type="VBoxContainer" parent="Frame/Row/Right/Panels/FeedPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="Label" parent="Frame/Row/Right/Panels/FeedPanel/Column"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+text = "// TELETYPE"
+
+[node name="Feed" type="VBoxContainer" parent="Frame/Row/Right/Panels/FeedPanel/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+clip_contents = true
+theme_override_constants/separation = 2
+script = ExtResource("11_feed")
+max_lines = 5
