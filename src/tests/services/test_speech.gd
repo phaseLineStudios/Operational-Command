@@ -37,3 +37,13 @@ func test_services_do_nothing_until_set_up() -> void:
 	stt.start()
 	assert_bool(stt.is_listening()).is_false()
 	assert_array(errors).has_size(1)
+
+
+func test_the_recogniser_gets_both_channels_at_its_own_rate() -> void:
+	var one_side := PackedVector2Array()
+	for i in 480:
+		one_side.append(Vector2(0.0, 0.5))  # a microphone that records on the right only
+	var out := SpeechToTextService.for_recogniser(one_side, 48000.0)
+	assert_int(out.size()).is_equal(441)
+	assert_float(out[100].x).is_equal_approx(0.25, 0.0001)
+	assert_int(SpeechToTextService.for_recogniser(one_side, 44100.0).size()).is_equal(480)

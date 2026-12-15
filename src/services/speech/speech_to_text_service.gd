@@ -21,8 +21,8 @@ signal error(message: String)
 const CAPTURE_BUS := "Capture"
 ## Vosk model folder.
 const MODEL_PATH := "res://third_party/vosk/small-en-us"
-## Most audio frames fed to the recogniser per frame.
-const MAX_FRAMES := 2048
+## The sample rate vosk_gd builds its recogniser for; the mix is resampled to it.
+const RECOGNISER_RATE := 44100.0
 ## The noise gate at 100%, in dB; at 0% it is off.
 const GATE_MAX_DB := -20.0
 ## The noise gate just above 0%, in dB.
@@ -37,6 +37,9 @@ var _transcript := SpeechTranscript.new()
 var _monitoring := false
 var _gate := 0.0
 var _level := 0.0
+var _talk_peak := 0.0
+var _talk_start_ms := 0
+var _dropped_at_start := 0
 
 
 func _ready() -> void:
@@ -116,6 +119,9 @@ func start() -> void:
 		return
 	_capture.clear_buffer()
 	_transcript.reset()
+	_talk_peak = 0.0
+	_talk_start_ms = Time.get_ticks_msec()
+	_dropped_at_start = _capture.get_discarded_frames()
 	_listening = true
 	set_process(true)
 
@@ -131,6 +137,21 @@ func stop() -> void:
 	if not final.is_empty():
 		_transcript.commit(final)
 	var text := _transcript.text()
+	(
+		Log
+		. info(
+			_CATEGORY,
+			(
+				'Transmission %.1f s, loudest %d dB, %d samples lost, heard "%s"'
+				% [
+					(Time.get_ticks_msec() - _talk_start_ms) / 1000.0,
+					roundi(linear_to_db(maxf(_talk_peak, 0.00001))),
+					_capture.get_discarded_frames() - _dropped_at_start,
+					text,
+				]
+			)
+		)
+	)
 	if not text.is_empty():
 		result.emit(text)
 
@@ -141,17 +162,20 @@ func is_listening() -> bool:
 
 
 func _process(_dt: float) -> void:
-	var frames := mini(_capture.get_frames_available(), MAX_FRAMES)
+	# Everything that arrived: the capture buffer is short, so audio left behind is lost.
+	var frames := _capture.get_frames_available()
 	if frames <= 0:
 		return
 	var buffer := _capture.get_buffer(frames)
 	_level = peak(buffer)
 	if not _listening:
 		return
+	_talk_peak = maxf(_talk_peak, _level)
 	if _level < _gate:
 		buffer.fill(Vector2.ZERO)  # below the gate: silence
 	var before := _transcript.text()
-	var done: bool = _recogniser.call("accept_wave_form_stereo_float", buffer)
+	var sound := for_recogniser(buffer, AudioServer.get_mix_rate())
+	var done: bool = _recogniser.call("accept_wave_form_stereo_float", sound)
 	if done:
 		var final_raw: String = _recogniser.call("result")
 		_transcript.commit(SpeechTranscript.result_text(final_raw))
@@ -160,6 +184,27 @@ func _process(_dt: float) -> void:
 		_transcript.update_partial(SpeechTranscript.result_text(partial_raw))
 	if _transcript.text() != before:
 		partial.emit(_transcript.text())
+
+
+## [param buffer] (stereo frames at [param rate] Hz) as the recogniser takes it: both channels
+## mixed into the left one (it reads only that, and some microphones record on one side),
+## resampled to [constant RECOGNISER_RATE].
+static func for_recogniser(buffer: PackedVector2Array, rate: float) -> PackedVector2Array:
+	var step := rate / RECOGNISER_RATE
+	var n := floori(buffer.size() * RECOGNISER_RATE / rate)
+	var out := PackedVector2Array()
+	out.resize(n)
+	# shortcut: each chunk is resampled on its own (the fraction between chunks is dropped,
+	# under a sample per frame); carry the phase over if recognition ever needs it.
+	var last := buffer.size() - 1
+	for j in n:
+		var at := j * step
+		var i := floori(at)
+		var a := buffer[i]
+		var b := buffer[mini(i + 1, last)]
+		var v := lerpf(a.x + a.y, b.x + b.y, at - i) * 0.5
+		out[j] = Vector2(v, v)
+	return out
 
 
 ## The loudest sample in [param buffer] (stereo frames), 0–1.

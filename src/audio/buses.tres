@@ -29,6 +29,7 @@ pitch_scale = 0.98
 
 [sub_resource type="AudioEffectCapture" id="AudioEffectCapture_dgw8p"]
 resource_name = "Capture"
+buffer_length = 1.0
 
 [resource]
 bus/1/name = &"Music"
