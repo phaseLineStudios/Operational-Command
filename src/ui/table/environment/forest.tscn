@@ -127,6 +127,7 @@ align_to_slope = true
 terrain = NodePath("../Terrain/Terrain")
 
 [node name="TreeMultiMeshLOD01" type="MultiMeshInstance3D" parent="Content/Trees"]
+cast_shadow = 0
 extra_cull_margin = 16384.0
 visibility_range_begin_margin = 1.0
 visibility_range_end = 50.0
@@ -135,6 +136,7 @@ visibility_range_fade_mode = 2
 multimesh = SubResource("MultiMesh_b77up")
 
 [node name="TreeMultiMeshLOD02" type="MultiMeshInstance3D" parent="Content/Trees"]
+cast_shadow = 0
 extra_cull_margin = 16384.0
 visibility_range_begin_margin = 1.0
 visibility_range_end = 50.0
@@ -143,6 +145,7 @@ visibility_range_fade_mode = 2
 multimesh = SubResource("MultiMesh_7chd0")
 
 [node name="TreeMultiMeshLOD11" type="MultiMeshInstance3D" parent="Content/Trees"]
+cast_shadow = 0
 extra_cull_margin = 16384.0
 visibility_range_begin = 50.0
 visibility_range_begin_margin = 1.0
@@ -152,6 +155,7 @@ visibility_range_fade_mode = 2
 multimesh = SubResource("MultiMesh_cxntu")
 
 [node name="TreeMultiMeshLOD12" type="MultiMeshInstance3D" parent="Content/Trees"]
+cast_shadow = 0
 extra_cull_margin = 16384.0
 visibility_range_begin = 50.0
 visibility_range_begin_margin = 1.0
@@ -161,6 +165,7 @@ visibility_range_fade_mode = 2
 multimesh = SubResource("MultiMesh_icw5x")
 
 [node name="TreeMultiMeshLOD21" type="MultiMeshInstance3D" parent="Content/Trees"]
+cast_shadow = 0
 extra_cull_margin = 16384.0
 visibility_range_begin = 100.0
 visibility_range_begin_margin = 1.0
@@ -170,6 +175,7 @@ visibility_range_fade_mode = 2
 multimesh = SubResource("MultiMesh_ra3mn")
 
 [node name="TreeMultiMeshLOD22" type="MultiMeshInstance3D" parent="Content/Trees"]
+cast_shadow = 0
 extra_cull_margin = 16384.0
 visibility_range_begin = 100.0
 visibility_range_begin_margin = 1.0
@@ -220,3 +226,15 @@ bus = &"Environment"
 bus = &"Environment"
 
 [editable path="Content/Terrain"]
+
+[node name="TreeShadow1" type="MultiMeshInstance3D" parent="Content/Trees"]
+cast_shadow = 3
+extra_cull_margin = 16384.0
+visibility_range_end = 200.0
+multimesh = SubResource("MultiMesh_ra3mn")
+
+[node name="TreeShadow2" type="MultiMeshInstance3D" parent="Content/Trees"]
+cast_shadow = 3
+extra_cull_margin = 16384.0
+visibility_range_end = 200.0
+multimesh = SubResource("MultiMesh_ma7p2")

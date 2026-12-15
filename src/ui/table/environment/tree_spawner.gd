@@ -158,6 +158,21 @@ func _build(transforms: Array[Transform3D]) -> void:
 			mmi.visibility_range_end_margin = lod_fade_margin
 			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DEPENDENCIES
 			mmi.extra_cull_margin = 16384.0  # keeps shadows of culled trees
-			add_child(mmi)
-			if Engine.is_editor_hint():
-				mmi.owner = get_tree().edited_scene_root
+			# Shadows come from the lowest detail only (below): full detail in shadow passes
+			# cost more than drawing the trees themselves.
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_add(mmi)
+			if lod == levels.size() - 1:
+				var shadow := MultiMeshInstance3D.new()
+				shadow.name = "TreeShadow%d" % (m + 1)
+				shadow.multimesh = mm
+				shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				shadow.visibility_range_end = lod2_distance
+				shadow.extra_cull_margin = 16384.0
+				_add(shadow)
+
+
+func _add(mmi: MultiMeshInstance3D) -> void:
+	add_child(mmi)
+	if Engine.is_editor_hint():
+		mmi.owner = get_tree().edited_scene_root

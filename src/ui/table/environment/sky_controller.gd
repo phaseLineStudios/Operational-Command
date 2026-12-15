@@ -116,13 +116,14 @@ func _update_lights() -> void:
 	var height := sun_root.global_position.y + 0.5
 	var light_dim := remap(_dimming, 0.3, 1.0, 0.35, 1.0)
 	sun.light_color = sky_preset.sun_light_color.gradient.sample(height)
-	sun.shadow_enabled = sun_shadow
 	sun.light_energy = clampf(sky_preset.sun_light_intensity.sample(height), 0.0, 1.0) * light_dim
 	moon.light_color = sky_preset.moon_light_color.gradient.sample(height)
-	moon.shadow_enabled = moon_shadow
 	moon.light_energy = (
 		clampf(sky_preset.moon_light_intensity.sample(height), 0.0, 1.0) * light_dim
 	)
+	# A light without energy casts no visible shadow, but its shadow maps still cost a pass.
+	sun.shadow_enabled = sun_shadow and sun.light_energy > 0.0
+	moon.shadow_enabled = moon_shadow and moon.light_energy > 0.0
 
 
 func _update_sky() -> void:
