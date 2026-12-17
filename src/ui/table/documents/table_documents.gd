@@ -142,15 +142,14 @@ func _make_page(prop: TableProp, flip: Vector2) -> DocumentFace:
 	var paper := face.paper(Vector4.ZERO, flip)
 	var board := prop.get_node("Mesh").get_child(0) as MeshInstance3D
 	board.set_surface_override_material(PAPER_SURFACE, paper)
-	_flips[prop] = _sheet(prop, board, paper)
-	_piles[prop] = _sheet(prop, board, paper)
+	_flips[prop] = _sheet(board, paper)
+	_piles[prop] = _sheet(board, paper)
 	return face
 
 
-## A sheet over [param board]'s paper ([param prop]'s) hinged where its clip's jaw rests on the
-## paper; at rest it drapes over the clip ([method PageFlip.drape]): down onto the table past the
-## board's top, or while [param prop] is held up, against the board's back.
-func _sheet(prop: TableProp, board: MeshInstance3D, paper: ShaderMaterial) -> PageFlip:
+## A sheet over [param board]'s paper hinged where its clip's jaw rests on the paper; at rest it
+## is folded over the clip to the board's back ([method PageFlip.drape]).
+func _sheet(board: MeshInstance3D, paper: ShaderMaterial) -> PageFlip:
 	var mesh := board.mesh as ArrayMesh
 	var page: PackedVector3Array = mesh.surface_get_arrays(PAPER_SURFACE)[Mesh.ARRAY_VERTEX]
 	var clip: PackedVector3Array = mesh.surface_get_arrays(CLIP_SURFACE)[Mesh.ARRAY_VERTEX]
@@ -172,13 +171,7 @@ func _sheet(prop: TableProp, board: MeshInstance3D, paper: ShaderMaterial) -> Pa
 		var q := to_sheet * v
 		edge = minf(edge, q.z)
 		under = minf(under, q.y)
-	var length := sheet.mesh.get_aabb().size.z
-	sheet.rest_shape = func(g: Vector2) -> PackedVector2Array:
-		# held up to read, the reader keeps the turned pages against the back however steeply
-		# the clipboard leans back (it faces the camera, which looks down at the table)
-		var pull := Vector2(1.0, 0.0) if prop.is_inspecting() else g
-		return PageFlip.drape(over, pull, edge, under, length)
-	sheet.follow_gravity = true  # turned pages hang down the back of a clipboard held up
+	sheet.set_rest(PageFlip.drape(over, edge, under, sheet.mesh.get_aabb().size.z))
 	return sheet
 
 

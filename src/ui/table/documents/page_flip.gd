@@ -1,18 +1,15 @@
 class_name PageFlip
 extends MeshInstance3D
-## A sheet that turns over a page's hinge (page_flip.gdshader): it curls up off the page to stand
-## upright, then settles into a rest pose over the hinge. Shown over the page, it carries one
-## page's picture over (or back down) while the page under it already shows another; at rest it
-## is the pile of pages turned over a clipboard's clip, lying past the clip on the table or
-## hanging down the back when the clipboard is held up.
-##
-## Its rest pose is a polyline in the sheet's (z, y) plane from the hinge, made by
-## [member rest_shape] for the way gravity pulls ([method drape] for paper over a clip), smoothed
-## and laid along the sheet; the sheet runs on straight past its end.
+## A sheet that turns over a page's hinge (page_flip.gdshader): it curls up off the page, then
+## lays itself into its rest pose from the hinge out. Shown over the page, it carries one page's
+## picture over (or back down) while the page under it already shows another; at rest it is the
+## pile of pages turned over a clipboard's clip, folded to the board's back ([method drape]).
 ##
 ## Built from the page's own quad (flat, in the x-z plane): the hinge is its far edge (smallest
 ## z: a clipboard's clip) or its left edge (smallest x: a book's spine), an inset in from that
-## edge, and it turns toward -z or -x.
+## edge, and it turns toward -z or -x. Its rest pose ([method set_rest]) is a polyline in the
+## sheet's (z, y) plane from the hinge, smoothed and laid along the sheet; it runs on straight
+## past its end.
 
 ## Which edge of the page the sheet turns on.
 enum Hinge { FAR, LEFT }
@@ -21,11 +18,9 @@ enum Hinge { FAR, LEFT }
 const STRIPS := 32
 ## Rounds of corner cutting that soften a rest pose's polyline.
 const SMOOTHING := 3
-## Paper falling to the table turns over this length (it does not crease).
-const DRAPE_BEND_M := 0.035
 ## Steps a drape is traced in.
 const DRAPE_STEP_M := 0.002
-## A drape keeps this far off the board and lies this far above the table.
+## A drape keeps this far off the board.
 const DRAPE_CLEAR_M := 0.0015
 const SHADER := preload("res://ui/table/documents/page_flip.gdshader")
 
@@ -34,16 +29,9 @@ const SHADER := preload("res://ui/table/documents/page_flip.gdshader")
 
 ## A turn is playing.
 var busy := false
-## The rest pose for the way gravity pulls in the sheet's (z, y) plane: func(gravity: Vector2)
-## -> PackedVector2Array (a polyline from the hinge).
-var rest_shape: Callable
-## Follow gravity as the page is turned about (else it pulls straight down the sheet's -y): it
-## tells a clipboard lying flat from one held up.
-var follow_gravity := false
-
 var _material: ShaderMaterial
 var _length := 0.0
-var _gravity := Vector2.INF  # as the rest pose was last made for
+var _rest := PackedVector2Array()
 
 
 ## Lay the sheet over surface [param surface] of [param paper] (a flat quad), hinged on
@@ -99,56 +87,56 @@ func setup(
 	paper.add_child(self)
 
 
-## The rest pose for [param gravity] (in the sheet's (z, y) plane), one point per strip edge.
-func rest_points(gravity: Vector2) -> PackedVector2Array:
-	return _along(rest_shape.call(gravity) as PackedVector2Array)
+## Rest at [param points] (a polyline from the hinge in the sheet's (z, y) plane).
+func set_rest(points: PackedVector2Array) -> void:
+	_rest = _along(points)
+	var dir := PackedVector2Array()
+	for i in STRIPS + 1:
+		dir.append((_rest[mini(i + 1, STRIPS)] - _rest[maxi(i - 1, 0)]).normalized())
+	_material.set_shader_parameter(&"rest_at", _rest)
+	_material.set_shader_parameter(&"rest_dir", dir)
+	_material.set_shader_parameter(&"rise", dir[0].angle())
 
 
-## Paper turned over a clip: it rides [param over] (the clip's outline from the hinge, clear of
-## it) and leaves its back end along its slope, then bends without creasing. Lying flat
-## ([param gravity] (z, y) straight down) it falls past the board's top edge (z [param edge])
-## onto the table (the board's underside, y [param under]) and runs on along it; held up, the
-## reader keeps the turned pages out of the way against the board's back: one even bend from the
-## clip round the top to the back, then flat along it. [param length] is the sheet's.
+## The rest pose, one point per strip edge.
+func rest_points() -> PackedVector2Array:
+	return _rest
+
+
+## Paper turned over a clip, folded to the board's back however the clipboard lies: it rides
+## [param over] (the clip's outline from the hinge, clear of it), leaves its back end along its
+## slope, makes one even bend round the board's top edge (z [param edge]) and lies flat along its
+## back (the underside, y [param under]). [param length] is the sheet's.
 static func drape(
-	over: PackedVector2Array, gravity: Vector2, edge: float, under: float, length: float
+	over: PackedVector2Array, edge: float, under: float, length: float
 ) -> PackedVector2Array:
 	var out := over.duplicate()
 	var at := over[over.size() - 1]
 	var heading := (at - over[over.size() - 2]).angle()
-	var lying := gravity.normalized().y < -0.7
 	var back_y := under - DRAPE_CLEAR_M
-	# where it turns to: down to the table, or round to run along the back (+z)
-	var aim := -PI / 2.0 if lying else 0.0
-	var turn := wrapf(aim - heading, -PI, PI)
-	if not lying and turn < 0.0:
-		turn += TAU  # round by the back: over the top and down, never up
+	var turn := wrapf(-heading, -PI, PI)  # round to run along the back (+z)
+	if turn < 0.0:
+		turn += TAU  # over the top and down, never up
 	# an even bend that comes out level with the back: turning from heading h to level drops
 	# R (1 - cos h)
-	var bend := DRAPE_BEND_M
-	if not lying:
-		var radius := (at.y - back_y) / maxf(1.0 - cos(heading), 0.1)
-		bend = maxf(radius, 0.004) * absf(turn)
+	var radius := maxf((at.y - back_y) / maxf(1.0 - cos(heading), 0.1), 0.004)
+	var bend := radius * absf(turn)
 	var left := length
 	for i in over.size() - 1:
 		left -= over[i].distance_to(over[i + 1])
 	var turned := 0.0
-	var settled := false  # lying along the board's back, or on the table
+	var settled := false  # lying along the board's back
 	while left > 0.0:
 		var step := minf(DRAPE_STEP_M, left)
-		if not settled and absf(turned) < absf(turn):
-			var d := signf(turn) * minf(absf(turn) - absf(turned), absf(turn) * step / bend)
+		if not settled and turned < turn:
+			var d := minf(turn - turned, turn * step / bend)
 			heading += d
 			turned += d
 		at += Vector2.from_angle(heading) * step
-		if not lying and at.x > edge - DRAPE_CLEAR_M and at.y < 0.0 and at.y >= back_y:
+		if at.x > edge - DRAPE_CLEAR_M and at.y < 0.0 and at.y >= back_y:
 			if not settled and at.y > back_y:
 				at.y = back_y  # reached the board's back: it lies along it, never through it
 			heading = 0.0
-			settled = true
-		if lying and at.y < under + DRAPE_CLEAR_M:
-			at.y = under + DRAPE_CLEAR_M  # on the table: it runs on flat, away from the board
-			heading = PI
 			settled = true
 		out.append(at)
 		left -= step
@@ -163,7 +151,6 @@ func turn(page: Texture2D, forward: bool, back: Texture2D = null) -> void:
 	_print(page, back, 0.1)
 	_material.set_shader_parameter(&"turn", 0.0 if forward else 1.0)
 	visible = true
-	_aim(true)
 	var tween := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tween.tween_property(_material, "shader_parameter/turn", 1.0 if forward else 0.0, duration)
 	await tween.finished
@@ -173,41 +160,13 @@ func turn(page: Texture2D, forward: bool, back: Texture2D = null) -> void:
 func rest() -> void:
 	_print(null, null, 0.0)
 	_material.set_shader_parameter(&"turn", 1.0)
-	if not visible:
-		visible = true
-		_aim(true)
+	visible = true
 
 
 ## Take the sheet away.
 func done() -> void:
 	visible = false
 	busy = false
-
-
-func _process(_delta: float) -> void:
-	if visible:
-		_aim()
-
-
-## Make the rest pose again if gravity pulls another way than it was made for ([param force]:
-## always).
-func _aim(force := false) -> void:
-	if not rest_shape.is_valid():
-		return
-	var g := Vector2(0.0, -1.0)
-	if follow_gravity:
-		var g3 := (global_basis.inverse() * Vector3.DOWN).normalized()
-		g = Vector2(g3.z, g3.y)
-	if not force and _gravity.is_finite() and g.distance_to(_gravity) < 0.03:
-		return
-	_gravity = g
-	var at := rest_points(g)
-	var dir := PackedVector2Array()
-	for i in STRIPS + 1:
-		dir.append((at[mini(i + 1, STRIPS)] - at[maxi(i - 1, 0)]).normalized())
-	_material.set_shader_parameter(&"rest_at", at)
-	_material.set_shader_parameter(&"rest_dir", dir)
-	_material.set_shader_parameter(&"rise", dir[0].angle())
 
 
 ## [param points] smoothed (corners cut, ends kept) and laid along the sheet: the point at each

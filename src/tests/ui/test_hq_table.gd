@@ -85,39 +85,24 @@ func test_turned_pages_bend_at_the_jaw_and_clear_the_clip() -> void:
 		var slab := AABB(board_verts[0] - sheet.position, Vector3.ZERO)
 		for v in board_verts:
 			slab = slab.expand(v - sheet.position)
-		# lying on the table, and held up to read (top up, tilted back with the camera): turned
-		# pages lie past the top, or are held against the back
-		for gravity: Vector2 in [Vector2(0.0, -1.0), Vector2(0.87, -0.5)]:
-			var pose := sheet.rest_points(gravity)
-			for v in clip:  # it passes over every point of the clip
-				var q := v - sheet.position
-				if q.z < -0.0005 and q.y > 0.0:
-					assert_float(_height_at(pose, q.z)).is_greater(q.y)
-			for p in pose.slice(4):  # and never through the board
-				var inside := (
-					p.x > slab.position.z
-					and p.x < slab.end.z
-					and p.y > slab.position.y
-					and p.y < -0.0005
-				)
-				(
-					assert_bool(inside)
-					. override_failure_message("through the board at %s" % p)
-					. is_false()
-				)
-			if gravity.y > -0.7:  # held up: the pages end flat against the board's back
-				var last := pose[pose.size() - 1]
-				assert_float(last.y).is_between(slab.position.y - 0.004, slab.position.y)
+		# turned pages are folded to the back, on the table or held up
+		var pose := sheet.rest_points()
+		for v in clip:  # it passes over every point of the clip
+			var q := v - sheet.position
+			if q.z < -0.0005 and q.y > 0.0:
+				assert_float(_height_at(pose, q.z)).is_greater(q.y)
+		for p in pose.slice(4):  # never through the board
+			var inside := (
+				p.x > slab.position.z
+				and p.x < slab.end.z
+				and p.y > slab.position.y
+				and p.y < -0.0005
+			)
+			assert_bool(inside).override_failure_message("through the board: %s" % p).is_false()
+		var last := pose[pose.size() - 1]  # and end flat against the board's back
+		assert_float(last.y).is_between(slab.position.y - 0.004, slab.position.y)
+		assert_float(last.x).is_greater(0.0)  # running down the back, not off past the top
 		assert_bool(sheet.visible).is_false()  # nothing turned over yet
-	# held up with the camera looking steeply down: the board leans far back, yet the turned
-	# pages still go against its back
-	doc.start_inspect(get_viewport().get_camera_3d())
-	var steep: PackedVector2Array = (sheets[0] as PageFlip).rest_points(Vector2(0.5, -0.87))
-	doc.end_inspect()
-	var under := INF
-	for v: Vector3 in mesh.surface_get_arrays(0)[0]:
-		under = minf(under, v.y - (sheets[0] as PageFlip).position.y)
-	assert_float(steep[steep.size() - 1].y).is_between(under - 0.004, under)
 
 
 func test_drop_marker_shows_where_a_carried_prop_lands() -> void:

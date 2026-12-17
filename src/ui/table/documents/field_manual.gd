@@ -57,7 +57,7 @@ func _ready() -> void:
 	var leaf := PackedVector2Array(
 		[Vector2.ZERO, Vector2(0.0, 0.0025), Vector2(-0.0035, lift), Vector2(-0.3, lift)]
 	)
-	_flip.rest_shape = func(_g: Vector2) -> PackedVector2Array: return leaf
+	_flip.set_rest(leaf)
 	_turn_sound = AudioStreamPlayer3D.new()
 	_turn_sound.bus = &"SFX"
 	add_child(_turn_sound)
