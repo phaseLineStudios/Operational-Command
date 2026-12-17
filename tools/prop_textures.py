@@ -8,6 +8,7 @@ scans, paper, typed labels.
     python tools/prop_textures.py manual       # src/assets/models/field_manual/textures/
     python tools/prop_textures.py table        # src/assets/models/table/textures/
     python tools/prop_textures.py documents    # src/assets/textures/paper/
+    python tools/prop_textures.py field_kit    # src/assets/models/field_kit/textures/
 
 Every drawing is seeded, so a rerun gives the same picture. The models that use them are built
 by the Blender scripts in tools/blender/.
@@ -405,6 +406,18 @@ def documents(out: pathlib.Path) -> None:
         print("  ", f)
 
 
+def field_kit(out: pathlib.Path) -> None:
+    """The tent's field kit: olive-drab canvas (the tent's linen weave) for the field phone's
+    case and the steel of the wire reel and folding chair."""
+    out.mkdir(parents=True, exist_ok=True)
+    repaint(TEX / "rough_linen" / "rough_linen_diff_1k.jpg", (78, 80, 56), out / "canvas_diff.png",
+            contrast=1.2)
+    repaint(TEX / "blue_metal_plate" / "blue_metal_plate_diff_1k.jpg", (64, 70, 48),
+            out / "steel_diff.png", contrast=0.9)
+    for f in sorted(out.glob("*.png")):
+        print("  ", f)
+
+
 if __name__ == "__main__":
     jobs = {
         "card_box": lambda: card_box(SRC / "assets" / "models" / "card_box" / "textures"),
@@ -414,6 +427,7 @@ if __name__ == "__main__":
         "manual": lambda: manual(SRC / "assets" / "models" / "field_manual" / "textures"),
         "table": lambda: table(SRC / "assets" / "models" / "table" / "textures"),
         "documents": lambda: documents(SRC / "assets" / "textures" / "paper"),
+        "field_kit": lambda: field_kit(SRC / "assets" / "models" / "field_kit" / "textures"),
     }
     for job in sys.argv[1:] or jobs:
         jobs[job]()

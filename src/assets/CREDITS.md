@@ -21,3 +21,8 @@
 - `plywood`: Poly Haven, CC0, https://polyhaven.com/a/plywood
 - `clipboard`: Poly Haven, CC0, https://polyhaven.com/a/clipboard
 - `PaintedWood009A`, `PaintedWood009B` (table top): ambientCG, CC0, https://ambientcg.com/a/PaintedWood009A
+- `Lantern_01`: Poly Haven, CC0, https://polyhaven.com/a/Lantern_01
+- `small_wooden_table_01`: Poly Haven, CC0, https://polyhaven.com/a/small_wooden_table_01
+- `plastic_thermos`: Poly Haven, CC0, https://polyhaven.com/a/plastic_thermos
+- `cardboard_box_01`: Poly Haven, CC0, https://polyhaven.com/a/cardboard_box_01
+- `medical_box`: Poly Haven, CC0, https://polyhaven.com/a/medical_box

@@ -12,12 +12,9 @@ they are. Blender is z-up; glTF turns the near edge (-y) into +z, toward the pla
 import pathlib
 import sys
 
-import bmesh
-from mathutils import Vector
-
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from blender_util import (  # noqa: E402
-    box, box_uv, bpy, export, join, material, obj_from_bm, smooth)
+    box, bpy, export, join, material, tube)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "src" / "assets" / "models" / "table"
@@ -26,21 +23,6 @@ PROPS = ROOT / "src" / "assets" / "textures" / "props"
 W, D, TOP, PLY = 1.0, 0.75, 0.7, 0.012
 LEG_R, LEG_IN = 0.011, 0.055  # tube radius; legs this far in from each corner
 FRAME_H = 0.035
-
-
-def tube(name, a, b, r, mat, sides=14):
-    """A tube from point [param a] to [param b]."""
-    a, b = Vector(a), Vector(b)
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=sides, radius1=r, radius2=r,
-                          depth=(b - a).length)
-    rot = Vector((0, 0, 1)).rotation_difference((b - a).normalized()).to_matrix().to_4x4()
-    for v in bm.verts:
-        v.co = rot @ v.co + (a + b) / 2
-    ob = obj_from_bm(name, bm, mat)
-    box_uv(ob, 0.1)
-    smooth(ob, 50.0)
-    return ob
 
 
 def top(paint, ply):

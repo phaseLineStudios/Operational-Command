@@ -13,6 +13,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/stationery/eraser.gltf" id="84_eraser"]
 [ext_resource type="PackedScene" path="res://assets/models/stationery/protractor.gltf" id="85_protractor"]
 [ext_resource type="Script" path="res://ui/table/documents/field_manual.gd" id="86_manual"]
+[ext_resource type="PackedScene" path="res://ui/table/environment/tent_interior.tscn" id="87_interior"]
 [ext_resource type="Script" path="res://ui/table/prop_hand.gd" id="4_py2wd"]
 [ext_resource type="AudioStream" path="res://audio/sfx/sfx_drop_protractor_01.wav" id="5_66gqg"]
 [ext_resource type="Script" path="res://ui/table/table_map.gd" id="5_lmes1"]
@@ -458,6 +459,8 @@ surface_material_override/0 = ExtResource("81_canvas")
 
 [node name="Frame" parent="Tent/Mesh" index="1"]
 surface_material_override/0 = ExtResource("5_u1ngg")
+
+[node name="Interior" parent="Tent" instance=ExtResource("87_interior")]
 
 [node name="ParticleCollision" type="GPUParticlesCollisionBox3D" parent="Tent"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.046645164, 1.1618462, -1.1751099)

@@ -145,6 +145,21 @@ def cylinder(name, radius, depth, mat, at, axis="Z", sides=16):
     return ob
 
 
+def tube(name, a, b, r, mat, sides=14):
+    """A tube from point [param a] to [param b]."""
+    a, b = Vector(a), Vector(b)
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=sides, radius1=r, radius2=r,
+                          depth=(b - a).length)
+    rot = Vector((0, 0, 1)).rotation_difference((b - a).normalized()).to_matrix().to_4x4()
+    for v in bm.verts:
+        v.co = rot @ v.co + (a + b) / 2
+    ob = obj_from_bm(name, bm, mat)
+    box_uv(ob, 0.1)
+    smooth(ob, 50.0)
+    return ob
+
+
 def lathe(name, rings, mat, segments=24, v_span=None):
     """Turned round z: [param rings] are (radius, z) or (radius, f(angle) -> z), bottom to top.
     UV u goes round, v up from the first ring to [param v_span] metres (default: the height);
