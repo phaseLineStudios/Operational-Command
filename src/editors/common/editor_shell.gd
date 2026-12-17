@@ -225,6 +225,9 @@ func _open_selected() -> void:
 		return
 	var id := _list.content_list.get_item_text(picked[0])
 	_list.hide()
+	notify("Opening %s..." % id)  # a large map takes seconds to read and draw: say so first
+	await get_tree().process_frame
+	await get_tree().process_frame
 	var res: Resource = reader.call(id) if reader.is_valid() else Content.fresh(kind, id)
 	if res == null:
 		notify("Cannot open %s '%s'" % [noun, id])
