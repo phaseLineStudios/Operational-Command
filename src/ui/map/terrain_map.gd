@@ -9,8 +9,12 @@ extends Control
 
 ## Top margin as a share of the map's shorter side.
 const MARGIN_TOP := 0.055
-## Left, right and bottom margins as a share of the map's shorter side.
+## Left and right margins, and the gap under the map, as a share of the map's shorter side.
 const MARGIN_SIDE := 0.05
+## The bottom margin's band (legend, scales, guides) as a share of the map's shorter side.
+const MARGIN_BOTTOM := 0.3
+## Margin body text size as a share of the map's shorter side.
+const MARGIN_TEXT_SIZE := 0.0075
 ## Title font size as a share of the map's shorter side.
 const TITLE_SIZE := 0.018
 ## Grid number font size as a share of the map's shorter side.
@@ -24,6 +28,7 @@ var model: TerrainModel
 var terrain_origin := Vector2.ZERO
 
 @onready var _frame: MapFrame = $Frame
+@onready var _margin: MapMargin = $Margin
 @onready var _terrain: Control = $Terrain
 @onready var _contours: ContourLayer = $Terrain/Contours
 @onready var _points: PointLayer = $Terrain/Points
@@ -46,7 +51,9 @@ func show_terrain(m: TerrainModel) -> void:
 		var side := minf(terrain_size.x, terrain_size.y)
 		var margin := roundf(side * MARGIN_SIDE)
 		terrain_origin = Vector2(margin, roundf(side * MARGIN_TOP))
-		size = terrain_size + terrain_origin + Vector2.ONE * margin
+		var band := roundf(side * MARGIN_BOTTOM)
+		# under the map: its numbers in one margin, the band, half a margin of paper
+		size = terrain_size + terrain_origin + Vector2(margin, 1.5 * margin + band)
 		custom_minimum_size = size
 		_terrain.position = terrain_origin
 		_terrain.size = terrain_size
@@ -55,8 +62,14 @@ func show_terrain(m: TerrainModel) -> void:
 		_frame.label_size = roundi(side * LABEL_SIZE)
 		_contours.label_size = roundi(side * CONTOUR_LABEL_SIZE)
 		_points.label_size = roundi(side * CONTOUR_LABEL_SIZE)
+		_margin.text_size = roundi(side * MARGIN_TEXT_SIZE)
+		_margin.legend.contours = _contours
+		var top := terrain_origin.y + terrain_size.y + margin
+		_margin.band = Rect2(margin, top, terrain_size.x, band)
 	_frame.size = size
 	_frame.model = m
+	_margin.model = m
+	_margin.scales.scale_text = _frame.scale_text()
 	for layer in _layers():
 		layer.model = m
 
@@ -65,11 +78,14 @@ func show_terrain(m: TerrainModel) -> void:
 func set_print_scale(scale: float) -> void:
 	_frame.print_scale = scale
 	_frame.queue_redraw()
+	_margin.scales.scale_text = _frame.scale_text()
+	_margin.scales.queue_redraw()
 
 
 ## Redraw every layer after the terrain changed; call [method TerrainModel.refresh] first.
 func refresh() -> void:
 	_frame.refresh()
+	_margin.refresh()
 	for layer in _layers():
 		layer.refresh()
 

@@ -23,6 +23,7 @@ const SETTINGS: Array[Array] = [
 	["grid_square", "100 km square", []],
 	["gm_angle_mils", "G-M angle (mils, east +)", [-400, 400]],
 	["datum", "Datum", []],
+	["adjoining_sheets", "Adjoining sheets (NW..SE, 8, commas)", []],
 ]
 const WINDOW := preload("res://ui/controls/oc_menu_window.tscn")
 

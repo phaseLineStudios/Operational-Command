@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://ui/map/layers/stamp_layer.gd" id="9_stamps"]
 [ext_resource type="Script" path="res://ui/map/layers/path_grid_overlay.gd" id="10_path"]
 [ext_resource type="Script" path="res://ui/map/layers/minefield_layer.gd" id="11_mines"]
+[ext_resource type="Script" path="res://ui/map/margin/map_margin.gd" id="12_margin"]
 
 [node name="TerrainMap" type="Control"]
 layout_mode = 3
@@ -25,6 +26,12 @@ layout_mode = 1
 anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("2_frame")
+
+[node name="Margin" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("12_margin")
 
 [node name="Terrain" type="Control" parent="."]
 clip_contents = true

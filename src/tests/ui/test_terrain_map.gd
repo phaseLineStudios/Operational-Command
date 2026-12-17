@@ -16,9 +16,10 @@ func before_test() -> void:
 
 
 func test_map_is_terrain_plus_margins() -> void:
-	# Margins scale with the shorter side: 5 % sides and bottom, 5.5 % top.
+	# Margins scale with the shorter side: 5 % sides, 5.5 % top; under the map 5 % for its
+	# numbers, the 30 % band (legend, scales, guides) and 2.5 % of paper.
 	assert_vector(_map.terrain_origin).is_equal(Vector2(100, 110))
-	assert_vector(_map.size).is_equal(Vector2(3200, 2210))
+	assert_vector(_map.size).is_equal(Vector2(3200, 2860))
 
 
 func test_coordinate_round_trip() -> void:
