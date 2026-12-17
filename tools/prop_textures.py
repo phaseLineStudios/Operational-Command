@@ -6,6 +6,7 @@ scans, paper, typed labels.
     python tools/prop_textures.py clipboard    # src/assets/models/clipboard/textures/
     python tools/prop_textures.py stationery   # src/assets/models/stationery/textures/
     python tools/prop_textures.py manual       # src/assets/models/field_manual/textures/
+    python tools/prop_textures.py table        # src/assets/models/table/textures/
 
 Every drawing is seeded, so a rerun gives the same picture. The models that use them are built
 by the Blender scripts in tools/blender/.
@@ -311,6 +312,51 @@ def manual(out: pathlib.Path) -> None:
         print("  ", f)
 
 
+def table(out: pathlib.Path) -> None:
+    """The field table: its plywood top painted olive drab and worn back to the wood along the
+    edges and where elbows rest (the near edge, v = 0), scratched, with a few mug rings; the
+    steel frame repainted the same olive drab."""
+    out.mkdir(parents=True, exist_ok=True)
+    ply = Image.open(TEX / "plywood" / "plywood_diff_2k.jpg").convert("RGB").resize((2048, 1536))
+    wood = _linear(np.asarray(ply).astype(np.float32) / 255)
+    h, w = wood.shape[:2]
+    rng = np.random.default_rng(1983)
+
+    def blot(r):
+        n = Image.fromarray((rng.random((h // 4, w // 4)) * 255).astype(np.uint8))
+        n = n.filter(ImageFilter.GaussianBlur(r / 4)).resize((w, h), Image.BICUBIC)
+        b = np.asarray(n).astype(np.float32) / 255
+        return (b - b.mean()) / (b.std() + 1e-6)
+
+    lum = wood @ np.array([0.2126, 0.7152, 0.0722])
+    grain = (lum / np.median(lum)) ** 0.25  # the grain shows faintly through the paint
+    paint = _linear(np.array((70, 76, 50)) / 255) * grain[..., None]
+    paint *= (1 + 0.06 * blot(60) + 0.03 * blot(8))[..., None]
+    yy, xx = np.mgrid[0:h, 0:w]
+    edge = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) / 28.0
+    elbows = np.exp(-((yy - (h - 1)) / 260.0) ** 2) * (np.exp(-((xx - w * 0.3) / 260) ** 2)
+                                                       + np.exp(-((xx - w * 0.7) / 260) ** 2))
+    near = np.clip(1.0 - edge, 0, 1) + 0.6 * elbows  # wear only where hands and edges rub
+    worn = near * (0.9 + 0.5 * blot(10)) - 0.55
+    mask = np.clip(worn * 2.5, 0, 1)[..., None]
+    col = paint * (1 - mask) + wood * 0.8 * mask
+    img = Image.fromarray((_srgb(col) * 255).astype(np.uint8))
+    d = ImageDraw.Draw(img, "RGBA")
+    for _ in range(110):  # fine scratches in the paint, mostly along the table's length
+        x, y = rng.uniform(0, w), rng.uniform(0, h)
+        a, ln = rng.normal(0, 0.5), rng.uniform(10, 90)
+        d.line([(x, y), (x + np.cos(a) * ln, y + np.sin(a) * ln)],
+               fill=(118, 120, 94, int(rng.uniform(18, 55))), width=1)
+    for cx, cy, r in [(w * 0.84, h * 0.22, 70), (w * 0.12, h * 0.64, 64)]:
+        start = rng.uniform(0, 360)  # mug rings: faint, never quite closed
+        d.arc([cx - r, cy - r, cx + r, cy + r], start, start + 290, fill=(40, 34, 22, 34), width=5)
+    img.save(out / "top_diff.png")
+    repaint(TEX / "blue_metal_plate" / "blue_metal_plate_diff_1k.jpg", (70, 76, 50),
+            out / "frame_diff.png", contrast=0.8)
+    for f in sorted(out.glob("*_diff.png")):
+        print("  ", f)
+
+
 if __name__ == "__main__":
     jobs = {
         "card_box": lambda: card_box(SRC / "assets" / "models" / "card_box" / "textures"),
@@ -318,6 +364,7 @@ if __name__ == "__main__":
         "clipboard": lambda: clipboard(SRC / "assets" / "models" / "clipboard" / "textures"),
         "stationery": lambda: stationery(SRC / "assets" / "models" / "stationery" / "textures"),
         "manual": lambda: manual(SRC / "assets" / "models" / "field_manual" / "textures"),
+        "table": lambda: table(SRC / "assets" / "models" / "table" / "textures"),
     }
     for job in sys.argv[1:] or jobs:
         jobs[job]()
