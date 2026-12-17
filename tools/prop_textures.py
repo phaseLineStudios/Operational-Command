@@ -260,6 +260,116 @@ def _protractor() -> Image.Image:
     return img
 
 
+def manual(out: pathlib.Path) -> None:
+    """FM 22-100's cover from the scan (fm22-100_scan.png, its lower left block), worn: grime
+    toward the edges, rubbed corners, a faint mug ring; the plain back and the page edges."""
+    scan = np.asarray(Image.open(out / "fm22-100_scan.png").convert("RGB")).astype(np.float32)
+    cover = _linear(scan[410:1021, 0:478] / 255)
+    h, w = cover.shape[:2]
+    rng = np.random.default_rng(83)
+
+    def blot(r):
+        n = Image.fromarray((rng.random((h, w)) * 255).astype(np.uint8))
+        b = np.asarray(n.filter(ImageFilter.GaussianBlur(r))).astype(np.float32) / 255
+        return (b - b.mean()) / (b.std() + 1e-6)
+
+    yy, xx = np.mgrid[0:h, 0:w]
+    edge = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)).astype(np.float32)
+    grime = np.clip(1 - edge / 22, 0, 1) ** 1.5 * (0.8 + 0.2 * np.clip(blot(18), -1, 1))
+    tone = 1 - 0.16 * grime - 0.03 * blot(25) - 0.015 * blot(1.5)
+    ring_c = (w * 0.68, h * 0.3)
+    d = np.hypot(xx - ring_c[0], yy - ring_c[1])
+    ring = np.exp(-((d - 70) / 3.0) ** 2) * 0.12 + (d < 70) * 0.025
+    stain = _linear(np.array((150, 110, 70)) / 255)
+    col = cover * tone[..., None]
+    col = col * (1 - ring[..., None]) + stain * ring[..., None] * col.mean()
+    Image.fromarray((_srgb(col) * 255).astype(np.uint8)).save(out / "cover_diff.png")
+    back = _linear(np.median(scan[410:1021, 0:478].reshape(-1, 3), axis=0) / 255)
+    Image.fromarray((_srgb(back * tone[..., None]) * 255).astype(np.uint8)).save(
+        out / "back_diff.png")
+    # page edges: off-white with the sheets as faint lines across the thickness (v)
+    pw, ph = 512, 64
+    pages = paper((pw, ph), (226, 220, 200), 84)
+    lines = 1 - 0.12 * (np.sin(np.arange(ph) * 2.2 + rng.random(ph) * 2) > 0.6)
+    pages *= lines[:, None, None]
+    Image.fromarray((_srgb(pages) * 255).astype(np.uint8)).save(out / "pages_diff.png")
+    for f in sorted(out.glob("*_diff.png")):
+        print("  ", f)
+
+
+ACG = pathlib.Path(__file__).resolve().parent / "blender" / "sources" / "ambientcg"
+
+
+def _ambientcg(asset: str) -> pathlib.Path:
+    """ambientCG's 2K scan [asset] (CC0), fetched into tools/blender/sources once."""
+    import io
+    import urllib.request
+    import zipfile
+
+    folder = ACG / asset
+    if not folder.exists():
+        url = f"https://ambientcg.com/get?file={asset}_2K-JPG.zip"
+        req = urllib.request.Request(url, headers={"User-Agent": "asset-fetch"})
+        with urllib.request.urlopen(req) as r:
+            zipfile.ZipFile(io.BytesIO(r.read())).extractall(folder)
+    return folder
+
+
+def _scan(asset: str, kind: str) -> np.ndarray:
+    """One map of a scan as floats 0..1, its plank seams patched out (rows copied from just
+    above): the table is plywood."""
+    img = Image.open(_ambientcg(asset) / f"{asset}_2K-JPG_{kind}.jpg")
+    a = np.asarray(img.convert("RGB")).astype(np.float32) / 255
+    for row in (89, 728, 867, 1113, 1752):
+        a[row - 4:row + 5] = a[row - 13:row - 4]
+    return a
+
+
+def table(out: pathlib.Path) -> None:
+    """The field table: its plywood top painted olive drab, from ambientCG's scans of painted wood
+    (PaintedWood009A, paint whole; 009B, worn to the wood): the whole paint layer, its scratches,
+    dirt and sheen are the scan's, only recoloured to olive drab; the worn scan shows along the
+    edges and where elbows rest (the near edge, v = 0). Colour, roughness and normal maps. And
+    the steel frame repainted the same olive drab."""
+    out.mkdir(parents=True, exist_ok=True)
+    w, h = 2048, 1536  # the top is 1 m x 0.75 m: the scan's own scale, its top 0.75 m
+    maps = {k: [_scan(a, k)[:h, :w] for a in ("PaintedWood009A", "PaintedWood009B")]
+            for k in ("Color", "Roughness", "NormalGL")}
+    od = _linear(np.array((74, 78, 52)) / 255)
+
+    def olive(color):  # the scan's paint in olive drab, keeping its light and dark
+        lin = _linear(color)
+        lum = lin @ np.array([0.2126, 0.7152, 0.0722])
+        return od * (lum / np.median(lum))[..., None] ** 0.9, lin
+
+    whole, _ = olive(maps["Color"][0])
+    worn_paint, worn_lin = olive(maps["Color"][1])
+    c = maps["Color"][1]
+    bare = np.clip((0.55 - (c[..., 1] - (c[..., 0] + c[..., 2]) / 2) * 6), 0, 1)  # not green
+    worn = worn_paint * (1 - bare[..., None]) + worn_lin * 0.85 * bare[..., None]
+    rng = np.random.default_rng(1983)
+    n = Image.fromarray((rng.random((h // 8, w // 8)) * 255).astype(np.uint8))
+    blot = np.asarray(n.filter(ImageFilter.GaussianBlur(5)).resize((w, h), Image.BICUBIC))
+    blot = (blot.astype(np.float32) / 255 - 0.5) * 2
+    yy, xx = np.mgrid[0:h, 0:w]
+    edge = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) / 70.0
+    elbows = np.exp(-((yy - (h - 1)) / 300.0) ** 2) * (np.exp(-((xx - w * 0.3) / 300) ** 2)
+                                                       + np.exp(-((xx - w * 0.7) / 300) ** 2))
+    near = np.clip(1.0 - edge, 0, 1) ** 1.5 + 0.8 * elbows
+    m = np.clip((near + 0.35 * blot) * 1.6 - 0.25, 0, 1)[..., None]  # where the worn scan shows
+    col = whole * (1 - m) + worn * m
+    Image.fromarray((_srgb(col) * 255).astype(np.uint8)).save(out / "top_diff.png")
+    rough = maps["Roughness"][0] * (1 - m) + maps["Roughness"][1] * m
+    Image.fromarray((rough * 255).astype(np.uint8)).save(out / "top_rough.png")
+    nor = (maps["NormalGL"][0] * 2 - 1) * (1 - m) + (maps["NormalGL"][1] * 2 - 1) * m
+    nor /= np.linalg.norm(nor, axis=2, keepdims=True)
+    Image.fromarray(((nor * 0.5 + 0.5) * 255).astype(np.uint8)).save(out / "top_nor.png")
+    repaint(TEX / "blue_metal_plate" / "blue_metal_plate_diff_1k.jpg", (70, 76, 50),
+            out / "frame_diff.png", contrast=0.8)
+    for f in sorted(out.glob("*.png")):
+        print("  ", f)
+
+
 def documents(out: pathlib.Path) -> None:
     """Paper the clipboard and manual pages are printed on (ui/table/documents/paper.gdshader):
     off-white bond with fibres, its edges handled grey; alpha is how well the ribbon inked each

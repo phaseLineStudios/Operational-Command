@@ -8,7 +8,7 @@ from mathutils import Matrix, Vector
 
 
 def material(name, tex=None, rough=0.8, metal=0.0, color=(0.8, 0.8, 0.8), normal=None,
-             double=False, alpha=1.0, normal_strength=0.6):
+             double=False, alpha=1.0, normal_strength=0.6, rough_tex=None):
     m = bpy.data.materials.new(name)
     m.use_backface_culling = not double
     nodes = m.node_tree.nodes
@@ -26,6 +26,11 @@ def material(name, tex=None, rough=0.8, metal=0.0, color=(0.8, 0.8, 0.8), normal
         if img.image.depth == 32:
             m.node_tree.links.new(img.outputs["Alpha"], bsdf.inputs["Alpha"])
             m.surface_render_method = "DITHERED"
+    if rough_tex:  # a scan's roughness map instead of one value
+        rimg = nodes.new("ShaderNodeTexImage")
+        rimg.image = bpy.data.images.load(str(rough_tex))
+        rimg.image.colorspace_settings.name = "Non-Color"
+        m.node_tree.links.new(rimg.outputs["Color"], bsdf.inputs["Roughness"])
     if normal:
         nimg = nodes.new("ShaderNodeTexImage")
         nimg.image = bpy.data.images.load(str(normal))

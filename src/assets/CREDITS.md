@@ -20,3 +20,4 @@
 - `blue_metal_plate`: Poly Haven, CC0, https://polyhaven.com/a/blue_metal_plate
 - `plywood`: Poly Haven, CC0, https://polyhaven.com/a/plywood
 - `clipboard`: Poly Haven, CC0, https://polyhaven.com/a/clipboard
+- `PaintedWood009A`, `PaintedWood009B` (table top): ambientCG, CC0, https://ambientcg.com/a/PaintedWood009A

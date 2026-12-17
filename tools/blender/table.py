@@ -4,7 +4,7 @@ folding brace to the frame, rubber feet.
 
     <blender> --background --factory-startup --python tools/blender/table.py
 
-Run tools/prop_textures.py table first. Writes src/assets/models/table/table.gltf, with the old
+Run tools/prop_textures.py table first (it fetches ambientCG's painted wood scans). Writes src/assets/models/table/table.gltf, with the old
 model's bounds (top at 0.7, 1.0 x 0.75), so hq_table.tscn and everything on the table stay where
 they are. Blender is z-up; glTF turns the near edge (-y) into +z, toward the player.
 """
@@ -59,8 +59,8 @@ def top(paint, ply):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    paint = material("Paint", TEX / "top_diff.png", rough=0.7,
-                     normal=PROPS / "plywood" / "plywood_nor_gl_2k.jpg", normal_strength=0.3)
+    paint = material("Paint", TEX / "top_diff.png", rough_tex=TEX / "top_rough.png",
+                     normal=TEX / "top_nor.png", normal_strength=1.0)
     ply = material("Ply", PROPS / "plywood" / "plywood_diff_2k.jpg", rough=0.8)
     steel = material("Steel", TEX / "frame_diff.png", rough=0.55,
                      normal=PROPS / "blue_metal_plate" / "blue_metal_plate_nor_gl_1k.jpg")
