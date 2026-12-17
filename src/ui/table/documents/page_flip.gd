@@ -1,10 +1,13 @@
 class_name PageFlip
 extends MeshInstance3D
-## A sheet that turns over a page's hinge (page_flip.gdshader): it curls up off the page, then
-## wraps over a cylinder behind the hinge and lies on past it. Shown over the page, it carries
-## one page's picture over (or back down) while the page under it already shows another; at rest
-## it is the pile of pages turned over a clipboard's clip, lying past the clip on the table or
+## A sheet that turns over a page's hinge (page_flip.gdshader): it curls up off the page to stand
+## upright, then settles into a rest pose over the hinge. Shown over the page, it carries one
+## page's picture over (or back down) while the page under it already shows another; at rest it
+## is the pile of pages turned over a clipboard's clip, lying past the clip on the table or
 ## hanging down the back when the clipboard is held up.
+##
+## Rest poses are polylines in the sheet's (z, y) plane from the hinge ([method rest_poses]),
+## smoothed and laid along the sheet; the sheet runs on straight past their end.
 ##
 ## Built from the page's own quad (flat, in the x-z plane): the hinge is its far edge (smallest
 ## z: a clipboard's clip) or its left edge (smallest x: a book's spine), an inset in from that
@@ -13,8 +16,10 @@ extends MeshInstance3D
 ## Which edge of the page the sheet turns on.
 enum Hinge { FAR, LEFT }
 
-## Sheet strips from hinge to free edge; the bend needs a few.
+## Sheet strips from hinge to free edge (page_flip.gdshader's rest arrays hold STRIPS + 1).
 const STRIPS := 32
+## Rounds of corner cutting that soften a rest pose's polyline.
+const SMOOTHING := 3
 const SHADER := preload("res://ui/table/documents/page_flip.gdshader")
 
 ## Seconds a turn takes.
@@ -22,12 +27,15 @@ const SHADER := preload("res://ui/table/documents/page_flip.gdshader")
 
 ## A turn is playing.
 var busy := false
-## At rest the pile lies where gravity takes it: past the clip when flat, down the back when
-## held up.
+## At rest the sheet takes the hanging pose as its page is held up (its top up), the lying
+## pose when flat.
 var follow_gravity := false
 
 var _material: ShaderMaterial
-var _rest := PI
+var _length := 0.0
+var _lie := PackedVector2Array()
+var _hang := PackedVector2Array()
+var _hanging := -1.0  # how far the rest pose is toward hanging, as last drawn
 
 
 ## Lay the sheet over surface [param surface] of [param paper] (a flat quad), hinged on
@@ -52,6 +60,7 @@ func setup(
 		transform = Transform3D(spine, Vector3(lo.x + inset, lo.y, 0.0))
 	var along := Vector2(lo.x, hi.x) if hinge == Hinge.FAR else Vector2(-hi.z, -lo.z)
 	var length := ((hi.z - lo.z) if hinge == Hinge.FAR else (hi.x - lo.x)) - inset
+	_length = length
 	var corners := _corner_uvs(lo, hi, verts, uvs)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -81,16 +90,18 @@ func setup(
 	paper.add_child(self)
 
 
-## Wrap over a cylinder of [param radius] behind the hinge and, at rest, lie
-## [param rest_angle] round it; with a finite [param floor_y] (in the sheet's frame) lie down
-## where the sheet reaches it.
-func shape(radius: float, rest_angle := PI, floor_y := INF) -> void:
-	_rest = rest_angle
-	_material.set_shader_parameter(&"wrap_radius", radius)
-	_material.set_shader_parameter(&"rest_angle", rest_angle)
-	_material.set_shader_parameter(&"use_floor", floor_y != INF)
-	if floor_y != INF:
-		_material.set_shader_parameter(&"floor_y", floor_y)
+## Where the sheet lies at rest: [param lie] (polyline from the hinge, in its (z, y) plane)
+## when its page lies flat, [param hang] (or the same) when it is held up.
+func rest_poses(lie: PackedVector2Array, hang := PackedVector2Array()) -> void:
+	_lie = _along(lie)
+	_hang = _along(hang) if not hang.is_empty() else _lie
+	_hanging = -1.0
+	_aim(1.0)
+
+
+## The rest pose drawn now (hanging, or lying), one point per strip edge.
+func pose(hanging: bool) -> PackedVector2Array:
+	return _hang if hanging else _lie
 
 
 ## Turn [param page] over the hinge ([param forward]) or back down onto the page, its back
@@ -122,32 +133,56 @@ func done() -> void:
 	busy = false
 
 
-## The smallest cylinder radius behind the hinge that clears [param points] (in the paper's
-## space, e.g. a clip's vertices), times [param margin].
-func clearing_radius(points: PackedVector3Array, margin := 1.1) -> float:
-	var r := 0.0
-	for p in points:
-		var q := transform.affine_inverse() * p
-		if q.z < -0.0005 and q.y > 0.0:  # behind the hinge, above the page
-			r = maxf(r, (q.z * q.z + q.y * q.y) / (-2.0 * q.z))
-	return r * margin
-
-
 func _process(delta: float) -> void:
 	if visible:
 		_aim(clampf(8.0 * delta, 0.0, 1.0))
 
 
-## With [member follow_gravity], move the rest pose [param weight] of the way to where gravity
-## takes the sheet (1: there at once).
+## Move the rest pose [param weight] of the way toward hanging as far as the page is held up
+## (with [member follow_gravity]; 1: there at once) and draw it.
 func _aim(weight: float) -> void:
-	if not follow_gravity:
+	if _lie.is_empty():
 		return
-	var g := (global_basis.inverse() * Vector3.DOWN).normalized()
-	var want := clampf(fposmod(atan2(-g.z, g.y), TAU), PI * 0.5, PI * 1.5)
-	_rest = lerpf(_rest, want, weight)
-	_material.set_shader_parameter(&"rest_angle", _rest)
-	_material.set_shader_parameter(&"use_floor", g.y < -0.7)
+	var want := 0.0
+	if follow_gravity:
+		var g := (global_basis.inverse() * Vector3.DOWN).normalized()
+		want = smoothstep(0.15, 0.6, g.z)  # its top up: gravity runs down the page (+z)
+	var hanging := lerpf(maxf(_hanging, 0.0), want, weight)
+	if absf(hanging - _hanging) < 0.002:
+		return
+	_hanging = hanging
+	var at := PackedVector2Array()
+	var dir := PackedVector2Array()
+	for i in STRIPS + 1:
+		at.append(_lie[i].lerp(_hang[i], hanging))
+	for i in STRIPS + 1:
+		dir.append((at[mini(i + 1, STRIPS)] - at[maxi(i - 1, 0)]).normalized())
+	_material.set_shader_parameter(&"rest_at", at)
+	_material.set_shader_parameter(&"rest_dir", dir)
+
+
+## [param points] smoothed (corners cut, ends kept) and laid along the sheet: the point at each
+## strip edge, the sheet running on straight past their end.
+func _along(points: PackedVector2Array) -> PackedVector2Array:
+	var line := points
+	for _round in SMOOTHING:
+		var cut := PackedVector2Array([line[0]])
+		for i in line.size() - 1:
+			cut.append(line[i].lerp(line[i + 1], 0.25))
+			cut.append(line[i].lerp(line[i + 1], 0.75))
+		cut.append(line[line.size() - 1])
+		line = cut
+	var out := PackedVector2Array()
+	var seg := 0
+	var seg_start := 0.0  # distance along the line where segment seg starts
+	for k in STRIPS + 1:
+		var s := _length * k / STRIPS
+		while seg < line.size() - 2 and seg_start + line[seg].distance_to(line[seg + 1]) < s:
+			seg_start += line[seg].distance_to(line[seg + 1])
+			seg += 1
+		var d := (line[seg + 1] - line[seg]).normalized()
+		out.append(line[seg] + d * (s - seg_start))
+	return out
 
 
 func _print(page: Texture2D, back: Texture2D, show_through: float) -> void:

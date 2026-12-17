@@ -81,14 +81,29 @@ func test_turned_pages_bend_at_the_jaw_and_clear_the_clip() -> void:
 		var hinge := jaw + TableDocuments.HINGE_AHEAD_M
 		assert_float(sheet.position.z).is_equal_approx(hinge, 0.0001)
 		assert_float(sheet.mesh.get_aabb().size.z).is_equal_approx(near - hinge, 0.0001)
-		var r: float = (sheet.material_override as ShaderMaterial).get_shader_parameter(
-			&"wrap_radius"
-		)
-		for v in clip:  # every point of the clip behind the hinge lies inside the wrap
-			var q := v - sheet.position
-			if q.z < -0.0005 and q.y > 0.0:
-				assert_float(Vector2(q.z + r, q.y).length()).is_less(r)
+		for hanging: bool in [false, true]:  # the pile passes over every point of the clip
+			var pose := sheet.pose(hanging)
+			for v in clip:
+				var q := v - sheet.position
+				if q.z < -0.0005 and q.y > 0.0:
+					assert_float(_height_at(pose, q.z)).is_greater(q.y)
 		assert_bool(sheet.visible).is_false()  # nothing turned over yet
+
+
+func test_drop_marker_shows_where_a_carried_prop_lands() -> void:
+	var marker := DropMarker.new()
+	add_child(marker)
+	var prop: TableProp = _table.get_node("%Protractor")
+	marker.track(prop)
+	assert_bool(marker.visible).is_true()
+	assert_float(marker.global_position.x).is_equal_approx(prop.global_position.x, 0.001)
+	assert_float(marker.global_position.z).is_equal_approx(prop.global_position.z, 0.001)
+	assert_float(marker.global_position.y + marker.size.y / 2.0).is_less(prop.global_position.y)
+	var box := ((prop.get_node("Collision") as CollisionShape3D).shape as BoxShape3D).size
+	assert_float(marker.size.x).is_equal_approx(box.x + 2.0 * DropMarker.MARGIN_M, 0.001)
+	marker.track(null)
+	assert_bool(marker.visible).is_false()
+	marker.free()
 
 
 func test_field_manual_holds_the_guide_and_turns_its_leaves() -> void:
@@ -106,6 +121,14 @@ func test_field_manual_holds_the_guide_and_turns_its_leaves() -> void:
 	book.turn(spreads + 3)
 	assert_int(book.spread).is_equal(spreads - 1)
 	book.turn(-spreads)
+
+
+## The pose's height where it first reaches [param z] going back from the hinge.
+func _height_at(pose: PackedVector2Array, z: float) -> float:
+	for i in pose.size() - 1:
+		if pose[i + 1].x <= z:
+			return lerpf(pose[i].y, pose[i + 1].y, inverse_lerp(pose[i].x, pose[i + 1].x, z))
+	return -INF
 
 
 func _click(at: Vector2, button: MouseButton, pressed: bool) -> void:

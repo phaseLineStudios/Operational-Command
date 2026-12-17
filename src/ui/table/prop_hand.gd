@@ -2,7 +2,8 @@ class_name PropHand
 extends Node
 ## The player's hand: click a [TableProp] to pick it up, it follows the mouse over the table
 ## ([member bounds] is the plane it moves on), release (or right-click a toggle prop) to drop it,
-## double-click to hold a document up and read it.
+## double-click to hold a document up and read it. A [DropMarker] shows where a carried prop
+## will land (props that go back to their place when dropped have none).
 
 ## How quickly a held prop follows the mouse (0 jumps).
 @export var follow_smooth := 18.0
@@ -11,6 +12,7 @@ var _held: TableProp
 var _grab_local := Vector3.ZERO
 var _point := Vector3.INF
 var _resume_drag := false
+var _marker := DropMarker.new()
 
 @onready var camera: Camera3D = %CameraController.get_node("CameraBounds/Camera")
 @onready var bounds: MeshInstance3D = $InteractionBounds
@@ -18,6 +20,7 @@ var _resume_drag := false
 
 func _ready() -> void:
 	bounds.transparency = 1.0
+	add_child(_marker)
 
 
 ## The prop in hand, or null.
@@ -78,7 +81,9 @@ func _inspect_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if _held == null or _held.is_inspecting():
+	var landing := _held != null and not _held.is_inspecting()
+	_marker.track(_held if landing and not _held.snap_to_origin_position else null)
+	if not landing:
 		return
 	var p := _on_table(get_viewport().get_mouse_position())
 	if p.is_finite():

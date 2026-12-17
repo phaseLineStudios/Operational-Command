@@ -17,9 +17,8 @@ const PAGE_SURFACE := 2
 const PAGE_RECT := Vector4(0.1178, 0.0017, 0.7644, 0.9966)
 ## A page's viewport, drawn at half the clipboards' size: the book's pages are small on screen.
 const PAGE_PX := 1024
-## A turned leaf bends round the spine this tight, and lands this far above the right page (the
-## open cover's left page lies a little higher).
-const SPINE_WRAP_M := 0.003
+## A turned leaf lands this far above the right page (the open cover's left page lies a little
+## higher).
 const LEFT_PAGE_LIFT_M := 0.0008
 
 ## Seconds the cover takes to open or close.
@@ -53,7 +52,12 @@ func _ready() -> void:
 	body.set_surface_override_material(PAGE_SURFACE, right)
 	_flip = PageFlip.new()
 	_flip.setup(body, PAGE_SURFACE, right, PageFlip.Hinge.LEFT)
-	_flip.shape(SPINE_WRAP_M, PI, LEFT_PAGE_LIFT_M)
+	var lift := LEFT_PAGE_LIFT_M
+	_flip.rest_poses(  # a tight fold up at the spine, then flat on the left page
+		PackedVector2Array(
+			[Vector2.ZERO, Vector2(0.0, 0.0025), Vector2(-0.0035, lift), Vector2(-0.3, lift)]
+		)
+	)
 	_turn_sound = AudioStreamPlayer3D.new()
 	_turn_sound.bus = &"SFX"
 	add_child(_turn_sound)

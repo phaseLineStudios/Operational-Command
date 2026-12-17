@@ -36,9 +36,6 @@ const OVER_CLIP_M := 0.07
 @export var inspect_rotation := Vector3.ZERO
 ## How quickly it moves into the inspect pose (0 jumps).
 @export var inspect_smooth := 14.0
-## Energy of a small warm light over it while it is held up, as if read under the bulb (0:
-## none).
-@export var inspect_light := 0.0
 
 @export_group("Document Input")
 ## A document's page: clicks on the paper while inspected go to this viewport.
@@ -66,7 +63,6 @@ var _last_sound_s := 0.0
 var _impulse := 0.0
 var _inspect_camera: Camera3D
 var _pre_inspect: Transform3D
-var _light: OmniLight3D
 
 
 func _enter_tree() -> void:
@@ -123,14 +119,6 @@ func start_inspect(camera: Camera3D) -> void:
 	_inspect_camera = camera
 	_pre_inspect = global_transform
 	freeze = true
-	if inspect_light > 0.0:
-		_light = OmniLight3D.new()
-		_light.light_energy = inspect_light
-		_light.light_color = Color(1.0, 0.86, 0.7)
-		_light.light_specular = 0.2
-		_light.omni_range = 0.6
-		_light.position = Vector3(0.0, 0.3, 0.05)  # in front of the page, a little above
-		add_child(_light)
 
 
 ## Put it back where it was before it was inspected.
@@ -140,9 +128,6 @@ func end_inspect() -> void:
 	_inspect_camera = null
 	global_transform = _pre_inspect
 	global_rotation_degrees = held_rotation
-	if _light:
-		_light.queue_free()
-		_light = null
 
 
 ## Whether it is held up in front of the camera.

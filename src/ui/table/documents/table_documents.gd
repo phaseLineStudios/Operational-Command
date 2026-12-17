@@ -12,6 +12,10 @@ const PAPER_SURFACE := TableProp.PAPER_SURFACE
 const CLIP_SURFACE := 1
 ## A turned page bends this far in front of where the clip's jaw rests on the paper.
 const HINGE_AHEAD_M := 0.001
+## Turned pages clear the clip by this much.
+const CLIP_CLEAR_M := 0.0025
+## The board's surface of the clipboard model.
+const BOARD_SURFACE := 0
 ## Transcript entries kept; older ones drop off.
 const MAX_TRANSCRIPT := 50
 const INTEL_HEADER := "[center][b]INTELLIGENCE SUMMARY[/b][/center]\n"
@@ -143,8 +147,9 @@ func _make_page(prop: TableProp, flip: Vector2) -> DocumentFace:
 	return face
 
 
-## A sheet over [param board]'s paper hinged where its clip's jaw rests on the paper, wrapping
-## clear of the clip.
+## A sheet over [param board]'s paper hinged where its clip's jaw rests on the paper; at rest it
+## lies over the clip (clear of it) and the board's top edge, then down on the table past it or,
+## held up, down the board's back.
 func _sheet(board: MeshInstance3D, paper: ShaderMaterial) -> PageFlip:
 	var mesh := board.mesh as ArrayMesh
 	var page: PackedVector3Array = mesh.surface_get_arrays(PAPER_SURFACE)[Mesh.ARRAY_VERTEX]
@@ -159,9 +164,60 @@ func _sheet(board: MeshInstance3D, paper: ShaderMaterial) -> PageFlip:
 	var sheet := PageFlip.new()
 	sheet.setup(board, PAPER_SURFACE, paper, PageFlip.Hinge.FAR, jaw - far + HINGE_AHEAD_M)
 	# on the table it lies down on the table past the board (the board's underside is y 0)
-	sheet.shape(sheet.clearing_radius(clip), PI, -page[0].y + 0.0003)
+	var to_sheet := sheet.transform.affine_inverse()
+	var over := _over_clip(clip, to_sheet)
+	var edge := INF  # the board's top edge and its underside, in the sheet's frame
+	var under := INF
+	var board_verts: PackedVector3Array = mesh.surface_get_arrays(BOARD_SURFACE)[Mesh.ARRAY_VERTEX]
+	for v in board_verts:
+		var q := to_sheet * v
+		edge = minf(edge, q.z)
+		under = minf(under, q.y)
+	var lie := over.duplicate()
+	lie.append_array(
+		[
+			Vector2(edge - 0.004, 0.0035),
+			Vector2(edge - 0.012, under + 0.0003),
+			Vector2(edge - 0.3, under + 0.0003)
+		]
+	)
+	var hang := over.duplicate()
+	hang.append_array(
+		[
+			Vector2(edge - 0.006, 0.0),
+			Vector2(edge - 0.003, under - 0.002),
+			Vector2(edge + 0.3, under - 0.002)
+		]
+	)
 	sheet.follow_gravity = true  # turned pages hang down the back of a clipboard held up
+	sheet.rest_poses(lie, hang)
 	return sheet
+
+
+## The way over the clip from the hinge: the upper outline of the [param clip]'s points behind
+## the hinge (in the sheet's frame by [param to_sheet]) raised [constant CLIP_CLEAR_M], from the
+## hinge back.
+static func _over_clip(clip: PackedVector3Array, to_sheet: Transform3D) -> PackedVector2Array:
+	var top: Dictionary[int, float] = {}  # 2 mm bands behind the hinge -> highest point
+	for v in clip:
+		var q := to_sheet * v
+		if q.z < -0.0005 and q.y > 0.0:
+			var band := floori(q.z / 0.002)
+			top[band] = maxf(top.get(band, 0.0) as float, q.y)
+	var points: Array[Vector2] = [Vector2.ZERO]
+	for band in top:
+		points.append(Vector2(band * 0.002, top[band]))
+	points.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var hull: Array[Vector2] = []  # upper hull, back to front
+	for p in points:
+		while hull.size() >= 2 and (hull[-1] - hull[-2]).cross(p - hull[-2]) >= 0.0:
+			hull.pop_back()
+		hull.append(p)
+	hull.reverse()
+	var out := PackedVector2Array([Vector2.ZERO])
+	for i in range(1, hull.size()):
+		out.append(hull[i] + Vector2(0.0, CLIP_CLEAR_M))
+	return out
 
 
 ## [param prop]'s page was turned from [param from] to [param page]: the page that leaves is
