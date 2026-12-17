@@ -56,7 +56,7 @@ func mouse(event: InputEvent, pos_m: Vector2) -> bool:
 		return true
 	if event is InputEventMouseMotion and _before:
 		paint(editor.data, pos_m)
-		editor.refresh_soon()
+		editor.refresh_soon(&"Contours")
 		return true
 	return false
 

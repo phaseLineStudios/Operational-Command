@@ -10,6 +10,7 @@ var rotation_deg := 0.0
 func _init(p_editor: TerrainEditor) -> void:
 	super(p_editor)
 	title = "Label"
+	map_layer = &"Labels"
 	icon = preload("res://assets/textures/ui/editors_label_tool.png")
 	hints = PackedStringArray(["LMB - Place / drag", "Backspace - Delete hovered"])
 

@@ -75,7 +75,7 @@ func mouse(event: InputEvent, pos_m: Vector2) -> bool:
 			var points := points_of(edited())
 			points[_drag] = editor.terrain_clamp(pos_m)
 			edited().set("points", points)
-			editor.refresh_soon()
+			editor.refresh_soon(&"Surfaces" if areas else &"Lines")
 		editor.view.redraw_overlay()
 		return _drag >= 0
 	if mb == null or mb.button_index != MOUSE_BUTTON_LEFT:

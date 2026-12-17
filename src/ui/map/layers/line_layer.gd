@@ -15,6 +15,9 @@ extends MapLayer
 var _lines: Array[TerrainModel.Line] = []
 # Bridges: [line, crossing (from, to) along it].
 var _bridges: Array[Array] = []
+# Water crossings found per road and water (key: hash of both), so a refresh only searches the
+# roads that moved or the water changed under.
+var _crossings: Dictionary[int, Array] = {}
 
 
 ## The stretches (from, to) a [param pattern] (on, off, ... px; an "on" of 0 is a dot) draws
@@ -49,11 +52,32 @@ func _rebuild() -> void:
 		func(a: TerrainModel.Line, b: TerrainModel.Line) -> bool:
 			return a.brush.z_index < b.brush.z_index
 	)
+	var water := _water_key()
+	var found: Dictionary[int, Array] = {}
 	for l in _lines:
 		# roads only: a dam carries traffic too, but is no bridge
 		if l.brush.bridge_capacity_tons > 0.0 and l.brush.road_bias < 1.0:
-			for span in model.water_crossings(l.line.points):
+			var key := hash([water, l.line.points])
+			var spans: Array = (
+				_crossings[key] if _crossings.has(key) else model.water_crossings(l.line.points)
+			)
+			found[key] = spans
+			for span: Vector2 in spans:
 				_bridges.append([l, span])
+	_crossings = found
+
+
+# What the water on the map looks like (its areas and lines), as one number.
+func _water_key() -> int:
+	var wet: Array = []
+	for s in model.data.surfaces:
+		var b := model.find_brush(s.brush_id)
+		if b and b.movement_multiplier(Mobility.Profile.WHEELED) <= 0.0:
+			wet.append(s.points)
+	for l in model.lines():
+		if l.brush.movement_multiplier(Mobility.Profile.WHEELED) <= 0.0:
+			wet.append(l.line.points)
+	return hash(wet)
 
 
 func _draw() -> void:

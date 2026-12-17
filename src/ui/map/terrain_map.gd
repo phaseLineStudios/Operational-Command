@@ -95,11 +95,15 @@ func set_print_scale(scale: float) -> void:
 
 
 ## Redraw every layer after the terrain changed; call [method TerrainModel.refresh] first.
-func refresh() -> void:
-	_frame.refresh()
-	_margin.refresh()
+## With [param only] (layer names, e.g. Contours), redraw just those: a quick preview while
+## dragging, before a full refresh.
+func refresh(only: Array[StringName] = []) -> void:
+	if only.is_empty():
+		_frame.refresh()
+		_margin.refresh()
 	for layer in _layers():
-		layer.refresh()
+		if only.is_empty() or layer.name in only:
+			layer.refresh()
 
 
 ## Show the stamps among a scenario's [param drawings].

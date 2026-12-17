@@ -190,7 +190,7 @@ func show_terrain() -> void:
 		return
 	model = TerrainModel.new(terrain, _brushes)
 	view.show_terrain(model)
-	view.map.show_drawings(data.drawings)
+	view.show_drawings(data.drawings)
 
 
 ## Record the change since [param before] (a [method ScenarioEdits.snapshot]) as one undo
@@ -223,7 +223,7 @@ func _on_changed() -> void:
 	var data := doc_data()
 	if selected and not _exists(selected):
 		selected = null
-	view.map.show_drawings(data.drawings)
+	view.show_drawings(data.drawings)
 	view.redraw_overlay()
 	_tree.rebuild(data, overlay)
 	_tree.show_selected(selected)

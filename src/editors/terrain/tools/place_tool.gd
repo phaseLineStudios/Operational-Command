@@ -3,6 +3,9 @@ extends TerrainTool
 ## Places things at a spot (point symbols, labels): click empty ground to place one, drag one to
 ## move it, Backspace or Delete removes the one under the mouse.
 
+## The map layer its features are drawn on (redrawn alone while one is dragged).
+var map_layer := &"Points"
+
 var _hover: Resource
 var _drag: Resource
 var _drag_before: Resource
@@ -29,7 +32,7 @@ func mouse(event: InputEvent, pos_m: Vector2) -> bool:
 	if event is InputEventMouseMotion:
 		if _drag:
 			_drag.set("pos", editor.terrain_clamp(pos_m))
-			editor.refresh_soon()
+			editor.refresh_soon(map_layer)
 		else:
 			_hover = _at(pos_m)
 		editor.view.redraw_overlay()

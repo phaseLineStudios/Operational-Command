@@ -138,3 +138,20 @@ func test_dragging_an_area_point_undoes_to_where_it_was() -> void:
 	assert_vector(_editor.data.surfaces[0].points[2]).is_equal(Vector2(1200, 1200))
 	_editor.doc.history.undo()
 	assert_vector(_editor.data.surfaces[0].points[2]).is_equal(Vector2(900, 900))
+
+
+func test_opening_another_terrain_keeps_the_map() -> void:
+	var view := _editor.view
+	_editor.shell.open_document(EditorDocument.new("terrains", TerrainEditor.new_terrain({})))
+	await get_tree().process_frame
+	assert_bool(is_instance_valid(view.map) and view.map.is_inside_tree()).is_true()
+	assert_vector(view.to_terrain(view.size * 0.5)).is_not_equal(Vector2.ZERO)
+
+
+func test_a_drag_redraws_only_its_layer_until_recorded() -> void:
+	_editor.refresh_soon(&"Contours")
+	_editor.refresh_soon(&"Lines")
+	assert_array(_editor.get("_refresh_only") as Array).contains_exactly([&"Contours", &"Lines"])
+	_editor.refresh_soon()
+	_editor.refresh_soon(&"Contours")  # a full redraw already waits: it stays full
+	assert_array(_editor.get("_refresh_only") as Array).is_empty()

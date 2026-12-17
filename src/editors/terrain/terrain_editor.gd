@@ -37,6 +37,8 @@ var tools: Array[TerrainTool] = []
 ## The tool in use; null for none.
 var active: TerrainTool
 var _refresh_pending := false
+# Map layers a drag changed (redrawn alone); empty with a refresh pending: all of them.
+var _refresh_only: Array[StringName] = []
 var _settings: OCMenuWindow
 var _fields: Dictionary[String, Control] = {}
 var _creating := false
@@ -141,8 +143,15 @@ func change_feature(
 	doc.act(action_name, _put.bind(list, before, after), _put.bind(list, after, before), done)
 
 
-## Redraw the map at the end of this frame (many changes in one frame redraw once).
-func refresh_soon() -> void:
+## Redraw the map at the end of this frame (many changes in one frame redraw once). While a
+## drag goes on, a tool names the one map [param layer] it changes (e.g. Contours) and only that
+## redraws; the full redraw follows when the change is recorded.
+func refresh_soon(layer: StringName = &"") -> void:
+	if layer == &"":
+		_refresh_only.clear()
+	elif not _refresh_pending or not _refresh_only.is_empty():
+		if layer not in _refresh_only:
+			_refresh_only.append(layer)
 	_refresh_pending = true
 
 
@@ -150,7 +159,8 @@ func _process(_delta: float) -> void:
 	if _refresh_pending:
 		_refresh_pending = false
 		model.refresh()
-		view.refresh()
+		view.refresh(_refresh_only)
+		_refresh_only = []
 
 
 func _put(list: Array, old: Resource, new: Resource) -> void:
