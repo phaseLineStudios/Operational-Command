@@ -7,6 +7,9 @@ extends GridContainer
 ## A field was changed by the user.
 signal changed(prop: String)
 
+## Width of the label column, so forms stacked in one panel line up.
+const LABEL_WIDTH := 220
+
 ## Names of the script functions offered while typing in script fields.
 var completions := PackedStringArray()
 ## Hover text per property.
@@ -33,6 +36,8 @@ func build(target: Object, props: Array[String], scripts: Array[String] = []) ->
 			continue
 		var label := Label.new()
 		label.text = prop.capitalize()
+		label.theme_type_variation = &"DimLabel"
+		label.custom_minimum_size.x = LABEL_WIDTH
 		label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		add_child(label)
 		var field := _field(infos[prop], target.get(prop), prop in scripts)

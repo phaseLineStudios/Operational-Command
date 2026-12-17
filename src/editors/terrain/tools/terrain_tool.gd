@@ -94,9 +94,7 @@ static func brush_list(
 	selected: String,
 	picked: Callable
 ) -> ItemList:
-	var label := Label.new()
-	label.text = "Feature Brush"
-	box.add_child(label)
+	EditorShell.section(box, "Feature Brush")
 	var list := ItemList.new()
 	list.custom_minimum_size.y = 200
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL

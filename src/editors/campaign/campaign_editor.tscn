@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Theme" uid="uid://dy2ly8e3tggi0" path="res://assets/themes/menu.theme" id="1_theme"]
+[ext_resource type="Theme" path="res://assets/themes/crt.tres" id="1_theme"]
 [ext_resource type="Script" path="res://editors/campaign/campaign_editor.gd" id="2_editor"]
 [ext_resource type="Script" path="res://editors/common/editor_shell.gd" id="3_shell"]
 
@@ -21,7 +21,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.13, 0.14, 0.13, 1)
+color = Color(0.011, 0.014, 0.02, 1)
 
 [node name="Root" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -32,6 +32,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="TopBar" type="PanelContainer" parent="Root"]
+theme_type_variation = &"EditorBar"
 layout_mode = 2
 
 [node name="HBox" type="HBoxContainer" parent="Root/TopBar"]
@@ -42,30 +43,39 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "File"
 
+[node name="DocTitle" type="Label" parent="Root/TopBar/HBox"]
+theme_type_variation = &"DimLabel"
+unique_name_in_owner = true
+layout_mode = 2
+
 [node name="Spacer" type="Control" parent="Root/TopBar/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="DocTitle" type="Label" parent="Root/TopBar/HBox"]
-unique_name_in_owner = true
-layout_mode = 2
-
 [node name="HBox" type="HBoxContainer" parent="Root"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 0
 
-[node name="Left" type="VBoxContainer" parent="Root/HBox"]
+[node name="LeftPanel" type="PanelContainer" parent="Root/HBox"]
+theme_type_variation = &"EditorSide"
+layout_mode = 2
+
+[node name="Left" type="VBoxContainer" parent="Root/HBox/LeftPanel"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 
-[node name="Scroll" type="ScrollContainer" parent="Root/HBox"]
-custom_minimum_size = Vector2(560, 0)
+[node name="MiddlePanel" type="PanelContainer" parent="Root/HBox"]
+theme_type_variation = &"EditorSide"
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Root/HBox/MiddlePanel"]
+custom_minimum_size = Vector2(640, 0)
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="Middle" type="VBoxContainer" parent="Root/HBox/Scroll"]
+[node name="Middle" type="VBoxContainer" parent="Root/HBox/MiddlePanel/Scroll"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

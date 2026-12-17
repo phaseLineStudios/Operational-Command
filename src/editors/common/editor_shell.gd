@@ -14,6 +14,9 @@ signal saved(doc: EditorDocument)
 const CONTENT_LOAD := preload("res://ui/controls/oc_menu_content_load.tscn")
 const WINDOW := preload("res://ui/controls/oc_menu_window.tscn")
 const CONFIRMATION := preload("res://ui/controls/oc_menu_confirmation.tscn")
+## The game's CRT theme, and what the editors change in it (denser, smaller text).
+const CRT_THEME := preload("res://assets/themes/crt.tres")
+const EDITOR_THEME := preload("res://assets/themes/editor.tres")
 ## Seconds a notice stays.
 const NOTICE_S := 3.0
 ## Allowed ids: lower case letters, digits and underscores.
@@ -22,6 +25,7 @@ const ID_PATTERN := "^[a-z0-9_]+$"
 ## Shells in the tree, oldest first (an editor can open another inside it); the game quits by
 ## itself again once the last one leaves.
 static var _shells: Array[EditorShell] = []
+static var _look: Theme
 
 ## Content kind edited, e.g. "terrains".
 @export var kind := ""
@@ -49,6 +53,9 @@ var _id_check := RegEx.create_from_string(ID_PATTERN)
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var editor := get_parent() as Control
+	if editor:
+		editor.theme = look()
 	_shells.append(self)
 	get_tree().set_auto_accept_quit(false)
 	_list = CONTENT_LOAD.instantiate()
@@ -94,6 +101,23 @@ func _ready() -> void:
 	_notice.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_notice.visible = false
 	add_child(_notice)
+
+
+## The editors' theme: the CRT theme with [constant EDITOR_THEME] over it.
+static func look() -> Theme:
+	if _look == null:
+		_look = CRT_THEME.duplicate()
+		_look.merge_with(EDITOR_THEME)
+	return _look
+
+
+## A section heading in [param box], e.g. "// STATS".
+static func section(box: Container, text: String) -> Label:
+	var label := Label.new()
+	label.text = "// " + text.to_upper()
+	label.theme_type_variation = &"SectionLabel"
+	box.add_child(label)
+	return label
 
 
 func _exit_tree() -> void:

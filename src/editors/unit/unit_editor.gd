@@ -183,10 +183,7 @@ func _form(u: UnitData, props: Array[String]) -> void:
 
 
 func _heading(text: String) -> void:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", 20)
-	_fields.add_child(label)
+	EditorShell.section(_fields, text)
 
 
 ## Record a change to the unit made by [param apply] as an undo step.

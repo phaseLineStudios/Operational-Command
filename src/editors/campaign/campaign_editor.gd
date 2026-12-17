@@ -341,10 +341,7 @@ func _on_file(id: int) -> void:
 
 
 static func _label(box: Container, text: String) -> void:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", 20)
-	box.add_child(label)
+	EditorShell.section(box, text)
 
 
 static func _button(box: Container, text: String, pressed: Callable) -> void:

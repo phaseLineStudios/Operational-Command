@@ -263,7 +263,4 @@ static func valid_time(text: String) -> bool:
 
 
 static func _heading(box: Container, text: String) -> void:
-	box.add_child(HSeparator.new())
-	var label := Label.new()
-	label.text = text
-	box.add_child(label)
+	EditorShell.section(box, text)

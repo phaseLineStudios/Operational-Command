@@ -70,11 +70,11 @@ func _ready() -> void:
 	for t in tools:
 		var b := Button.new()
 		b.icon = t.icon
-		b.tooltip_text = t.title
+		b.text = t.title
+		b.theme_type_variation = &"ToolButton"
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.toggle_mode = true
 		b.button_group = group
-		b.expand_icon = true
-		b.custom_minimum_size = Vector2(40, 40)
 		b.toggled.connect(func(on: bool) -> void: select(t if on else null))
 		_tool_buttons.add_child(b)
 	_menu(%File as MenuButton, ["New", "Open", "Save", "Save As", "Exit"], _on_file)

@@ -29,6 +29,8 @@ static func create(editor: ScenarioEditor) -> void:
 	)
 	dialog.form.build(data, ["title"])
 	_row(dialog.box, "Terrain", terrain)
+	# opening a scenario another way (File > Open) makes the question moot
+	editor.shell.opened.connect(dialog.window.queue_free.unbind(1), CONNECT_ONE_SHOT)
 	dialog.show()
 
 
@@ -116,7 +118,8 @@ static func _row(box: Container, text: String, field: Control) -> void:
 	var row := HBoxContainer.new()
 	var label := Label.new()
 	label.text = text
-	label.custom_minimum_size.x = 160
+	label.theme_type_variation = &"DimLabel"
+	label.custom_minimum_size.x = PropertyForm.LABEL_WIDTH
 	row.add_child(label)
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(field)

@@ -1,0 +1,109 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/ibm_plex_mono/IBMPlexMono-Medium.ttf" id="mono_med"]
+
+[sub_resource type="StyleBoxFlat" id="menu_normal"]
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
+bg_color = Color(0, 0, 0, 0)
+
+[sub_resource type="StyleBoxFlat" id="menu_hover"]
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
+bg_color = Color(0.8, 0.92, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="bar"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.02, 0.026, 0.036, 1)
+border_width_top = 1
+border_width_bottom = 1
+border_color = Color(0.15, 0.18, 0.23, 1)
+
+[sub_resource type="StyleBoxFlat" id="side"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.014, 0.018, 0.026, 1)
+border_width_left = 1
+border_width_right = 1
+border_color = Color(0.15, 0.18, 0.23, 1)
+
+[sub_resource type="StyleBoxFlat" id="work"]
+bg_color = Color(0.03, 0.036, 0.046, 1)
+
+[sub_resource type="StyleBoxFlat" id="tool_normal"]
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+bg_color = Color(0, 0, 0, 0)
+
+[sub_resource type="StyleBoxFlat" id="tool_hover"]
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+bg_color = Color(0.15, 0.18, 0.23, 1)
+
+[sub_resource type="StyleBoxFlat" id="tool_on"]
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+bg_color = Color(0.8, 0.92, 1, 1)
+
+[sub_resource type="StyleBoxLine" id="section_line"]
+color = Color(0.15, 0.18, 0.23, 1)
+thickness = 1
+
+[resource]
+default_font_size = 15
+MenuButton/styles/normal = SubResource("menu_normal")
+MenuButton/styles/hover = SubResource("menu_hover")
+MenuButton/styles/pressed = SubResource("menu_hover")
+MenuButton/styles/hover_pressed = SubResource("menu_hover")
+MenuButton/styles/disabled = SubResource("menu_normal")
+MenuButton/styles/focus = SubResource("menu_normal")
+MenuButton/colors/font_color = Color(0.8, 0.92, 1, 1)
+MenuButton/colors/font_hover_color = Color(0.011, 0.014, 0.02, 1)
+MenuButton/colors/font_pressed_color = Color(0.011, 0.014, 0.02, 1)
+MenuButton/colors/font_hover_pressed_color = Color(0.011, 0.014, 0.02, 1)
+MenuButton/colors/font_disabled_color = Color(0.4, 0.48, 0.6, 1)
+EditorBar/base_type = &"PanelContainer"
+EditorBar/styles/panel = SubResource("bar")
+EditorSide/base_type = &"PanelContainer"
+EditorSide/styles/panel = SubResource("side")
+EditorWork/base_type = &"PanelContainer"
+EditorWork/styles/panel = SubResource("work")
+SectionLabel/base_type = &"Label"
+SectionLabel/colors/font_color = Color(1, 0.722, 0.302, 1)
+SectionLabel/font_sizes/font_size = 13
+SectionLabel/fonts/font = ExtResource("mono_med")
+SectionRule/base_type = &"HSeparator"
+SectionRule/styles/separator = SubResource("section_line")
+SectionRule/constants/separation = 6
+ToolButton/base_type = &"Button"
+ToolButton/styles/normal = SubResource("tool_normal")
+ToolButton/styles/hover = SubResource("tool_hover")
+ToolButton/styles/pressed = SubResource("tool_on")
+ToolButton/styles/hover_pressed = SubResource("tool_on")
+ToolButton/styles/disabled = SubResource("tool_normal")
+ToolButton/styles/focus = SubResource("tool_normal")
+ToolButton/colors/font_color = Color(0.8, 0.92, 1, 1)
+ToolButton/colors/font_hover_color = Color(0.96, 0.98, 1, 1)
+ToolButton/colors/font_pressed_color = Color(0.011, 0.014, 0.02, 1)
+ToolButton/colors/font_hover_pressed_color = Color(0.011, 0.014, 0.02, 1)
+ToolButton/colors/icon_normal_color = Color(0.8, 0.92, 1, 1)
+ToolButton/colors/icon_hover_color = Color(0.96, 0.98, 1, 1)
+ToolButton/colors/icon_pressed_color = Color(0.011, 0.014, 0.02, 1)
+ToolButton/colors/icon_hover_pressed_color = Color(0.011, 0.014, 0.02, 1)
+ToolButton/constants/h_separation = 10
+ToolButton/constants/icon_max_width = 22

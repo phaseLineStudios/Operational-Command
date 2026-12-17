@@ -47,8 +47,9 @@ func show_pins(map: Texture2D, pins: Array[Vector2], titles: Array[String]) -> v
 func _draw_pins() -> void:
 	var area := Rect2(Vector2.ZERO, _overlay.size)
 	if _map.texture == null:
-		_overlay.draw_rect(area, Color(0.25, 0.27, 0.25))
+		_overlay.draw_rect(area, Color(0.03, 0.036, 0.046))
 	var font := get_theme_default_font()
+	var taken: Array[Rect2] = []
 	for i in _pins.size():
 		if _pins[i].x < 0.0:
 			continue
@@ -57,6 +58,12 @@ func _draw_pins() -> void:
 		_overlay.draw_circle(at, PIN_PX * 0.5, color)
 		_overlay.draw_arc(at, PIN_PX * 0.5, 0, TAU, 24, Color.BLACK, 2)
 		var text_at := at + Vector2(PIN_PX * 0.7, 5)
+		var box := Rect2(text_at - Vector2(0, 14), font.get_string_size(_titles[i], 0, -1, 16))
+		# close pins: step the label down past the others
+		while taken.any(func(r: Rect2) -> bool: return r.intersects(box)):
+			box.position.y += box.size.y
+		taken.append(box)
+		text_at.y = box.position.y + 14
 		var left := HORIZONTAL_ALIGNMENT_LEFT
 		_overlay.draw_string_outline(font, text_at, _titles[i], left, -1, 16, 4, Color.BLACK)
 		_overlay.draw_string(font, text_at, _titles[i], left, -1, 16, Color.WHITE)
