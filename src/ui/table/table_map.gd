@@ -168,7 +168,10 @@ func _lay_acetate(plane: Vector2) -> void:
 ## The terrain position under [param screen]; INF if the mouse is off the map sheet.
 func screen_to_terrain(screen: Vector2) -> Vector2:
 	var camera := get_viewport().get_camera_3d()
-	var hit: Variant = Plane(mesh.global_basis.y.normalized(), mesh.global_position).intersects_ray(
+	var up := mesh.global_basis.y.normalized()
+	# the acetate's height, where the pencil draws (the paper lies just under it)
+	var plane := Plane(up, mesh.global_position + up * ACETATE_LIFT_M)
+	var hit: Variant = plane.intersects_ray(
 		camera.project_ray_origin(screen), camera.project_ray_normal(screen)
 	)
 	if hit == null:
@@ -180,10 +183,10 @@ func screen_to_terrain(screen: Vector2) -> Vector2:
 	return map.map_to_terrain(uv * map.size)
 
 
-## The point on the table at terrain position [param pos_m].
+## The point on the map's acetate at terrain position [param pos_m].
 func terrain_to_world(pos_m: Vector2) -> Vector3:
 	var uv := map.terrain_to_map(pos_m) / map.size - Vector2(0.5, 0.5)
-	return mesh.to_global(Vector3(uv.x * _plane.size.x, 0.0, uv.y * _plane.size.y))
+	return mesh.to_global(Vector3(uv.x * _plane.size.x, ACETATE_LIFT_M, uv.y * _plane.size.y))
 
 
 ## Where terrain position [param pos_m] is on screen; INF if behind the camera or off screen.
