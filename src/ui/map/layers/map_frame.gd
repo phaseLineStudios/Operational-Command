@@ -121,7 +121,7 @@ func _draw_grid_numbers(font: Font) -> void:
 	for axis in 2:
 		var i := 0
 		while i * MapGrid.SQUARE_M < r.size[axis]:
-			var n := "%03d" % (start[axis] + i)
+			var n := "%03d" % posmod(start[axis] + i, 1000)  # 999 -> 000: the next 100 km square
 			var at := r.position[axis] + i * MapGrid.SQUARE_M
 			if axis == 0:
 				_number(font, n, Vector2(at, r.position.y - descent - 3.0), 0.5)

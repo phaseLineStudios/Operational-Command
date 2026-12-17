@@ -4,8 +4,9 @@ extends RefCounted
 ##
 ## The map is ruled in 100 m squares numbered from the map's
 ## [member TerrainData.grid_start_x] / [member TerrainData.grid_start_y]; both
-## numbers grow from the top-left corner. A 6-digit reference names a 100 m
-## square, 8 digits a 10 m square, 10 digits a 1 m square.
+## numbers grow from the top-left corner and run 999 -> 000 into the next 100 km square, as on
+## real sheets. A 6-digit reference names a 100 m square, 8 digits a 10 m square, 10 digits a
+## 1 m square.
 
 ## Side of one numbered grid square, in metres.
 const SQUARE_M := 100.0
@@ -36,8 +37,8 @@ static func to_position(reference: String, terrain: TerrainData) -> Vector2:
 	var east := digits.substr(0, half)
 	var north := digits.substr(half)
 	var pos := Vector2(
-		(east.substr(0, 3).to_int() - terrain.grid_start_x) * SQUARE_M,
-		(north.substr(0, 3).to_int() - terrain.grid_start_y) * SQUARE_M
+		posmod(east.substr(0, 3).to_int() - terrain.grid_start_x, 1000) * SQUARE_M,
+		posmod(north.substr(0, 3).to_int() - terrain.grid_start_y, 1000) * SQUARE_M
 	)
 	if half == 3:
 		return pos + Vector2.ONE * SQUARE_M * 0.5
@@ -48,7 +49,7 @@ static func to_position(reference: String, terrain: TerrainData) -> Vector2:
 static func _axis(v_m: float, start: int, per_axis: int) -> String:
 	var square := floori(v_m / SQUARE_M)
 	var offset := clampf(v_m - square * SQUARE_M, 0.0, SQUARE_M - 0.0001)
-	var n := start + square
+	var n := posmod(start + square, 1000)
 	match per_axis:
 		4:
 			n = n * 10 + floori(offset / 10.0)

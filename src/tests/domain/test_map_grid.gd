@@ -32,3 +32,11 @@ func test_round_trip_lands_in_same_square() -> void:
 func test_bad_reference_is_inf() -> void:
 	assert_bool(MapGrid.to_position("12345", _terrain).is_finite()).is_false()
 	assert_bool(MapGrid.to_position("", _terrain).is_finite()).is_false()
+
+
+func test_numbers_run_from_999_into_000_and_back() -> void:
+	_terrain.grid_start_x = 995
+	var p := Vector2(712, 40)  # square 7 from 995: 002
+	assert_str(MapGrid.to_reference(p, _terrain)).is_equal("002200")
+	assert_vector(MapGrid.to_position("002200", _terrain)).is_equal(Vector2(750, 50))
+	assert_str(MapGrid.to_reference(Vector2(450, 40), _terrain)).is_equal("999200")

@@ -10,6 +10,12 @@ func test_dash_patterns_cover_the_line_in_runs_and_dots() -> void:
 	assert_array(LineLayer.pattern_runs(7.0, PackedFloat32Array())).contains_exactly(
 		[Vector2(0, 7)]
 	)
+	# an odd pattern repeats twice (as in SVG): dash 6, gap 3, dot, gap 6, dash 3, gap 0 ...
+	var odd := LineLayer.pattern_runs(30.0, PackedFloat32Array([6.0, 3.0, 0.0]))
+	var expected := [
+		Vector2(0, 6), Vector2(9, 9), Vector2(15, 18), Vector2(18, 24), Vector2(27, 27)
+	]
+	assert_array(odd).contains_exactly(expected)
 	# a pattern with no length would never end: it draws solid
 	assert_array(LineLayer.pattern_runs(7.0, PackedFloat32Array([0.0, 0.0]))).contains_exactly(
 		[Vector2(0, 7)]

@@ -26,6 +26,8 @@ static func pattern_runs(length: float, pattern: PackedFloat32Array) -> Array[Ve
 		period += maxf(v, 0.0)
 	if pattern.size() < 2 or period <= 0.0:
 		return [Vector2(0.0, length)]
+	if pattern.size() % 2 == 1:  # an odd pattern repeats twice, so on and off keep their turns
+		pattern = pattern + pattern
 	var s := 0.0
 	var i := 0
 	while s < length:
@@ -48,7 +50,8 @@ func _rebuild() -> void:
 			return a.brush.z_index < b.brush.z_index
 	)
 	for l in _lines:
-		if l.brush.bridge_capacity_tons > 0.0:
+		# roads only: a dam carries traffic too, but is no bridge
+		if l.brush.bridge_capacity_tons > 0.0 and l.brush.road_bias < 1.0:
 			for span in model.water_crossings(l.line.points):
 				_bridges.append([l, span])
 
