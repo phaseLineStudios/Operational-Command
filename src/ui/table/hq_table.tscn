@@ -66,6 +66,7 @@
 [ext_resource type="PackedScene" path="res://ui/table/environment/tent_bulb.tscn" id="80_bulb"]
 [ext_resource type="Material" path="res://assets/models/tent/canvas.tres" id="81_canvas"]
 [ext_resource type="PackedScene" path="res://assets/models/card_box/card_box.gltf" id="82_cardbox"]
+[ext_resource type="Script" path="res://ui/table/protractor_print.gd" id="83_protractor_print"]
 [sub_resource type="BoxShape3D" id="BoxShape3D_qevx8"]
 size = Vector3(1, 0.75, 0.7)
 
@@ -612,6 +613,10 @@ collision_sounds = Array[AudioStream]([ExtResource("5_66gqg"), ExtResource("6_id
 shape = SubResource("BoxShape3D_of8da")
 
 [node name="Mesh" parent="PhysicsObjects/Protractor" instance=ExtResource("85_protractor")]
+
+[node name="ProtractorPrint" type="Node" parent="PhysicsObjects/Protractor"]
+unique_name_in_owner = true
+script = ExtResource("83_protractor_print")
 
 [node name="PenBlack" type="RigidBody3D" parent="PhysicsObjects"]
 unique_name_in_owner = true

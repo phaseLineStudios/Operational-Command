@@ -35,6 +35,7 @@ var _spotted: Dictionary[SimUnit, bool] = {}
 @onready var pause: PauseMenu = %PauseMenu
 @onready var combat_sounds: CombatSounds = %CombatSounds
 @onready var sim_overlay: SimOverlay = %SimOverlay
+@onready var protractor_print: ProtractorPrint = %ProtractorPrint
 
 
 func _ready() -> void:
@@ -67,6 +68,7 @@ func play(
 	loading.say("Initializing terrain")
 	await _next_step()
 	map.show_terrain(world.terrain)
+	protractor_print.print_for(map.print_scale)
 	map.map.show_drawings(scenario.drawings)
 	drawing.show_scenario(scenario.drawings)
 	sky.set_weather(scenario.weather, scenario.start_time.get_slice("-", 1).to_int())

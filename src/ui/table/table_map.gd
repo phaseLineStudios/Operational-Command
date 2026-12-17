@@ -38,6 +38,9 @@ const TAPE_SIZE_M := Vector3(0.05, 0.0003, 0.019)
 ## white paper looks white and the inks match the printed sheet.
 @export var map_white_balance := Color(0.88, 0.97, 1.12)
 
+## The sheet's scale on the table: ground metres per metre of sheet (set by [method show_terrain]).
+var print_scale := 0.0
+
 var _plane: PlaneMesh
 var _max_plane := Vector2.ZERO
 # Where the largest sheet lies; smaller ones keep its near edge, at the table's edge.
@@ -97,7 +100,8 @@ func show_terrain(model: TerrainModel) -> void:
 	_plane.size = fit_size / Vector2(absf(mesh.scale.x), absf(mesh.scale.z))
 	mesh.position = _home + Vector3(0.0, 0.0, (_max_plane.y - fit_size.y) * 0.5)
 	_material.set_shader_parameter("sheet_m", fit_size)
-	map.set_print_scale(map.size.x / fit_size.x)  # map px are terrain metres
+	print_scale = map.size.x / fit_size.x  # map px are terrain metres
+	map.set_print_scale(print_scale)
 	_lay_acetate(fit_size / Vector2(absf(mesh.scale.x), absf(mesh.scale.z)))
 	refresh()
 
