@@ -84,6 +84,8 @@ func _ready() -> void:
 		_sound = AudioStreamPlayer3D.new()
 		_sound.bus = &"SFX"
 		add_child(_sound)
+	if inspect_light > 0.0:
+		_make_reading_light()
 
 
 ## Where to hold it, in local space, when it was clicked at [param hit_position].
@@ -125,17 +127,8 @@ func start_inspect(camera: Camera3D) -> void:
 	_inspect_camera = camera
 	_pre_inspect = global_transform
 	freeze = true
-	if inspect_light > 0.0:
-		_read_layer(true)
-		_light = OmniLight3D.new()
-		_light.light_energy = inspect_light
-		_light.light_color = Color(1.0, 0.86, 0.7)
-		_light.light_specular = 0.2
-		_light.light_cull_mask = READ_LAYER
-		_light.light_volumetric_fog_energy = 0.0
-		_light.omni_range = 0.6
-		_light.position = Vector3(0.0, 0.3, 0.05)  # in front of the page, a little above
-		add_child(_light)
+	if _light:
+		_light.visible = true
 
 
 ## Put it back where it was before it was inspected.
@@ -146,16 +139,26 @@ func end_inspect() -> void:
 	global_transform = _pre_inspect
 	global_rotation_degrees = held_rotation
 	if _light:
-		_light.queue_free()
-		_light = null
-		_read_layer(false)
+		_light.visible = false
 
 
-## Put every mesh of the prop on [constant READ_LAYER] (as well as its own) or take it off.
-func _read_layer(on: bool) -> void:
+## Its reading light: shown while it is held up, lighting only [constant READ_LAYER], which
+## its meshes are on from the start (meshes added later take their parent's layers). Nothing
+## changes but the light's visibility at runtime: freeing a light just after its geometry
+## changed layers crashes Godot 4.7's renderer.
+func _make_reading_light() -> void:
 	for node in find_children("*", "GeometryInstance3D", true, false):
-		var g := node as GeometryInstance3D
-		g.layers = (g.layers | READ_LAYER) if on else (g.layers & ~READ_LAYER)
+		(node as GeometryInstance3D).layers |= READ_LAYER
+	_light = OmniLight3D.new()
+	_light.light_energy = inspect_light
+	_light.light_color = Color(1.0, 0.86, 0.7)
+	_light.light_specular = 0.2
+	_light.light_cull_mask = READ_LAYER
+	_light.light_volumetric_fog_energy = 0.0
+	_light.omni_range = 0.45  # the page held up, not the ones on the table
+	_light.position = Vector3(0.0, 0.3, 0.05)  # in front of the page, a little above
+	_light.visible = false
+	add_child(_light)
 
 
 ## Whether it is held up in front of the camera.

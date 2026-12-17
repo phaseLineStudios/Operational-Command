@@ -94,6 +94,7 @@ func setup(
 	_material.set_shader_parameter(&"sheet_length", length)
 	material_override = _material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	layers = paper.layers  # lit like its page (a reading light's layer)
 	visible = false
 	paper.add_child(self)
 
