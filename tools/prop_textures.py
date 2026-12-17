@@ -433,7 +433,7 @@ def _blur(a: np.ndarray, sigma: float) -> np.ndarray:
 def _field_use(xx, yy, n, noise, rng) -> np.ndarray:
     """Grime from weeks in the field, for map_wear.png's R: uneven toning, thumb and finger
     prints where the sheet is held, greasy smears, flecks of mud."""
-    grime = np.clip(noise(220) * 0.12 + 0.16, 0, 1) + np.clip(noise(60) - 1.2, 0, 1) * 0.35
+    grime = np.clip(noise(220) * 0.12 + 0.16, 0, 1) + np.clip(noise(60) - 1.5, 0, 1) * 0.18
     for _ in range(22):  # prints, mostly where hands hold the sheet: near the edges
         t, inset = rng.uniform(0.04, 0.96), abs(rng.normal(0.0, 0.05)) + 0.01
         cx, cy = [(t, inset), (t, 1 - inset), (inset, t), (1 - inset, t)][rng.integers(4)]
@@ -457,7 +457,7 @@ def _field_use(xx, yy, n, noise, rng) -> np.ndarray:
         x, y = rng.uniform(0, n, 2)
         a, ln = rng.uniform(0, np.pi), rng.uniform(0.04, 0.15) * n
         draw.line([(x, y), (x + np.cos(a) * ln, y + np.sin(a) * ln)],
-                  fill=int(rng.uniform(70, 130)), width=int(rng.uniform(0.012, 0.03) * n))
+                  fill=int(rng.uniform(45, 90)), width=int(rng.uniform(0.012, 0.03) * n))
     smear = np.asarray(smear.filter(ImageFilter.GaussianBlur(n * 0.008))).astype(np.float32) / 255
     grime += smear * np.clip(0.7 + 0.3 * noise(16), 0, 1)
     # flecks of mud, thickest along the near edge where boots and kit come by

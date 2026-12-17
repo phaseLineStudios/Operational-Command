@@ -16,6 +16,8 @@ uniform float contrast : hint_range(0.0, 2.0) = 1.0;
 uniform float unshaded : hint_range(0.0, 1.0) = 0.0;
 // Cancels part of the tent bulb's warm light on the sheet, so its inks read as printed.
 uniform vec3 white_balance = vec3(1.0);
+// A thin film of dirt over the whole sheet, ink and all: months of handling brown it.
+uniform vec3 dirt_film : source_color = vec3(0.95, 0.9, 0.81);
 // The sheet's size in metres (the plane's), for crease widths and the curl.
 uniform vec2 sheet_m = vec2(0.6, 0.45);
 // How far the creases stand up or sink, and how far the corners lift, in metres.
@@ -56,7 +58,7 @@ void fragment() {
 	vec3 paper = paper_color;
 	paper = mix(paper, paper * vec3(0.78, 0.64, 0.46), wear.b * 0.7);  // coffee, rain
 	// field grime lies over paper and ink alike
-	vec3 soil = mix(vec3(1.0), vec3(0.6, 0.52, 0.42), wear.r);
+	vec3 soil = mix(vec3(1.0), vec3(0.6, 0.52, 0.42), wear.r) * dirt_film;
 	// a crease leaves a fine dark line in the paper where it was pressed
 	float fold_u = min(min(abs(UV.x - 0.25), abs(UV.x - 0.5)), abs(UV.x - 0.75)) * sheet_m.x;
 	float fold_v = abs(UV.y - 0.5) * sheet_m.y;
