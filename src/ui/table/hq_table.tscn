@@ -528,8 +528,9 @@ physics_material_override = SubResource("PhysicsMaterial_cx6my")
 continuous_cd = true
 script = ExtResource("1_oof4l")
 inspect_enabled = true
-inspect_offset = Vector3(0, 0, -0.19)
+inspect_offset = Vector3(0, 0, -0.16)
 inspect_rotation = Vector3(90, 0, 0)
+inspect_light = 0.5
 
 [node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/IntelDoc"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00175, -0.01345)
@@ -546,8 +547,9 @@ physics_material_override = SubResource("PhysicsMaterial_cx6my")
 continuous_cd = true
 script = ExtResource("1_oof4l")
 inspect_enabled = true
-inspect_offset = Vector3(0, 0, -0.19)
+inspect_offset = Vector3(0, 0, -0.16)
 inspect_rotation = Vector3(90, 0, 0)
+inspect_light = 0.5
 
 [node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/TranscriptDoc"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00175, -0.01345)
@@ -564,8 +566,9 @@ physics_material_override = SubResource("PhysicsMaterial_cx6my")
 continuous_cd = true
 script = ExtResource("1_oof4l")
 inspect_enabled = true
-inspect_offset = Vector3(0, 0, -0.19)
+inspect_offset = Vector3(0, 0, -0.16)
 inspect_rotation = Vector3(90, 0, 0)
+inspect_light = 0.5
 
 [node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/BriefingDoc"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00175, -0.01345)
@@ -582,8 +585,9 @@ physics_material_override = SubResource("PhysicsMaterial_cx6my")
 continuous_cd = true
 script = ExtResource("86_manual")
 inspect_enabled = true
-inspect_offset = Vector3(0.06, 0, -0.19)
+inspect_offset = Vector3(0.06, 0, -0.16)
 inspect_rotation = Vector3(90, 0, 0)
+inspect_light = 0.5
 turn_sounds = Array[AudioStream]([ExtResource("69_flip1"), ExtResource("69_flip2"), ExtResource("69_flip3"), ExtResource("69_flip4")])
 
 [node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/FieldManual"]

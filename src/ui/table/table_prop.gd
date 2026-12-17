@@ -9,6 +9,8 @@ const PAPER_SURFACE := 3
 const LAYER := 2
 ## How far past the paper's top edge a click still lands on the pages turned over the clip.
 const OVER_CLIP_M := 0.07
+## Render layer of a prop held up to read: its reading light lights only this layer.
+const READ_LAYER := 1 << 19
 
 ## Rotation (degrees) while held.
 @export var held_rotation := Vector3.ZERO
@@ -36,6 +38,9 @@ const OVER_CLIP_M := 0.07
 @export var inspect_rotation := Vector3.ZERO
 ## How quickly it moves into the inspect pose (0 jumps).
 @export var inspect_smooth := 14.0
+## Energy of a small warm light on it while it is held up to read, as if under the bulb; it
+## lights nothing else (0: none).
+@export var inspect_light := 0.0
 
 @export_group("Document Input")
 ## A document's page: clicks on the paper while inspected go to this viewport.
@@ -63,6 +68,7 @@ var _last_sound_s := 0.0
 var _impulse := 0.0
 var _inspect_camera: Camera3D
 var _pre_inspect: Transform3D
+var _light: OmniLight3D
 
 
 func _enter_tree() -> void:
@@ -119,6 +125,17 @@ func start_inspect(camera: Camera3D) -> void:
 	_inspect_camera = camera
 	_pre_inspect = global_transform
 	freeze = true
+	if inspect_light > 0.0:
+		_read_layer(true)
+		_light = OmniLight3D.new()
+		_light.light_energy = inspect_light
+		_light.light_color = Color(1.0, 0.86, 0.7)
+		_light.light_specular = 0.2
+		_light.light_cull_mask = READ_LAYER
+		_light.light_volumetric_fog_energy = 0.0
+		_light.omni_range = 0.6
+		_light.position = Vector3(0.0, 0.3, 0.05)  # in front of the page, a little above
+		add_child(_light)
 
 
 ## Put it back where it was before it was inspected.
@@ -128,6 +145,17 @@ func end_inspect() -> void:
 	_inspect_camera = null
 	global_transform = _pre_inspect
 	global_rotation_degrees = held_rotation
+	if _light:
+		_light.queue_free()
+		_light = null
+		_read_layer(false)
+
+
+## Put every mesh of the prop on [constant READ_LAYER] (as well as its own) or take it off.
+func _read_layer(on: bool) -> void:
+	for node in find_children("*", "GeometryInstance3D", true, false):
+		var g := node as GeometryInstance3D
+		g.layers = (g.layers | READ_LAYER) if on else (g.layers & ~READ_LAYER)
 
 
 ## Whether it is held up in front of the camera.

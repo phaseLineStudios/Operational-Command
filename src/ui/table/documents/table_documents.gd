@@ -148,8 +148,8 @@ func _make_page(prop: TableProp, flip: Vector2) -> DocumentFace:
 
 
 ## A sheet over [param board]'s paper hinged where its clip's jaw rests on the paper; at rest it
-## lies over the clip (clear of it) and the board's top edge, then down on the table past it or,
-## held up, down the board's back.
+## drapes over the clip ([method PageFlip.drape]): down onto the table past the board's top, or
+## held up, hanging behind it.
 func _sheet(board: MeshInstance3D, paper: ShaderMaterial) -> PageFlip:
 	var mesh := board.mesh as ArrayMesh
 	var page: PackedVector3Array = mesh.surface_get_arrays(PAPER_SURFACE)[Mesh.ARRAY_VERTEX]
@@ -163,7 +163,6 @@ func _sheet(board: MeshInstance3D, paper: ShaderMaterial) -> PageFlip:
 			jaw = maxf(jaw, v.z)
 	var sheet := PageFlip.new()
 	sheet.setup(board, PAPER_SURFACE, paper, PageFlip.Hinge.FAR, jaw - far + HINGE_AHEAD_M)
-	# on the table it lies down on the table past the board (the board's underside is y 0)
 	var to_sheet := sheet.transform.affine_inverse()
 	var over := _over_clip(clip, to_sheet)
 	var edge := INF  # the board's top edge and its underside, in the sheet's frame
@@ -173,24 +172,10 @@ func _sheet(board: MeshInstance3D, paper: ShaderMaterial) -> PageFlip:
 		var q := to_sheet * v
 		edge = minf(edge, q.z)
 		under = minf(under, q.y)
-	var lie := over.duplicate()
-	lie.append_array(
-		[
-			Vector2(edge - 0.004, 0.0035),
-			Vector2(edge - 0.012, under + 0.0003),
-			Vector2(edge - 0.3, under + 0.0003)
-		]
-	)
-	var hang := over.duplicate()
-	hang.append_array(
-		[
-			Vector2(edge - 0.006, 0.0),
-			Vector2(edge - 0.003, under - 0.002),
-			Vector2(edge + 0.3, under - 0.002)
-		]
-	)
+	var length := sheet.mesh.get_aabb().size.z
+	sheet.rest_shape = func(g: Vector2) -> PackedVector2Array:
+		return PageFlip.drape(over, g, edge, under, length)
 	sheet.follow_gravity = true  # turned pages hang down the back of a clipboard held up
-	sheet.rest_poses(lie, hang)
 	return sheet
 
 

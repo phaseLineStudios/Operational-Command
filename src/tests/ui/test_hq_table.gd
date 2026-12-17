@@ -81,12 +81,30 @@ func test_turned_pages_bend_at_the_jaw_and_clear_the_clip() -> void:
 		var hinge := jaw + TableDocuments.HINGE_AHEAD_M
 		assert_float(sheet.position.z).is_equal_approx(hinge, 0.0001)
 		assert_float(sheet.mesh.get_aabb().size.z).is_equal_approx(near - hinge, 0.0001)
-		for hanging: bool in [false, true]:  # the pile passes over every point of the clip
-			var pose := sheet.pose(hanging)
-			for v in clip:
+		var board_verts: PackedVector3Array = mesh.surface_get_arrays(0)[0]
+		var slab := AABB(board_verts[0] - sheet.position, Vector3.ZERO)
+		for v in board_verts:
+			slab = slab.expand(v - sheet.position)
+		# lying on the table, and held up to read (top up, tilted back with the camera): turned
+		# pages lie past the top, or are held against the back
+		for gravity: Vector2 in [Vector2(0.0, -1.0), Vector2(0.87, -0.5)]:
+			var pose := sheet.rest_points(gravity)
+			for v in clip:  # it passes over every point of the clip
 				var q := v - sheet.position
 				if q.z < -0.0005 and q.y > 0.0:
 					assert_float(_height_at(pose, q.z)).is_greater(q.y)
+			for p in pose.slice(4):  # and never through the board
+				var inside := (
+					p.x > slab.position.z
+					and p.x < slab.end.z
+					and p.y > slab.position.y
+					and p.y < -0.0005
+				)
+				(
+					assert_bool(inside)
+					. override_failure_message("through the board at %s" % p)
+					. is_false()
+				)
 		assert_bool(sheet.visible).is_false()  # nothing turned over yet
 
 

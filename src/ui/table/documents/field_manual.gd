@@ -53,11 +53,11 @@ func _ready() -> void:
 	_flip = PageFlip.new()
 	_flip.setup(body, PAGE_SURFACE, right, PageFlip.Hinge.LEFT)
 	var lift := LEFT_PAGE_LIFT_M
-	_flip.rest_poses(  # a tight fold up at the spine, then flat on the left page
-		PackedVector2Array(
-			[Vector2.ZERO, Vector2(0.0, 0.0025), Vector2(-0.0035, lift), Vector2(-0.3, lift)]
-		)
+	# a tight fold up at the spine, then flat on the left page
+	var leaf := PackedVector2Array(
+		[Vector2.ZERO, Vector2(0.0, 0.0025), Vector2(-0.0035, lift), Vector2(-0.3, lift)]
 	)
+	_flip.rest_shape = func(_g: Vector2) -> PackedVector2Array: return leaf
 	_turn_sound = AudioStreamPlayer3D.new()
 	_turn_sound.bus = &"SFX"
 	add_child(_turn_sound)
