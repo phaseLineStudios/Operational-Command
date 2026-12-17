@@ -10,9 +10,9 @@ func test_roamers_take_the_longest_round_length_that_fits() -> void:
 
 
 func test_a_roamer_is_true_to_the_sheet() -> void:
-	# 100 m on a 1:6,100 sheet is 16.4 mm of plastic; the face is PRINT_M wide
+	# 100 m on a 1:6,100 sheet is 16.4 mm of plastic; the face is PLATE_M wide
 	var px := ProtractorFace.ground_px(100.0, 6100.0, 2048.0)
-	assert_float(px / 2048.0 * ProtractorFace.PRINT_M).is_equal_approx(100.0 / 6100.0, 1e-6)
+	assert_float(px / 2048.0 * ProtractorFace.PLATE_M).is_equal_approx(100.0 / 6100.0, 1e-6)
 
 
 func test_scales_print_with_thousands_grouped() -> void:

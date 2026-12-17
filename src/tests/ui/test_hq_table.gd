@@ -105,6 +105,45 @@ func test_turned_pages_bend_at_the_jaw_and_clear_the_clip() -> void:
 		assert_bool(sheet.visible).is_false()  # nothing turned over yet
 
 
+func test_protractor_is_cut_through_where_its_holes_are() -> void:
+	var pp: ProtractorPrint = _table.get_node("%ProtractorPrint")
+	await get_tree().process_frame  # the plate is cut a frame after the map loads
+	var mi: MeshInstance3D = (
+		_table
+		. get_node("%Protractor")
+		. get_node("Mesh")
+		. find_children("*", "MeshInstance3D", true, false)[0]
+	)
+	var plate := ArrayMesh.new()
+	plate.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(0))
+	var faces := plate.get_faces()
+	# straight down through the pin hole, the centre hole, a corner and a roamer: no plastic;
+	# through the mil scale: plastic
+	for at: Array in [
+		[Vector2(0.5, 0.23), false],
+		[Vector2(0.5, 0.5), false],
+		[Vector2(0.002, 0.002), false],
+		[Vector2(0.7, 0.7), false],
+		[Vector2(0.5, 0.03), true],
+	]:
+		var uv: Vector2 = at[0]
+		var p := pp.uv_to_local(uv)
+		var hit := _ray_hits(faces, p + Vector3.UP, Vector3.DOWN)
+		assert_bool(hit).override_failure_message("plastic at %s" % uv).is_equal(at[1])
+	var prop: TableProp = _table.get_node("%Protractor")
+	assert_object(prop.footprint).is_not_null()
+
+
+func _ray_hits(faces: PackedVector3Array, from: Vector3, dir: Vector3) -> bool:
+	for i in range(0, faces.size(), 3):
+		if (
+			Geometry3D.ray_intersects_triangle(from, dir, faces[i], faces[i + 1], faces[i + 2])
+			!= null
+		):
+			return true
+	return false
+
+
 func test_drop_marker_shows_where_a_carried_prop_lands() -> void:
 	var marker := DropMarker.new()
 	add_child(marker)

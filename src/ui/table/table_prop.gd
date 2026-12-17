@@ -61,6 +61,9 @@ const READ_LAYER := 1 << 19
 
 ## Off while the table is set up, so props settling on load stay quiet.
 var sounds_enabled := false
+## Its outline seen from above over its collision box (alpha: solid), for the shadow a
+## [DropMarker] casts while it is carried; null for a plain soft box.
+var footprint: Texture2D
 
 var _origin: Transform3D
 var _sound: AudioStreamPlayer3D

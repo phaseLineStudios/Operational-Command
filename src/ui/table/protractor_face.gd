@@ -3,10 +3,13 @@ extends Control
 ## The face printed on the table's protractor, laid out like a military triangle scale
 ## protractor: mils round the edge, degrees and (in red) back azimuths inside them, a cross with
 ## N E S W, and three triangular coordinate scales (roamers) drawn at the map sheet's own scale,
-## so they measure off the sheet on the table. Drawn once into a texture ([ProtractorPrint]).
+## so they measure off the sheet on the table. The roamers and two round holes are cut through
+## the plastic ([method holes]). Drawn once into a texture ([ProtractorPrint]).
 
-## Side of the print on the plate, in metres.
-const PRINT_M := 0.097
+## Side of the plate, which the print covers edge to edge, in metres.
+const PLATE_M := 0.1
+## Radius of the plate's rounded corners, as a share of its side.
+const CORNER := 0.04
 ## Lengths a roamer's legs may take, in ground metres.
 const NICE_M: Array[float] = [
 	25.0, 50.0, 100.0, 200.0, 250.0, 500.0, 1000.0, 2000.0, 2500.0, 5000.0, 10000.0
@@ -27,6 +30,9 @@ const RED := Color(0.76, 0.1, 0.17)
 const FONT := preload("res://assets/fonts/ibm_plex_sans_condensed/IBMPlexSansCondensed-Medium.ttf")
 # gdlint: enable=max-line-length
 
+## Gap between a roamer's scales and the edge of its cut, as a share of the face.
+const CUT_GAP := 0.006
+
 ## The map sheet's scale: ground metres per metre of sheet.
 var sheet_scale := 50000.0
 
@@ -44,7 +50,51 @@ static func nice_length(paper_m: float, scale: float) -> float:
 ## [param ground_m] ground metres in px on a face [param face_px] wide, for a sheet at
 ## [param scale].
 static func ground_px(ground_m: float, scale: float, face_px: float) -> float:
-	return ground_m / scale / PRINT_M * face_px
+	return ground_m / scale / PLATE_M * face_px
+
+
+## The holes cut through the plate, in px on a face [param face_px] wide for a sheet at
+## [param scale]: the three roamers, the centre hole and the pin hole above it.
+static func holes(scale: float, face_px: float) -> Array[PackedVector2Array]:
+	var s := face_px
+	var out: Array[PackedVector2Array] = []
+	for r in ROAMERS:
+		var share: Vector2 = r[0]
+		var paper_m: float = r[1]
+		var corner := share * s
+		var leg := ground_px(nice_length(paper_m, scale), scale, s)
+		var gap := s * CUT_GAP
+		out.append(
+			PackedVector2Array(
+				[
+					corner + Vector2(-gap, -gap),
+					corner + Vector2(-leg, -gap),
+					corner + Vector2(-gap, -leg)
+				]
+			)
+		)
+	var c := Vector2.ONE * s * 0.5
+	out.append(_circle(c, s * 0.009))
+	out.append(_circle(c + Vector2.UP * s * 0.27, s * 0.033))
+	return out
+
+
+## What the plate's rounded corners cut off its square, in px on a face [param face_px] wide:
+## for each corner the corner square less its quarter circle.
+static func corners(face_px: float) -> Array[PackedVector2Array]:
+	var r := face_px * CORNER
+	var out: Array[PackedVector2Array] = []
+	for k in 4:
+		var sx := 1.0 if k & 1 else -1.0
+		var sy := 1.0 if k & 2 else -1.0
+		var tip := Vector2.ONE * face_px * 0.5 + Vector2(sx, sy) * face_px * 0.5
+		var centre := tip - Vector2(sx, sy) * r
+		var poly := PackedVector2Array([tip + Vector2(sx, sy) * r * 0.01])  # just past the tip
+		for i in 13:  # the quarter circle from one side to the other
+			var t := PI * 0.5 * i / 12.0
+			poly.append(centre + Vector2(sx * cos(t), sy * sin(t)) * r)
+		out.append(poly)
+	return out
 
 
 ## [param n] with thousands separated by commas ("6,100").
@@ -62,6 +112,8 @@ func _draw() -> void:
 	_mils(s)
 	_degrees(s)
 	_cross(s)
+	for h in holes(sheet_scale, s):  # the cut edges
+		draw_polyline(h + PackedVector2Array([h[0]]), INK, s * 0.0024, true)
 	for r in ROAMERS:
 		var corner: Vector2 = r[0]
 		var paper_m: float = r[1]
@@ -82,9 +134,8 @@ func _draw() -> void:
 # rays from the centre to the outer border.
 func _mils(s: float) -> void:
 	var c := Vector2.ONE * s * 0.5
-	var edge := s * 0.012
+	var edge := 0.0  # from the plate's edge
 	var inner := s * 0.085
-	draw_rect(Rect2(Vector2.ONE * edge, Vector2.ONE * (s - 2.0 * edge)), INK, false, s * 0.005)
 	draw_rect(Rect2(Vector2.ONE * inner, Vector2.ONE * (s - 2.0 * inner)), INK, false, s * 0.0035)
 	var fs := roundi(s * 0.024)
 	for m in range(0, 6400, 20):
@@ -116,7 +167,7 @@ func _degrees(s: float) -> void:
 			_along_edge(str((d + 180) % 360), row, dir, fs, RED)
 
 
-# The cross through the centre with N E S W at its ends, the centre hole and the pin hole.
+# The cross through the centre with N E S W at its ends.
 func _cross(s: float) -> void:
 	var c := Vector2.ONE * s * 0.5
 	var reach := s * 0.5 - s * 0.17
@@ -130,8 +181,6 @@ func _cross(s: float) -> void:
 		var letter: String = p[0]
 		var dir: Vector2 = p[1]
 		_text(letter, c + dir * (reach + s * 0.02) + Vector2(0, fs * 0.35), fs, INK)
-	draw_arc(c, s * 0.009, 0.0, TAU, 32, INK, w, true)
-	draw_arc(c + Vector2.UP * s * 0.27, s * 0.033, 0.0, TAU, 64, INK, w, true)
 
 
 # A roamer: a triangle cut out of the plastic, its right angle at [param corner] (px), legs of
@@ -139,11 +188,6 @@ func _cross(s: float) -> void:
 func _roamer(corner: Vector2, ground_m: float) -> void:
 	var s := size.x
 	var leg := ground_px(ground_m, sheet_scale, s)
-	var gap := s * 0.006  # the cut sits just inside the scales
-	var cut := [
-		corner + Vector2(-gap, -gap), corner + Vector2(-leg, -gap), corner + Vector2(-gap, -leg)
-	]
-	draw_polyline(PackedVector2Array(cut + [cut[0]]), INK, s * 0.0024, true)
 	var w := s * 0.002
 	draw_line(corner, corner + Vector2.LEFT * leg, INK, w, true)
 	draw_line(corner, corner + Vector2.UP * leg, INK, w, true)
@@ -172,6 +216,14 @@ func _roamer(corner: Vector2, ground_m: float) -> void:
 	draw_line(at + Vector2(-bar, name_fs * 0.3), at + Vector2(bar, name_fs * 0.3), INK, w, true)
 	_text(grouped(roundi(sheet_scale)), at + Vector2(0, name_fs * 1.25), name_fs, INK)
 	_text("METERS", at + Vector2(0, name_fs * 2.4), name_fs, INK)
+
+
+# A circle of [param r] round [param c] as a polygon.
+static func _circle(c: Vector2, r: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in 48:
+		out.append(c + Vector2.RIGHT.rotated(TAU * i / 48.0) * r)
+	return out
 
 
 # Distance from the face's centre along [param dir] to a square [param half] from it.

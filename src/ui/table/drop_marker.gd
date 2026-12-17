@@ -1,16 +1,19 @@
 class_name DropMarker
 extends Decal
 ## Where a carried prop will land: its footprint (its collision shapes as it is turned now) as a
-## soft shadow on whatever lies straight below it, the table, the map or another prop.
+## soft shadow on whatever lies straight below it, the table, the map or another prop. A prop
+## with a [member TableProp.footprint] (holes, rounded corners) casts that shape instead.
 
 ## How far below the prop the shadow reaches.
 const REACH_M := 0.6
 ## Margin round the footprint, in metres.
 const MARGIN_M := 0.002
 
+var _soft := _soft_rect()
+
 
 func _init() -> void:
-	texture_albedo = _soft_rect()
+	texture_albedo = _soft
 	modulate = Color(0.0, 0.0, 0.0, 0.55)
 	upper_fade = 0.0
 	lower_fade = 0.0
@@ -37,6 +40,7 @@ func track(prop: TableProp) -> void:
 	centre.y = lo.y - MARGIN_M - REACH_M / 2.0  # the box ends just under the prop
 	global_transform = Transform3D(frame, centre)
 	size = Vector3(hi.x - lo.x + 2.0 * MARGIN_M, REACH_M, hi.z - lo.z + 2.0 * MARGIN_M)
+	texture_albedo = prop.footprint if prop.footprint else _soft
 	visible = true
 
 
