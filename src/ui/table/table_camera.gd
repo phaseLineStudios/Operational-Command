@@ -6,6 +6,10 @@ extends Node
 ## the point stays under the mouse) and back out. The player's camera speed and smoothing
 ## (settings) scale and switch the movement.
 
+## Physics layers the zoomed camera keeps clear of: the table and what is fixed on it (props
+## that are picked up, on [constant TableProp.LAYER], are not in the way).
+const SOLID_MASK := 1
+
 ## Movement speed in metres per second along x (sideways) and z (towards the table).
 @export var move_speed := Vector2(12.0, 12.0)
 ## How quickly the camera catches up with where it is heading (higher is snappier).
@@ -22,6 +26,13 @@ extends Node
 @export var zoom_min_distance_m := 0.12
 ## Farthest the camera moves in from its place over the table, in metres.
 @export var zoom_max_m := 0.6
+## Least room the zoomed camera keeps from the table and anything standing on it, in metres
+## (more than the camera's near plane reaches, so nothing is cut open).
+@export var zoom_clearance_m := 0.08
+
+## While true (a prop is held up to read in front of the camera) the camera stays on its plane
+## and the wheel does not zoom; the zoom comes back after.
+var zoom_paused := false
 
 var _half := Vector2.ZERO
 # The camera's place on the bounds plane, smoothed; the zoom moves it off the plane.
@@ -59,15 +70,15 @@ func _physics_process(delta: float) -> void:
 	_target = _clamped(_target)
 	var k := _damp(move_smooth if _smooth else 0.0, delta)
 	_base = _clamped(_base.lerp(_target, k))
-	_zoom_now = _zoom_now.lerp(_zoom, k)
-	camera.global_position = _base + _zoom_now
+	_zoom_now = _zoom_now.lerp(Vector3.ZERO if zoom_paused else _zoom, k)
+	camera.global_position = _clear(_base + _zoom_now)
 	var tilt_k := tilt_smooth if _smooth else 0.0
 	camera.rotation.x = lerpf(camera.rotation.x, _tilt(), _damp(tilt_k, delta))
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
-	if mb == null or not mb.pressed:
+	if mb == null or not mb.pressed or zoom_paused:
 		return
 	if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 		zoom_in(mb.position)
@@ -99,6 +110,27 @@ func zoom_out() -> void:
 	_zoom *= 1.0 - zoom_step
 	if _zoom.length() < 0.005:
 		_zoom = Vector3.ZERO
+
+
+# [param pos] kept [member zoom_clearance_m] short of anything solid (the table, the radio ...)
+# between the camera's place on the plane and it, and that far above whatever is under it.
+func _clear(pos: Vector3) -> Vector3:
+	var off := pos - _base
+	if off.length() < 0.001:
+		return pos
+	var space := camera.get_world_3d().direct_space_state
+	var dir := off.normalized()
+	var reach := pos + dir * zoom_clearance_m
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(_base, reach, SOLID_MASK))
+	if not hit.is_empty():
+		var at: Vector3 = hit["position"]
+		pos = at - dir * zoom_clearance_m
+	var below := pos + Vector3.DOWN * zoom_clearance_m
+	hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(pos, below, SOLID_MASK))
+	if not hit.is_empty():
+		var floor_at: Vector3 = hit["position"]
+		pos.y = floor_at.y + zoom_clearance_m
+	return pos
 
 
 ## Take camera speed and smoothing from [param cfg].

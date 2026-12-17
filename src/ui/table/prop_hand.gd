@@ -14,6 +14,7 @@ var _point := Vector3.INF
 var _resume_drag := false
 var _marker := DropMarker.new()
 
+@onready var cameras: TableCamera = %CameraController
 @onready var camera: Camera3D = %CameraController.get_node("CameraBounds/Camera")
 @onready var bounds: MeshInstance3D = $InteractionBounds
 
@@ -81,6 +82,8 @@ func _inspect_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	# a page held up hangs in front of the camera: zoomed in, it would sink into the table
+	cameras.zoom_paused = _held != null and _held.is_inspecting()
 	var landing := _held != null and not _held.is_inspecting()
 	_marker.track(_held if landing and not _held.snap_to_origin_position else null)
 	if not landing:
