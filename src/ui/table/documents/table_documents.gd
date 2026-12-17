@@ -2,19 +2,18 @@ class_name TableDocuments
 extends Node
 ## The three clipboards on the table: intel summary, radio transcript and the briefing as a
 ## FRAGO. Each page is drawn in its own viewport and printed onto the clipboard's paper
-## (paper.gdshader); clicks on an inspected clipboard turn its pages, and a turned page flips over
-## the clip ([PageFlip]) drawn in one more viewport shared by all three.
+## (paper.gdshader); clicks on an inspected clipboard turn its pages. A turned page flips over
+## the clip ([PageFlip], its page drawn in one more viewport shared by all three) and stays
+## there with the others turned before it, a pile over the clip.
 
 ## Paper surface of the clipboard model.
 const PAPER_SURFACE := TableProp.PAPER_SURFACE
-## Page viewport size in pixels.
-const PAGE_PX := 2048
+## The clip's surface of the clipboard model.
+const CLIP_SURFACE := 1
+## A turned page bends this far in front of where the clip's jaw rests on the paper.
+const HINGE_AHEAD_M := 0.001
 ## Transcript entries kept; older ones drop off.
 const MAX_TRANSCRIPT := 50
-const DOCUMENT_FACE := preload("res://ui/table/documents/document_face.tscn")
-const PAPER_SHADER := preload("res://ui/table/documents/paper.gdshader")
-const PAPER_ALBEDO := preload("res://assets/textures/paper/paper_diff.png")
-const PAPER_NORMAL := preload("res://assets/textures/paper/paper_nor.png")
 const INTEL_HEADER := "[center][b]INTELLIGENCE SUMMARY[/b][/center]\n"
 ## Width of intel images on the page, in page pixels.
 const INTEL_IMAGE_PX := 1400
@@ -32,7 +31,8 @@ const OBJECTIVE_MARKS: Dictionary[MissionObjectives.State, String] = {
 @export var turn_sounds: Array[AudioStream] = []
 
 var _faces: Dictionary[TableProp, DocumentFace] = {}
-var _flips: Dictionary[TableProp, PageFlip] = {}
+var _flips: Dictionary[TableProp, PageFlip] = {}  # the page turning
+var _piles: Dictionary[TableProp, PageFlip] = {}  # the pages turned over, at rest
 var _flip_face: DocumentFace  # draws the page a flip carries
 var _entries := PackedStringArray()
 var _mission: Mission
@@ -48,12 +48,12 @@ func show_mission(mission: Mission, p_briefing: Briefing) -> void:
 	var sheets: Array[TableProp] = [intel, transcript, briefing]
 	for i in sheets.size():
 		_faces[sheets[i]] = _make_page(sheets[i], Vector2(i % 2, floori(i / 2.0)))
-	_flip_face = _make_viewport()
+	_flip_face = DocumentFace.make(self)
 	mission.objectives.changed.connect(_on_objective_changed)
 	await get_tree().process_frame  # text is measured once laid out
 	_ready_to_draw = true
 	_faces[intel].show_pages(_faces[intel].paginate(intel_blocks(_briefing)))
-	_redraw(_faces[intel].get_parent() as SubViewport)
+	_draw(intel)
 	_draw_transcript()
 	_draw_briefing()
 
@@ -129,58 +129,62 @@ static func briefing_pages(b: Briefing, objectives: MissionObjectives) -> Array[
 
 
 ## A clipboard's page: its viewport, its paper (mirrored by [param flip] so no two sheets are
-## handled alike) and the sheet its turned pages flip on.
+## handled alike), the sheet its pages turn on and the pile they rest in.
 func _make_page(prop: TableProp, flip: Vector2) -> DocumentFace:
-	var face := _make_viewport()
-	var viewport := face.get_parent() as SubViewport
+	var face := DocumentFace.make(self)
 	face.turn_sounds = turn_sounds
 	face.page_changed.connect(_on_turned.bind(prop))
-	prop.document_viewport = viewport
-	var paper := ShaderMaterial.new()
-	paper.shader = PAPER_SHADER
-	paper.set_shader_parameter(&"page", viewport.get_texture())
-	paper.set_shader_parameter(&"paper_albedo", PAPER_ALBEDO)
-	paper.set_shader_parameter(&"paper_normal", PAPER_NORMAL)
-	paper.set_shader_parameter(&"paper_flip", flip)
-	for child in prop.get_node("Mesh").get_children():
-		if child is MeshInstance3D:
-			(child as MeshInstance3D).set_surface_override_material(PAPER_SURFACE, paper)
-			_flips[prop] = PageFlip.new()
-			_flips[prop].setup(child as MeshInstance3D, PAPER_SURFACE, paper)
+	prop.document_viewport = face.get_parent() as SubViewport
+	var paper := face.paper(Vector4.ZERO, flip)
+	var board := prop.get_node("Mesh").get_child(0) as MeshInstance3D
+	board.set_surface_override_material(PAPER_SURFACE, paper)
+	_flips[prop] = _sheet(board, paper)
+	_piles[prop] = _sheet(board, paper)
 	return face
 
 
-func _make_viewport() -> DocumentFace:
-	var viewport := SubViewport.new()
-	viewport.size = Vector2i(PAGE_PX, PAGE_PX)
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	viewport.msaa_2d = Viewport.MSAA_2X
-	add_child(viewport)
-	var face: DocumentFace = DOCUMENT_FACE.instantiate()
-	viewport.add_child(face)
-	return face
+## A sheet over [param board]'s paper hinged where its clip's jaw rests on the paper, wrapping
+## clear of the clip.
+func _sheet(board: MeshInstance3D, paper: ShaderMaterial) -> PageFlip:
+	var mesh := board.mesh as ArrayMesh
+	var page: PackedVector3Array = mesh.surface_get_arrays(PAPER_SURFACE)[Mesh.ARRAY_VERTEX]
+	var clip: PackedVector3Array = mesh.surface_get_arrays(CLIP_SURFACE)[Mesh.ARRAY_VERTEX]
+	var far := INF
+	for v in page:
+		far = minf(far, v.z)
+	var jaw := -INF  # the front of the clip where it touches the paper
+	for v in clip:
+		if v.y < page[0].y + 0.003:
+			jaw = maxf(jaw, v.z)
+	var sheet := PageFlip.new()
+	sheet.setup(board, PAPER_SURFACE, paper, PageFlip.Hinge.FAR, jaw - far + HINGE_AHEAD_M)
+	# on the table it lies down on the table past the board (the board's underside is y 0)
+	sheet.shape(sheet.clearing_radius(clip), PI, -page[0].y + 0.0003)
+	sheet.follow_gravity = true  # turned pages hang down the back of a clipboard held up
+	return sheet
 
 
-## [param prop]'s page was turned from [param from] to [param page]: the page that leaves (or,
-## turning back, the one that returns) is drawn on the flip sheet and turned over the clip.
+## [param prop]'s page was turned from [param from] to [param page]: the page that leaves is
+## turned over the clip onto the pile; turning back, the pile's top page comes back down.
 func _on_turned(page: int, from: int, prop: TableProp) -> void:
-	var viewport := prop.document_viewport
-	var flip := _flips.get(prop) as PageFlip
-	if flip == null or flip.busy or not prop.is_inspecting():
-		_redraw(viewport)
+	var flip := _flips[prop]
+	if flip.busy or not prop.is_inspecting():
+		_draw(prop)
 		return
 	var forward := page > from
 	_flip_face.show_pages(_faces[prop].pages(), from if forward else page)
-	_redraw(_flip_face.get_parent() as SubViewport)
+	_flip_face.draw()
 	await RenderingServer.frame_post_draw  # the sheet's page is drawn
-	var sheet := (_flip_face.get_parent() as SubViewport).get_texture()
 	if forward:
-		_redraw(viewport)  # the new page is already under the lifting sheet
-		await flip.turn(sheet, true)
+		_faces[prop].draw()  # the new page is already under the lifting sheet
+		await flip.turn(_flip_face.texture(), true)
+		_draw(prop)  # onto the pile
 		flip.done()
 		return
-	await flip.turn(sheet, false)
-	_redraw(viewport)
+	if page == 0:
+		_piles[prop].done()  # its last page is coming back
+	await flip.turn(_flip_face.texture(), false)
+	_draw(prop)
 	await RenderingServer.frame_post_draw
 	flip.done()
 
@@ -195,7 +199,7 @@ func _draw_transcript() -> void:
 		blocks.append("[i]No communications recorded.[/i]")
 	blocks.append_array(_entries)
 	face.show_pages(face.paginate(blocks), -1 if following else face.page)
-	_redraw(face.get_parent() as SubViewport)
+	_draw(transcript)
 
 
 func _draw_briefing() -> void:
@@ -206,11 +210,16 @@ func _draw_briefing() -> void:
 	for section in briefing_pages(_briefing, _mission.objectives):
 		pages.append_array(face.paginate(section))
 	face.show_pages(pages, face.page)
-	_redraw(face.get_parent() as SubViewport)
+	_draw(briefing)
 
 
-func _redraw(viewport: SubViewport) -> void:
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+## Draw [param prop]'s page; the pile over its clip shows when pages are turned over.
+func _draw(prop: TableProp) -> void:
+	_faces[prop].draw()
+	if _faces[prop].page > 0:
+		_piles[prop].rest()
+	else:
+		_piles[prop].done()
 
 
 func _on_objective_changed(_id: String, _state: MissionObjectives.State) -> void:

@@ -7,6 +7,8 @@ extends RigidBody3D
 const PAPER_SURFACE := 3
 ## Collision layer every prop is on; [PropHand] picks from it.
 const LAYER := 2
+## How far past the paper's top edge a click still lands on the pages turned over the clip.
+const OVER_CLIP_M := 0.07
 
 ## Rotation (degrees) while held.
 @export var held_rotation := Vector3.ZERO
@@ -34,6 +36,9 @@ const LAYER := 2
 @export var inspect_rotation := Vector3.ZERO
 ## How quickly it moves into the inspect pose (0 jumps).
 @export var inspect_smooth := 14.0
+## Energy of a small warm light over it while it is held up, as if read under the bulb (0:
+## none).
+@export var inspect_light := 0.0
 
 @export_group("Document Input")
 ## A document's page: clicks on the paper while inspected go to this viewport.
@@ -61,6 +66,7 @@ var _last_sound_s := 0.0
 var _impulse := 0.0
 var _inspect_camera: Camera3D
 var _pre_inspect: Transform3D
+var _light: OmniLight3D
 
 
 func _enter_tree() -> void:
@@ -117,6 +123,14 @@ func start_inspect(camera: Camera3D) -> void:
 	_inspect_camera = camera
 	_pre_inspect = global_transform
 	freeze = true
+	if inspect_light > 0.0:
+		_light = OmniLight3D.new()
+		_light.light_energy = inspect_light
+		_light.light_color = Color(1.0, 0.86, 0.7)
+		_light.light_specular = 0.2
+		_light.omni_range = 0.6
+		_light.position = Vector3(0.0, 0.3, 0.05)  # in front of the page, a little above
+		add_child(_light)
 
 
 ## Put it back where it was before it was inspected.
@@ -126,6 +140,9 @@ func end_inspect() -> void:
 	_inspect_camera = null
 	global_transform = _pre_inspect
 	global_rotation_degrees = held_rotation
+	if _light:
+		_light.queue_free()
+		_light = null
 
 
 ## Whether it is held up in front of the camera.
@@ -134,8 +151,9 @@ func is_inspecting() -> bool:
 
 
 ## Handle [param event] while inspected: Esc or a click off it ends the inspection, a left- or
-## right-click on the paper goes to [member document_viewport] (to turn its pages). True if the
-## event was used.
+## right-click on the paper goes to [member document_viewport] (to turn its pages), and a click
+## on the pages turned over the clip, past the paper's top, turns back. True if the event was
+## used.
 func handle_inspect_input(event: InputEvent) -> bool:
 	if not is_inspecting():
 		return false
@@ -149,21 +167,15 @@ func handle_inspect_input(event: InputEvent) -> bool:
 	var right := mb.button_index == MOUSE_BUTTON_RIGHT
 	if not right and (mb.button_index != MOUSE_BUTTON_LEFT or document_viewport == null):
 		return false
-	var hit := _ray(mb.position)
-	if hit.get("collider") != self:
-		end_inspect()
-		return true
-	if document_viewport == null:
-		return true
-	var uv := _paper_uv(hit)
+	var on_prop: bool = _ray(mb.position).get("collider") == self
+	var at := _on_paper_plane(mb.position) if document_viewport else Vector3.INF
+	var uv := _paper_uv({"position": at}) if at.is_finite() else Vector2.INF
 	if uv.is_finite():
-		for down: bool in [true, false]:  # a whole click, press and release
-			var forward := InputEventMouseButton.new()
-			forward.button_index = mb.button_index
-			forward.pressed = down
-			forward.position = uv * Vector2(document_viewport.size)
-			forward.global_position = forward.position
-			document_viewport.push_input(forward)
+		_click_page(mb.button_index, uv)
+	elif at.is_finite() and _over_clip(at):
+		_click_page(MOUSE_BUTTON_RIGHT, Vector2(0.5, 0.5))  # back
+	elif not on_prop:
+		end_inspect()
 	return true
 
 
@@ -190,14 +202,61 @@ func _ray(screen: Vector2) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(params)
 
 
+## A whole click (press and release) of [param button] at [param uv] on the page.
+func _click_page(button: MouseButton, uv: Vector2) -> void:
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = button
+		click.pressed = down
+		click.position = uv * Vector2(document_viewport.size)
+		click.global_position = click.position
+		document_viewport.push_input(click)
+
+
+## The paper's mesh (the first one under "Mesh").
+func _paper() -> MeshInstance3D:
+	for child in get_node("Mesh").get_children():
+		if child is MeshInstance3D:
+			return child
+	return null
+
+
+## Where the ray through [param screen] meets the paper's plane; INF if it does not.
+func _on_paper_plane(screen: Vector2) -> Vector3:
+	var mi := _paper()
+	if mi == null:
+		return Vector3.INF
+	var y: float = (mi.mesh as ArrayMesh).surface_get_arrays(PAPER_SURFACE)[Mesh.ARRAY_VERTEX][0].y
+	var plane := Plane(mi.global_basis.y.normalized(), mi.to_global(Vector3(0.0, y, 0.0)))
+	var hit: Variant = plane.intersects_ray(
+		_inspect_camera.project_ray_origin(screen), _inspect_camera.project_ray_normal(screen)
+	)
+	return hit as Vector3 if hit != null else Vector3.INF
+
+
+## [param at] (on the paper's plane) is past the paper's top edge, over the clip where turned
+## pages lie, within [constant OVER_CLIP_M].
+func _over_clip(at: Vector3) -> bool:
+	var mi := _paper()
+	var verts: PackedVector3Array = (mi.mesh as ArrayMesh).surface_get_arrays(PAPER_SURFACE)[
+		Mesh.ARRAY_VERTEX
+	]
+	var page := AABB(verts[0], Vector3.ZERO)
+	for v in verts:
+		page = page.expand(v)
+	var local := mi.to_local(at)
+	return (
+		local.x > page.position.x
+		and local.x < page.end.x
+		and local.z < page.position.z
+		and local.z > page.position.z - OVER_CLIP_M
+	)
+
+
 ## Where on the paper [param hit] landed, as UV; INF if not on the paper. The paper is one flat
 ## sheet, so the hit is placed against its first triangle (a box collider names no face).
 func _paper_uv(hit: Dictionary) -> Vector2:
-	var mi: MeshInstance3D = null
-	for child in get_node("Mesh").get_children():
-		if child is MeshInstance3D:
-			mi = child
-			break
+	var mi := _paper()
 	var mesh := mi.mesh as ArrayMesh if mi else null
 	if mesh == null or mesh.get_surface_count() <= PAPER_SURFACE:
 		return Vector2.INF

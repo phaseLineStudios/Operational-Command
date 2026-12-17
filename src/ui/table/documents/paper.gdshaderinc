@@ -14,6 +14,8 @@ uniform vec4 page_rect = vec4(0.1521, 0.0017, 0.6976, 0.9966);
 // Mirror the paper (x, y) so sheets side by side are not handled the same.
 uniform vec2 paper_flip = vec2(0.0);
 uniform float ink_strength = 0.9;
+// How much of the front's print shows through on an unprinted back.
+uniform float show_through = 0.1;
 
 void paper_fragment(
 	vec2 uv, vec2 uv_back, bool front, out vec3 albedo, out vec3 normal_map, out float rough
@@ -24,7 +26,7 @@ void paper_fragment(
 	vec4 sheet = texture(paper_albedo, q);
 	vec3 ink = front ? texture(page, uv).rgb
 		: (back_printed ? texture(back_page, uv_back).rgb : texture(page, uv_back).rgb);
-	float amount = front || back_printed ? sheet.a * ink_strength : 0.1;
+	float amount = front || back_printed ? sheet.a * ink_strength : show_through;
 	vec3 printed = mix(vec3(1.0), ink, amount);
 	albedo = sheet.rgb * printed;
 	normal_map = texture(paper_normal, q * 2.0).rgb;

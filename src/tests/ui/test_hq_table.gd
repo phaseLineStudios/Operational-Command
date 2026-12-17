@@ -62,25 +62,33 @@ func test_clock_model_has_its_keys_and_display() -> void:
 	assert_object(lcd.albedo_texture).is_instanceof(ViewportTexture)
 
 
-func test_page_flip_sheet_lies_on_the_page_hinged_under_the_clip() -> void:
+func test_turned_pages_bend_at_the_jaw_and_clear_the_clip() -> void:
 	var doc: TableProp = _table.get_node("%BriefingDoc")
-	var mi := doc.get_node("Mesh").get_child(0) as MeshInstance3D
-	var flip: PageFlip = null
-	for child in mi.get_children():
-		if child is PageFlip:
-			flip = child
-	assert_object(flip).is_not_null()
-	var verts: PackedVector3Array = (
-		(mi.mesh as ArrayMesh).surface_get_arrays(TableProp.PAPER_SURFACE)[Mesh.ARRAY_VERTEX]
-	)
-	var page := AABB(verts[0], Vector3.ZERO)
-	for v in verts:
-		page = page.expand(v)
-	assert_float(flip.position.z).is_equal_approx(page.position.z, 0.0001)  # the far edge
-	var sheet := flip.mesh.get_aabb()
-	assert_float(sheet.size.x).is_equal_approx(page.size.x, 0.0001)
-	assert_float(sheet.size.z).is_equal_approx(page.size.z, 0.0001)
-	assert_bool(flip.visible).is_false()
+	var board := doc.get_node("Mesh").get_child(0) as MeshInstance3D
+	var mesh := board.mesh as ArrayMesh
+	var page: PackedVector3Array = mesh.surface_get_arrays(TableProp.PAPER_SURFACE)[0]
+	var clip: PackedVector3Array = mesh.surface_get_arrays(TableDocuments.CLIP_SURFACE)[0]
+	var jaw := -INF
+	for v in clip:
+		if v.y < page[0].y + 0.003:
+			jaw = maxf(jaw, v.z)
+	var near := -INF
+	for v in page:
+		near = maxf(near, v.z)
+	var sheets := board.get_children().filter(func(c: Node) -> bool: return c is PageFlip)
+	assert_int(sheets.size()).is_equal(2)  # the page turning and the pile at rest
+	for sheet: PageFlip in sheets:
+		var hinge := jaw + TableDocuments.HINGE_AHEAD_M
+		assert_float(sheet.position.z).is_equal_approx(hinge, 0.0001)
+		assert_float(sheet.mesh.get_aabb().size.z).is_equal_approx(near - hinge, 0.0001)
+		var r: float = (sheet.material_override as ShaderMaterial).get_shader_parameter(
+			&"wrap_radius"
+		)
+		for v in clip:  # every point of the clip behind the hinge lies inside the wrap
+			var q := v - sheet.position
+			if q.z < -0.0005 and q.y > 0.0:
+				assert_float(Vector2(q.z + r, q.y).length()).is_less(r)
+		assert_bool(sheet.visible).is_false()  # nothing turned over yet
 
 
 func test_field_manual_holds_the_guide_and_turns_its_leaves() -> void:

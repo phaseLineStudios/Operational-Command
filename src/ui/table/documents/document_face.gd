@@ -7,6 +7,13 @@ extends PanelContainer
 ## The page shown changed by turning, from [param from] (the texture needs drawing again).
 signal page_changed(page: int, from: int)
 
+## Size of the page layout, in pixels.
+const LAYOUT_PX := 2048
+const SCENE := "res://ui/table/documents/document_face.tscn"
+const PAPER_SHADER := preload("res://ui/table/documents/paper.gdshader")
+const PAPER_ALBEDO := preload("res://assets/textures/paper/paper_diff.png")
+const PAPER_NORMAL := preload("res://assets/textures/paper/paper_nor.png")
+
 ## Played at random when a page is turned.
 @export var turn_sounds: Array[AudioStream] = []
 
@@ -31,6 +38,46 @@ func _gui_input(event: InputEvent) -> void:
 	if mb and mb.pressed and mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 		turn(1 if mb.button_index == MOUSE_BUTTON_LEFT else -1)
 		accept_event()
+
+
+## A page in a new viewport of [param px] pixels (the layout drawn smaller if under
+## [constant LAYOUT_PX]) under [param owner]; it draws when asked ([method draw]).
+static func make(owner: Node, px := LAYOUT_PX) -> DocumentFace:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(px, px)
+	if px != LAYOUT_PX:
+		viewport.size_2d_override = Vector2i(LAYOUT_PX, LAYOUT_PX)
+		viewport.size_2d_override_stretch = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	viewport.msaa_2d = Viewport.MSAA_2X
+	owner.add_child(viewport)
+	var face: DocumentFace = (load(SCENE) as PackedScene).instantiate()
+	viewport.add_child(face)
+	return face
+
+
+## Paper printed with this page (paper.gdshader), the page at [param page_rect] in the mesh's
+## UV (zero keeps the shader's clipboard default), the paper mirrored by [param flip].
+func paper(page_rect := Vector4.ZERO, flip := Vector2.ZERO) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = PAPER_SHADER
+	m.set_shader_parameter(&"page", texture())
+	m.set_shader_parameter(&"paper_albedo", PAPER_ALBEDO)
+	m.set_shader_parameter(&"paper_normal", PAPER_NORMAL)
+	m.set_shader_parameter(&"paper_flip", flip)
+	if page_rect != Vector4.ZERO:
+		m.set_shader_parameter(&"page_rect", page_rect)
+	return m
+
+
+## The page as drawn.
+func texture() -> ViewportTexture:
+	return (get_parent() as SubViewport).get_texture()
+
+
+## Draw the page again (once).
+func draw() -> void:
+	(get_parent() as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## Pages joining [param blocks] (BBCode, one or more lines each), as many to a page as fit; a

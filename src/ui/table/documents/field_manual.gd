@@ -1,9 +1,10 @@
 class_name FieldManual
 extends TableProp
 ## The field reference book on the table: hold it up (double-click) and it opens on the guide in
-## [constant GUIDE_PATH]; a left-click on it turns a leaf on, a right-click back; put down, it
-## closes. Its two open pages are drawn in viewports and printed on the book like the clipboards'
-## pages, and a turned leaf flips over the spine ([PageFlip]) with its next page on its back.
+## [constant GUIDE_PATH]; a click on the right page turns a leaf on, on the left page back (a
+## right-click turns back too); put down, it closes. Its two open pages are drawn in viewports
+## and printed on the book like the clipboards' pages, and a turned leaf flips over the spine
+## ([PageFlip]) with its next page on its back.
 ##
 ## Spread [member spread] shows page 2n - 1 on the left (the inside of the cover for the first)
 ## and page 2n on the right. Each chapter of the guide starts a new page.
@@ -16,10 +17,10 @@ const PAGE_SURFACE := 2
 const PAGE_RECT := Vector4(0.1178, 0.0017, 0.7644, 0.9966)
 ## A page's viewport, drawn at half the clipboards' size: the book's pages are small on screen.
 const PAGE_PX := 1024
-const DOCUMENT_FACE := preload("res://ui/table/documents/document_face.tscn")
-const PAPER_SHADER := preload("res://ui/table/documents/paper.gdshader")
-const PAPER_ALBEDO := preload("res://assets/textures/paper/paper_diff.png")
-const PAPER_NORMAL := preload("res://assets/textures/paper/paper_nor.png")
+## A turned leaf bends round the spine this tight, and lands this far above the right page (the
+## open cover's left page lies a little higher).
+const SPINE_WRAP_M := 0.003
+const LEFT_PAGE_LIFT_M := 0.0008
 
 ## Seconds the cover takes to open or close.
 @export var open_s := 0.5
@@ -43,15 +44,16 @@ func _ready() -> void:
 	super()
 	_cover = get_node("Mesh/Cover")
 	var body := get_node("Mesh/Body") as MeshInstance3D
-	_left = _make_face()
-	_right = _make_face()
-	_leaf_front = _make_face()
-	_leaf_back = _make_face()
-	(_cover as MeshInstance3D).set_surface_override_material(PAGE_SURFACE, _paper(_left))
-	var right := _paper(_right)
+	_left = DocumentFace.make(self, PAGE_PX)
+	_right = DocumentFace.make(self, PAGE_PX)
+	_leaf_front = DocumentFace.make(self, PAGE_PX)
+	_leaf_back = DocumentFace.make(self, PAGE_PX)
+	(_cover as MeshInstance3D).set_surface_override_material(PAGE_SURFACE, _left.paper(PAGE_RECT))
+	var right := _right.paper(PAGE_RECT)
 	body.set_surface_override_material(PAGE_SURFACE, right)
 	_flip = PageFlip.new()
 	_flip.setup(body, PAGE_SURFACE, right, PageFlip.Hinge.LEFT)
+	_flip.shape(SPINE_WRAP_M, PI, LEFT_PAGE_LIFT_M)
 	_turn_sound = AudioStreamPlayer3D.new()
 	_turn_sound.bus = &"SFX"
 	add_child(_turn_sound)
@@ -114,7 +116,7 @@ func turn(by: int) -> void:
 		_print(_right, 2 * spread)  # under the lifting leaf
 	else:
 		_print(_left, 2 * spread - 1)  # under the leaf coming back
-	await _flip.turn(_texture(_leaf_front), forward, _texture(_leaf_back))
+	await _flip.turn(_leaf_front.texture(), forward, _leaf_back.texture())
 	_show_spread()
 	await RenderingServer.frame_post_draw
 	_flip.done()
@@ -132,34 +134,34 @@ func end_inspect() -> void:
 	_swing(0.0)
 
 
-## Clicks on the open book turn its leaves; the rest is as for any prop held up.
+## Clicks on the open book turn its leaves (the right page on, the left page or a right-click
+## back); the rest is as for any prop held up.
 func handle_inspect_input(event: InputEvent) -> bool:
 	var mb := event as InputEventMouseButton
-	if (
-		is_inspecting()
-		and mb
-		and mb.pressed
-		and mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]
-		and _on_open_book(mb.position)
-	):
-		turn(1 if mb.button_index == MOUSE_BUTTON_LEFT else -1)
-		return true
-	return super(event)
+	if not is_inspecting() or mb == null or not mb.pressed:
+		return super(event)
+	var side := _open_book_side(mb.position)
+	if side == 0 or mb.button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		return super(event)
+	turn(-1 if side < 0 or mb.button_index == MOUSE_BUTTON_RIGHT else 1)
+	return true
 
 
-## The ray through [param screen] meets the open book (both pages; the left one lies outside
-## the closed book's collision box).
-func _on_open_book(screen: Vector2) -> bool:
+## Which page of the open book the ray through [param screen] meets: -1 left, 1 right, 0
+## neither (the left page lies outside the closed book's collision box).
+func _open_book_side(screen: Vector2) -> int:
 	var cam := _inspect_camera
 	var page := Plane(global_basis.y.normalized(), global_position)
 	var hit: Variant = page.intersects_ray(
 		cam.project_ray_origin(screen), cam.project_ray_normal(screen)
 	)
 	if hit == null:
-		return false
+		return 0
 	var local := to_local(hit as Vector3)
-	var hinge := _cover.position.x
-	return absf(local.z) < 0.08 and local.x > hinge - 0.12 and local.x < hinge + 0.12
+	var from_spine := local.x - _cover.position.x
+	if absf(local.z) > 0.08 or absf(from_spine) > 0.12:
+		return 0
+	return 1 if from_spine > 0.0 else -1
 
 
 func _swing(angle: float) -> void:
@@ -178,31 +180,4 @@ func _print(face: DocumentFace, index: int) -> void:
 		face.show_pages(_pages, index)
 	else:
 		face.show_pages(PackedStringArray([""]))
-	(face.get_parent() as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
-
-
-func _make_face() -> DocumentFace:
-	var viewport := SubViewport.new()
-	viewport.size = Vector2i(PAGE_PX, PAGE_PX)
-	viewport.size_2d_override = Vector2i(2048, 2048)  # the clipboards' page layout, drawn smaller
-	viewport.size_2d_override_stretch = true
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	viewport.msaa_2d = Viewport.MSAA_2X
-	add_child(viewport)
-	var face: DocumentFace = DOCUMENT_FACE.instantiate()
-	viewport.add_child(face)
-	return face
-
-
-func _texture(face: DocumentFace) -> Texture2D:
-	return (face.get_parent() as SubViewport).get_texture()
-
-
-func _paper(face: DocumentFace) -> ShaderMaterial:
-	var paper := ShaderMaterial.new()
-	paper.shader = PAPER_SHADER
-	paper.set_shader_parameter(&"page", _texture(face))
-	paper.set_shader_parameter(&"paper_albedo", PAPER_ALBEDO)
-	paper.set_shader_parameter(&"paper_normal", PAPER_NORMAL)
-	paper.set_shader_parameter(&"page_rect", PAGE_RECT)
-	return paper
+	face.draw()

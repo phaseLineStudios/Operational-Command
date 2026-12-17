@@ -3,7 +3,7 @@
 	"chapters": [
 		{
 			"blocks": [
-				"\n\n[center][b]FIELD REFERENCE[/b]\n\nCOMMAND POST OPERATIONS\n\n\n\nKeep this book on the table.\nWhat you can do from this tent\nis written down here.\n\n\n\nLeft-click a page to turn on,\nright-click to turn back.[/center]"
+				"\n\n[center][b]FIELD REFERENCE[/b]\n\nCOMMAND POST OPERATIONS\n\n\n\nKeep this book on the table.\nWhat you can do from this tent\nis written down here.\n\n\n\nClick the right-hand page to turn on,\nthe left-hand page to turn back.[/center]"
 			]
 		},
 		{
@@ -24,7 +24,9 @@
 				"[b]2. HANDLING THINGS[/b]\n",
 				"Click a thing to pick it up; it follows the pointer over the table. Let go to put it down.\n",
 				"A grease pencil or the eraser stays in your hand after one click. Right-click to put it back.\n",
-				"Double-click a clipboard or this book to hold it up and read it. Left-click the paper to turn a page forward, right-click to turn back. Esc, or a click beside it, puts it down."
+				"Double-click a clipboard or this book to hold it up and read it. Esc, or a click beside it, puts it down.\n",
+				"[b]Clipboards[/b] - click the page to turn it over the clip. Turned pages stay folded over the top: click them to bring the last one back.\n",
+				"[b]This book[/b] - click the right-hand page to turn on, the left-hand page to turn back."
 			]
 		},
 		{
