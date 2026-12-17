@@ -7,6 +7,7 @@ scans, paper, typed labels.
     python tools/prop_textures.py stationery   # src/assets/models/stationery/textures/
     python tools/prop_textures.py manual       # src/assets/models/field_manual/textures/
     python tools/prop_textures.py table        # src/assets/models/table/textures/
+    python tools/prop_textures.py documents    # src/assets/textures/paper/
 
 Every drawing is seeded, so a rerun gives the same picture. The models that use them are built
 by the Blender scripts in tools/blender/.
@@ -259,6 +260,41 @@ def _protractor() -> Image.Image:
     return img
 
 
+def documents(out: pathlib.Path) -> None:
+    """Paper the clipboard and manual pages are printed on (ui/table/documents/paper.gdshader):
+    off-white bond with fibres, its edges handled grey; alpha is how well the ribbon inked each
+    spot (0.7..1). And the fibres as a normal map."""
+    out.mkdir(parents=True, exist_ok=True)
+    w = h = 1024
+    rng = np.random.default_rng(1983)
+
+    def noise(r, sx=1.0):
+        n = Image.fromarray((rng.random((h, w)) * 255).astype(np.uint8))
+        if sx != 1.0:
+            n = n.resize((int(w / sx), h)).resize((w, h), Image.BICUBIC)
+        b = np.asarray(n.filter(ImageFilter.GaussianBlur(r))).astype(np.float32) / 255
+        return (b - b.mean()) / (b.std() + 1e-6)
+
+    base = paper((w, h), (238, 234, 222), 90)
+    yy, xx = np.mgrid[0:h, 0:w]
+    edge = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)).astype(np.float32)
+    handled = np.clip(1 - edge / 60, 0, 1) ** 2 * (0.7 + 0.3 * np.clip(noise(20), -1, 1))
+    smudge = np.clip(noise(70) - 1.2, 0, 1) * 0.5  # a few faint thumb marks
+    tone = 1 - 0.1 * handled - 0.06 * smudge
+    col = base * tone[..., None] * _linear(np.array((255, 252, 244)) / 255)
+    ink = np.clip(0.85 + 0.1 * noise(2.5) + 0.05 * noise(0.8), 0.7, 1.0)
+    rgba = np.dstack([_srgb(col) * 255, ink * 255]).astype(np.uint8)
+    Image.fromarray(rgba, "RGBA").save(out / "paper_diff.png")
+    hgt = 0.6 * noise(1.0, 4.0) + 0.4 * noise(0.6)
+    dx = (np.roll(hgt, -1, 1) - np.roll(hgt, 1, 1)) * 0.25
+    dy = (np.roll(hgt, -1, 0) - np.roll(hgt, 1, 0)) * 0.25
+    nor = np.dstack([-dx, dy, np.ones_like(dx)])
+    nor /= np.linalg.norm(nor, axis=2, keepdims=True)
+    Image.fromarray(((nor * 0.5 + 0.5) * 255).astype(np.uint8)).save(out / "paper_nor.png")
+    for f in sorted(out.glob("*.png")):
+        print("  ", f)
+
+
 if __name__ == "__main__":
     jobs = {
         "card_box": lambda: card_box(SRC / "assets" / "models" / "card_box" / "textures"),
@@ -267,6 +303,7 @@ if __name__ == "__main__":
         "stationery": lambda: stationery(SRC / "assets" / "models" / "stationery" / "textures"),
         "manual": lambda: manual(SRC / "assets" / "models" / "field_manual" / "textures"),
         "table": lambda: table(SRC / "assets" / "models" / "table" / "textures"),
+        "documents": lambda: documents(SRC / "assets" / "textures" / "paper"),
     }
     for job in sys.argv[1:] or jobs:
         jobs[job]()

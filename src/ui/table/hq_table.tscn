@@ -527,7 +527,7 @@ physics_material_override = SubResource("PhysicsMaterial_cx6my")
 continuous_cd = true
 script = ExtResource("1_oof4l")
 inspect_enabled = true
-inspect_rotation = Vector3(90, 0, 0)
+inspect_rotation = Vector3(65, 0, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/IntelDoc"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00175, -0.01345)
@@ -544,7 +544,7 @@ physics_material_override = SubResource("PhysicsMaterial_cx6my")
 continuous_cd = true
 script = ExtResource("1_oof4l")
 inspect_enabled = true
-inspect_rotation = Vector3(90, 0, 0)
+inspect_rotation = Vector3(65, 0, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/TranscriptDoc"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00175, -0.01345)
@@ -561,7 +561,7 @@ physics_material_override = SubResource("PhysicsMaterial_cx6my")
 continuous_cd = true
 script = ExtResource("1_oof4l")
 inspect_enabled = true
-inspect_rotation = Vector3(90, 0, 0)
+inspect_rotation = Vector3(65, 0, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/BriefingDoc"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00175, -0.01345)

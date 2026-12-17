@@ -62,6 +62,27 @@ func test_clock_model_has_its_keys_and_display() -> void:
 	assert_object(lcd.albedo_texture).is_instanceof(ViewportTexture)
 
 
+func test_page_flip_sheet_lies_on_the_page_hinged_under_the_clip() -> void:
+	var doc: TableProp = _table.get_node("%BriefingDoc")
+	var mi := doc.get_node("Mesh").get_child(0) as MeshInstance3D
+	var flip: PageFlip = null
+	for child in mi.get_children():
+		if child is PageFlip:
+			flip = child
+	assert_object(flip).is_not_null()
+	var verts: PackedVector3Array = (
+		(mi.mesh as ArrayMesh).surface_get_arrays(TableProp.PAPER_SURFACE)[Mesh.ARRAY_VERTEX]
+	)
+	var page := AABB(verts[0], Vector3.ZERO)
+	for v in verts:
+		page = page.expand(v)
+	assert_float(flip.position.z).is_equal_approx(page.position.z, 0.0001)  # the far edge
+	var sheet := flip.mesh.get_aabb()
+	assert_float(sheet.size.x).is_equal_approx(page.size.x, 0.0001)
+	assert_float(sheet.size.z).is_equal_approx(page.size.z, 0.0001)
+	assert_bool(flip.visible).is_false()
+
+
 func _click(at: Vector2, button: MouseButton, pressed: bool) -> void:
 	var e := InputEventMouseButton.new()
 	e.button_index = button
@@ -133,15 +154,15 @@ func test_clicks_on_the_paper_find_the_page_point() -> void:
 	for child in doc.get_node("Mesh").get_children():
 		if child is MeshInstance3D:
 			mi = child
-	var verts: PackedVector3Array = (
-		(mi.mesh as ArrayMesh).surface_get_arrays(TableProp.PAPER_SURFACE)[Mesh.ARRAY_VERTEX]
-	)
+	var arrays := (mi.mesh as ArrayMesh).surface_get_arrays(TableProp.PAPER_SURFACE)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	var centre := Vector3.ZERO
-	for v in verts:
-		centre += v / verts.size()
+	var uv_centre := Vector2.ZERO
+	for i in verts.size():
+		centre += verts[i] / verts.size()
+		uv_centre += uvs[i] / uvs.size()
 	var at := mi.to_global(centre)
-	assert_vector(doc._paper_uv({"position": at})).is_equal_approx(
-		Vector2(0.5, 0.5), Vector2(0.01, 0.01)
-	)
+	assert_vector(doc._paper_uv({"position": at})).is_equal_approx(uv_centre, Vector2(0.01, 0.01))
 	var beside := at + doc.global_basis.x * 0.5
 	assert_bool(doc._paper_uv({"position": beside}).is_finite()).is_false()

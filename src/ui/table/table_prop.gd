@@ -133,9 +133,9 @@ func is_inspecting() -> bool:
 	return _inspect_camera != null
 
 
-## Handle [param event] while inspected: Esc or a right-click off it ends the inspection, a
-## left-click on the paper goes to [member document_viewport], a left-click off it ends it.
-## True if the event was used.
+## Handle [param event] while inspected: Esc or a click off it ends the inspection, a left- or
+## right-click on the paper goes to [member document_viewport] (to turn its pages). True if the
+## event was used.
 func handle_inspect_input(event: InputEvent) -> bool:
 	if not is_inspecting():
 		return false
@@ -146,19 +146,18 @@ func handle_inspect_input(event: InputEvent) -> bool:
 	var mb := event as InputEventMouseButton
 	if mb == null or not mb.pressed:
 		return false
-	if mb.button_index == MOUSE_BUTTON_RIGHT:
-		if _ray(mb.position).get("collider") != self:
-			end_inspect()
-		return true
-	if mb.button_index != MOUSE_BUTTON_LEFT or document_viewport == null:
+	var right := mb.button_index == MOUSE_BUTTON_RIGHT
+	if not right and (mb.button_index != MOUSE_BUTTON_LEFT or document_viewport == null):
 		return false
 	var hit := _ray(mb.position)
 	if hit.get("collider") != self:
 		end_inspect()
 		return true
+	if document_viewport == null:
+		return true
 	var uv := _paper_uv(hit)
 	if uv.is_finite():
-		for down: bool in [true, false]:  # a click: buttons act on release
+		for down: bool in [true, false]:  # a whole click, press and release
 			var forward := InputEventMouseButton.new()
 			forward.button_index = mb.button_index
 			forward.pressed = down

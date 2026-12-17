@@ -38,7 +38,8 @@ rng = random.Random(1983)
 
 def scanned_board():
     """The scan, scaled and moved so its near edge is at BOARD_Y0 and it stands on z = 0; its
-    clip a surface of its own. Returns the object, its two materials and the board's top z."""
+    clip a surface of its own. Returns the object, its two materials, the board's top z and the
+    y of the clip's jaw."""
     bpy.ops.import_scene.gltf(filepath=str(SCAN))
     ob = next(o for o in bpy.context.scene.objects if o.type == "MESH")
     bpy.ops.object.select_all(action="DESELECT")
@@ -54,9 +55,10 @@ def scanned_board():
         v.co += shift
     # the scanned board's top rises 0.8 mm toward the clip; level it at its highest so the page
     # (one flat quad) lies on it everywhere
-    top = max(v.co.z for v in me.vertices if v.co.z < 0.004)
+    jaw = min(v.co.y for v in me.vertices if v.co.z > 0.006)  # the clip's front edge
+    top = max(v.co.z for v in me.vertices if v.co.y < jaw - 0.004 and v.co.z < 0.006)
     for v in me.vertices:
-        if top - 0.0009 < v.co.z < top and v.co.y < 0.06:
+        if top - 0.0009 < v.co.z < top and v.co.y < jaw:
             v.co.z = top
     board = me.materials[0]
     board.name = "Board"
@@ -69,7 +71,7 @@ def scanned_board():
     for p in me.polygons:
         if p.center.z > top + 0.0003:
             p.material_index = 1
-    return ob, board, clasp, top
+    return ob, board, clasp, top, jaw
 
 
 def sheet(bm, uv, x0, x1, y0, y1, z, rot):
@@ -86,7 +88,9 @@ def sheet(bm, uv, x0, x1, y0, y1, z, rot):
 
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    scan, board, clasp, top = scanned_board()
+    scan, board, clasp, top, jaw = scanned_board()
+    # the paper tucks 1.5 mm under the jaw and stops short of the clip's base plate
+    y1 = jaw + 0.0015
     under = material("Paper", TEX / "paper_diff.png", rough=0.95, double=True)
     # surface 3 is replaced at runtime by the page viewport
     face = material("PaperFace", rough=1.0, color=(0.9, 0.9, 0.88))
@@ -96,21 +100,22 @@ def main():
     uv = bm.loops.layers.uv.verify()
     for k in range(3):
         dx, dy = rng.uniform(-0.0012, 0.0012), rng.uniform(-0.0012, 0.0004)
-        sheet(bm, uv, -PAGE_X + dx, PAGE_X + dx, PAGE_Y0 + dy, PAGE_Y1 + 0.006,
+        sheet(bm, uv, -PAGE_X + dx, PAGE_X + dx, PAGE_Y0 + dy, y1 + 0.001,
               top + 0.00004 * (k + 1), math.radians(rng.uniform(-0.9, 0.9)))
     obs.append(obj_from_bm("Sheets", bm, under))
     bm = bmesh.new()
     uv = bm.loops.layers.uv.verify()
     (u0, u1), (v0, v1) = PAGE_U, PAGE_V
+    v1 = v0 + (v1 - v0) * (y1 - PAGE_Y0) / (PAGE_Y1 - PAGE_Y0)  # same page, its top cut off
     z = top + 0.00016
-    quad(bm, uv, [(-PAGE_X, PAGE_Y0, z), (PAGE_X, PAGE_Y0, z), (PAGE_X, PAGE_Y1, z),
-                  (-PAGE_X, PAGE_Y1, z)], [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+    quad(bm, uv, [(-PAGE_X, PAGE_Y0, z), (PAGE_X, PAGE_Y0, z), (PAGE_X, y1, z),
+                  (-PAGE_X, y1, z)], [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
     obs.append(obj_from_bm("Page", bm, face))
     body = join(obs, [board, clasp, under, face], "Clipboard")
     lo = [min(v.co[i] for v in body.data.vertices) for i in range(3)]
     hi = [max(v.co[i] for v in body.data.vertices) for i in range(3)]
     export(OUT / "clipboard.gltf", keep_originals=False)
-    print("CLIPBOARD exported", OUT / "clipboard.gltf", "bounds", lo, hi, "top", top)
+    print("CLIPBOARD exported", OUT / "clipboard.gltf", "bounds", lo, hi, "top", top, "jaw", jaw)
 
 
 main()
