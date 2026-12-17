@@ -35,7 +35,7 @@ void vertex() {
 }
 
 void fragment() {
-	paper_fragment(UV, FRONT_FACING, ALBEDO, NORMAL_MAP, ROUGHNESS);
+	paper_fragment(UV, UV2, FRONT_FACING, ALBEDO, NORMAL_MAP, ROUGHNESS);
 	NORMAL_MAP_DEPTH = 0.35;
 	SPECULAR = 0.3;
 }

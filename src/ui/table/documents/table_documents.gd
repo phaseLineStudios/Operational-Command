@@ -177,6 +177,7 @@ func _on_turned(page: int, from: int, prop: TableProp) -> void:
 	if forward:
 		_redraw(viewport)  # the new page is already under the lifting sheet
 		await flip.turn(sheet, true)
+		flip.done()
 		return
 	await flip.turn(sheet, false)
 	_redraw(viewport)

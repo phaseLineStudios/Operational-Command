@@ -1,0 +1,109 @@
+{
+	"title": "FIELD REFERENCE",
+	"chapters": [
+		{
+			"blocks": [
+				"\n\n[center][b]FIELD REFERENCE[/b]\n\nCOMMAND POST OPERATIONS\n\n\n\nKeep this book on the table.\nWhat you can do from this tent\nis written down here.\n\n\n\nLeft-click a page to turn on,\nright-click to turn back.[/center]"
+			]
+		},
+		{
+			"blocks": [
+				"[b]1. THE COMMAND POST[/b]\n",
+				"You command from this table. You do not see your units: you see the map, what they tell you on the radio, and what you mark yourself.\n",
+				"[b]MAP[/b] - the area of operations. The grid reference under the pointer is shown beside it. Double-click it to read it full size.\n",
+				"[b]RADIO[/b] - your only link to the units.\n",
+				"[b]TIMER[/b] - HOLD stops the mission, RUN plays it, FAST plays it at double speed. Every mission starts on HOLD: read your orders, then press RUN.\n",
+				"[b]CARD BOX[/b] - unit counters for the map.\n",
+				"[b]CLIPBOARDS[/b] - intelligence summary, radio transcript, and your orders (FRAGO).\n",
+				"[b]GREASE PENCILS, ERASER, PROTRACTOR[/b] - for marking and measuring on the map.\n",
+				"W A S D moves your view; it leans further over the table the closer you come. Esc opens the menu."
+			]
+		},
+		{
+			"blocks": [
+				"[b]2. HANDLING THINGS[/b]\n",
+				"Click a thing to pick it up; it follows the pointer over the table. Let go to put it down.\n",
+				"A grease pencil or the eraser stays in your hand after one click. Right-click to put it back.\n",
+				"Double-click a clipboard or this book to hold it up and read it. Left-click the paper to turn a page forward, right-click to turn back. Esc, or a click beside it, puts it down."
+			]
+		},
+		{
+			"blocks": [
+				"[b]3. THE RADIO[/b]\n",
+				"Hold SPACE and speak; let go to send. Or press ENTER, type the order and press ENTER again.\n",
+				"Every order is: CALLSIGN - ACTION - WHERE.\n",
+				"   \"Alpha, move north five hundred metres.\"\n",
+				"Several units can be ordered in one call:\n   \"Alpha move north one kilometre, Bravo hold.\"\n",
+				"Procedure words (OVER, OUT, ROGER, WILCO) may be used; they change nothing.\n",
+				"Units answer on the radio. A unit that cannot carry out an order tells you why. Everything said is written on the radio transcript."
+			]
+		},
+		{
+			"blocks": [
+				"[b]4. SAYING WHERE[/b]\n",
+				"[b]Direction and distance[/b]\n   north, northeast, east ... northwest\n   \"five hundred metres\", \"two kilometres\" or \"two clicks\", \"three squares\" (one square is 100 m)\n",
+				"[b]Grid reference[/b] - say \"grid\", then the digits one by one. Read the easting along the top edge of the map first, then the northing down the side; both count from the top-left corner. Six digits name a 100 m square, eight digits a 10 m square.\n   \"grid one five five one two eight\"\n",
+				"[b]A place[/b] - any name printed on the map.\n   \"Bravo move to Schlitz.\"\n",
+				"[b]Another unit[/b] - one of yours, or an enemy once one of your units has seen it.\n   \"Charlie move to Alpha.\"\n",
+				"[b]Route[/b] - units keep to roads unless told otherwise: \"use cover\" or \"proceed cautiously\", \"shortest route\", or \"direct\" for a straight line."
+			]
+		},
+		{
+			"blocks": [
+				"[b]5. ORDERS[/b]\n",
+				"[b]MOVE[/b] (move, advance, proceed, go) - go there.\n",
+				"[b]HOLD[/b] (hold, halt, stop, cancel) - stop and stay put.\n",
+				"[b]ATTACK[/b] (attack, engage, assault) - open fire and press on under fire, toward a place or an enemy unit.\n",
+				"[b]DEFEND[/b] (defend, block) - dig in where it stands, or at the place given.\n",
+				"[b]RECON[/b] (recon, recce, scout) - look further, fire only when fired upon.\n",
+				"[b]RETREAT[/b] (retreat, withdraw, fall back, disengage) - fall back 500 m from the enemy, or as far as you say.\n",
+				"[b]REPORT[/b] (report, sitrep) - \"report status\", \"report position\", \"report contacts\", \"report supply\".\n",
+				"[b]FIRE CONTROL[/b]\n   \"hold fire\", \"cease fire\" - do not shoot\n   \"weapons tight\", \"return fire\" - shoot only when shot at\n   \"open fire\", \"weapons free\" - engage what you see"
+			]
+		},
+		{
+			"blocks": [
+				"[b]6. ARTILLERY AND MORTARS[/b]\n",
+				"Only artillery and mortar units fire missions. Say the ammunition, the target and how many rounds (one if you say nothing).\n   \"Golf fire HE grid one five five one two eight three rounds.\"\n",
+				"[b]HE[/b] (high explosive) - hurts every unit near the impacts, yours as well. Mind the danger close.\n",
+				"[b]SMOKE[/b] - a cloud that blocks sight.\n",
+				"[b]ILLUMINATION[/b] (flares) - lights the area at night.\n",
+				"Rounds take some seconds to land and scatter a little. A unit near the target reports what happened."
+			]
+		},
+		{
+			"blocks": [
+				"[b]7. ENGINEERS[/b]\n",
+				"Engineers go to the site and work there for a while.\n",
+				"   \"Echo lay mines grid ...\" - a minefield\n   \"Echo clear the minefield at grid ...\"\n   \"Echo blow the bridge at ...\" - demolition\n   \"Echo build bridge ...\" - bridges the nearest water\n",
+				"Enemy vehicles driving through a minefield risk a mine strike. Engineers spot enemy minefields close to them."
+			]
+		},
+		{
+			"blocks": [
+				"[b]8. KEEPING THE MAP[/b]\n",
+				"Your units are not drawn on the map. At the start a counter stands for each of your units; an enemy gets a counter when one of your units first sees it. After that, moving the counters is your job: ask \"report position\" and move them as reports come in.\n",
+				"Click the card box to make a new counter: choose its side, kind, size and callsign.\n",
+				"Hold a grease pencil and press the left button to draw on the map. Rub it out with the eraser. Markings printed with your orders cannot be erased."
+			]
+		},
+		{
+			"blocks": [
+				"[b]9. YOUR TROOPS[/b]\n",
+				"[b]Sight[/b] - every unit sees for itself. Woods hide, open ground shows, smoke and night blind. A unit that is careless in the open is seen first.\n",
+				"[b]Morale[/b] - losses, enemy fire and nearby units being destroyed shake a unit; rest out of contact restores it. Shaken units shoot slower and miss more. Broken units ignore orders and fall back, and may surrender.\n",
+				"[b]Fuel[/b] - vehicles burn fuel standing and more driving, most uphill. Troops on foot walk.\n",
+				"[b]Supply[/b] - a supply unit next to a unit that is standing still hands over ammunition and fuel."
+			]
+		},
+		{
+			"blocks": [
+				"[b]10. THE MISSION[/b]\n",
+				"Your orders are on the FRAGO clipboard: situation, mission and objectives, execution, administration. Objectives are ticked off as they are met.\n",
+				"The intelligence summary holds what is known about the enemy.\n",
+				"Some missions add code words of their own.\n",
+				"The mission ends when its objectives are met or can no longer be. You are then debriefed."
+			]
+		}
+	]
+}

@@ -83,6 +83,23 @@ func test_page_flip_sheet_lies_on_the_page_hinged_under_the_clip() -> void:
 	assert_bool(flip.visible).is_false()
 
 
+func test_field_manual_holds_the_guide_and_turns_its_leaves() -> void:
+	var chapters := FieldManual.load_guide()
+	assert_int(chapters.size()).is_greater(5)
+	assert_str("\n".join(chapters[0])).contains("FIELD REFERENCE")
+	var book: FieldManual = _table.get_node("%FieldManual")
+	await get_tree().process_frame
+	var spreads := book.spread_count()
+	assert_int(spreads).is_greater(3)
+	book.turn(1)  # on the table: no leaf to animate
+	assert_int(book.spread).is_equal(1)
+	book.turn(-5)
+	assert_int(book.spread).is_equal(0)
+	book.turn(spreads + 3)
+	assert_int(book.spread).is_equal(spreads - 1)
+	book.turn(-spreads)
+
+
 func _click(at: Vector2, button: MouseButton, pressed: bool) -> void:
 	var e := InputEventMouseButton.new()
 	e.button_index = button
