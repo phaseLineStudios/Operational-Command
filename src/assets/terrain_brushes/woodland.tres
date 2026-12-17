@@ -4,11 +4,12 @@
 
 [resource]
 script = ExtResource("1_mwmbk")
+stroke_width_px = 0.6
 legend_title = "Woodland"
 feature_type = 1
 z_index = 2
-stroke_color = Color(0, 0, 0, 0)
-fill_color = Color(0.792157, 0.870588, 0.827451, 1)
+stroke_color = Color(0.5, 0.66, 0.52, 1)
+fill_color = Color(0.78, 0.89, 0.79, 1)
 mv_tracked = 1.8
 mv_wheeled = 2.2
 mv_foot = 1.2

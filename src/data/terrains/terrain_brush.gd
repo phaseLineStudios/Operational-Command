@@ -9,8 +9,8 @@ extends Resource
 
 ## Geometry the brush is used with.
 enum FeatureType { LINEAR, AREA, POINT }
-## How lines and outlines are drawn.
-enum DrawMode { SOLID, DASHED, DOTTED, HATCHED, SYMBOL_TILED }
+## How lines and outlines are drawn. PATTERN follows [member dash_pattern].
+enum DrawMode { SOLID, DASHED, DOTTED, HATCHED, SYMBOL_TILED, PATTERN }
 ## How tiled symbols are rotated.
 enum SymbolAlign { ALONG_TANGENT, SCREEN_UP }
 
@@ -26,6 +26,18 @@ enum SymbolAlign { ALONG_TANGENT, SCREEN_UP }
 @export_range(0.5, 12.0, 0.5) var stroke_width_px: float = 2.0
 @export var dash_px: float = 8.0
 @export var gap_px: float = 6.0
+## For [constant DrawMode.PATTERN]: alternating on and off lengths in px, repeated; an "on" of
+## 0 is a dot. A line's casing stays solid under a patterned core.
+@export var dash_pattern: PackedFloat32Array = []
+## Cross ticks along a line every this many px (railways, boundaries); 0 for none.
+@export var tick_spacing_px: float = 0.0
+## Length of each cross tick in px.
+@export var tick_length_px: float = 4.0
+## Ticks on the left of the line's direction only (a boundary's inside).
+@export var tick_one_side: bool = false
+## A thin line down the middle of a line (a divided highway's median); transparent for none.
+@export var centre_color: Color = Color(0, 0, 0, 0)
+@export var centre_width_px: float = 1.0
 
 @export_group("Fill (Area Features)")
 @export var fill_color: Color = Color(0.1, 0.6, 0.2, 0.25)
@@ -37,6 +49,8 @@ enum SymbolAlign { ALONG_TANGENT, SCREEN_UP }
 @export var symbol_spacing_px: float = 24.0
 @export var symbol_size_m: float = 1.0
 @export var symbol_align: SymbolAlign = SymbolAlign.ALONG_TANGENT
+## Points: print the ground's elevation beside the symbol (spot heights, benchmarks).
+@export var label_elevation: bool = false
 
 @export_group("Movement cost (multiplier)")
 @export var mv_tracked: float = 1.0

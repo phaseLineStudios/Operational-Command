@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1_7qnkw")
 legend_title = "Creek"
-stroke_color = Color(0.192157, 0.486275, 0.847059, 1)
-stroke_width_px = 1.5
-fill_color = Color(0.615686, 0.752941, 0.839216, 1)
+stroke_color = Color(0, 0, 0, 0)
+stroke_width_px = 1.2
+fill_color = Color(0.13, 0.42, 0.75, 1)
 mv_tracked = 0.0
 mv_wheeled = 0.0
 mv_foot = 0.0

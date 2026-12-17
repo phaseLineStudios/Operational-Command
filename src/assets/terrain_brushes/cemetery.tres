@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TerrainBrush" format=3]
+
+[ext_resource type="Script" uid="uid://c8tm5edxa6cdw" path="res://data/terrains/terrain_brush.gd" id="1_brush"]
+[ext_resource type="Texture2D" path="res://assets/terrain_brushes/symbol_cemetery.png" id="2_symbol"]
+
+[resource]
+script = ExtResource("1_brush")
+legend_title = "Cemetery"
+feature_type = 1
+draw_mode = 4
+z_index = 3
+stroke_color = Color(0.1, 0.09, 0.09, 1)
+stroke_width_px = 0.6
+fill_color = Color(0.96, 0.96, 0.94, 1)
+symbol_spacing_px = 12.0
+mv_tracked = 1.3
+mv_wheeled = 1.5
+mv_foot = 1.1
+cover_reduction = 0.2
+concealment = 0.2
+symbol = ExtResource("2_symbol")

@@ -26,6 +26,7 @@ var terrain_origin := Vector2.ZERO
 @onready var _frame: MapFrame = $Frame
 @onready var _terrain: Control = $Terrain
 @onready var _contours: ContourLayer = $Terrain/Contours
+@onready var _points: PointLayer = $Terrain/Points
 @onready var _stamps: StampLayer = $Terrain/Stamps
 @onready var _minefields: MinefieldLayer = $Terrain/Minefields
 @onready var _path_grid: PathGridOverlay = $Terrain/PathGrid
@@ -53,6 +54,7 @@ func show_terrain(m: TerrainModel) -> void:
 		_frame.title_size = roundi(side * TITLE_SIZE)
 		_frame.label_size = roundi(side * LABEL_SIZE)
 		_contours.label_size = roundi(side * CONTOUR_LABEL_SIZE)
+		_points.label_size = roundi(side * CONTOUR_LABEL_SIZE)
 	_frame.size = size
 	_frame.model = m
 	for layer in _layers():

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="TerrainBrush" format=3]
+
+[ext_resource type="Script" uid="uid://c8tm5edxa6cdw" path="res://data/terrains/terrain_brush.gd" id="1_brush"]
+[ext_resource type="Texture2D" path="res://assets/terrain_brushes/symbol_vineyard.png" id="2_symbol"]
+
+[resource]
+script = ExtResource("1_brush")
+legend_title = "Vineyard"
+feature_type = 1
+draw_mode = 4
+z_index = 2
+stroke_color = Color(0, 0, 0, 0)
+fill_color = Color(0.93, 0.95, 0.88, 1)
+symbol_spacing_px = 8.0
+mv_tracked = 1.4
+mv_wheeled = 2.0
+mv_foot = 1.2
+los_attenuation_per_m = 0.005
+spotting_penalty_m = 10.0
+cover_reduction = 0.05
+concealment = 0.2
+symbol = ExtResource("2_symbol")

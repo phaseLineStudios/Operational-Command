@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TerrainBrush" format=3]
+
+[ext_resource type="Script" uid="uid://c8tm5edxa6cdw" path="res://data/terrains/terrain_brush.gd" id="1_brush"]
+
+[resource]
+script = ExtResource("1_brush")
+legend_title = "Loose Surface Road"
+feature_type = 0
+z_index = 1
+stroke_color = Color(0.1, 0.09, 0.09, 1)
+stroke_width_px = 0.7
+fill_color = Color(0.99, 0.98, 0.95, 1)
+mv_tracked = 0.65
+mv_wheeled = 0.7
+mv_foot = 0.9
+road_bias = 0.8
+bridge_capacity_tons = 16.0
