@@ -9,6 +9,7 @@ scans, paper, typed labels.
     python tools/prop_textures.py table        # src/assets/models/table/textures/
     python tools/prop_textures.py documents    # src/assets/textures/paper/
     python tools/prop_textures.py field_kit    # src/assets/models/field_kit/textures/
+    python tools/prop_textures.py map_paper    # src/assets/textures/map_paper/
 
 Every drawing is seeded, so a rerun gives the same picture. The models that use them are built
 by the Blender scripts in tools/blender/.
@@ -415,6 +416,60 @@ def field_kit(out: pathlib.Path) -> None:
         print("  ", f)
 
 
+# Fold lines of the map sheet, in UV: three upright folds and one across (MapPaper.gdshader).
+MAP_FOLDS_U = (0.25, 0.5, 0.75)
+MAP_FOLDS_V = (0.5,)
+
+
+def map_paper(out: pathlib.Path) -> None:
+    """The map sheet's wear (MapPaper.gdshader) and the acetate over it. map_wear.png: R grime
+    from handling (edges, folds, smudges), G ink rubbed off (along the folds, worst where they
+    cross, and the edges), B a coffee ring's stain. acetate.png: how rough the acetate is where
+    (fine scratches and fingerprint smudges on the gloss)."""
+    out.mkdir(parents=True, exist_ok=True)
+    n = 2048
+    rng = np.random.default_rng(1983)
+
+    def noise(r, shape=(n, n)):  # broad noise made small and scaled up, so it stays smooth
+        k = max(1, int(r // 4))
+        small = (shape[0] // k, shape[1] // k)
+        img = Image.fromarray((rng.random(small) * 255).astype(np.uint8))
+        img = img.filter(ImageFilter.GaussianBlur(r / k)).resize(shape[::-1], Image.BICUBIC)
+        b = np.asarray(img).astype(np.float32)
+        return (b - b.mean()) / (b.std() + 1e-6)
+
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
+    edge = np.minimum(np.minimum(xx, 1 - xx), np.minimum(yy, 1 - yy))
+    fold_u = np.min([np.abs(xx - f) for f in MAP_FOLDS_U], axis=0)
+    fold_v = np.min([np.abs(yy - f) for f in MAP_FOLDS_V], axis=0)
+    fold = np.minimum(fold_u, fold_v)
+    crossing = np.exp(-(fold_u / 0.012) ** 2) * np.exp(-(fold_v / 0.012) ** 2)
+    ragged = 0.6 + 0.4 * np.clip(noise(3), -1, 1)
+    grime = (np.clip(1 - edge / 0.03, 0, 1) ** 2 * 0.8 + np.exp(-(fold / 0.004) ** 2) * 0.35
+             + crossing * 0.6) * ragged + np.clip(noise(60) - 1.3, 0, 1) * 0.5
+    rub = (np.exp(-(fold / 0.0025) ** 2) * 0.55 + crossing * 0.9
+           + np.clip(1 - edge / 0.008, 0, 1) * 0.6) * np.clip(0.5 + 0.5 * noise(1.5), 0, 1)
+    cx, cy, r = 0.83, 0.68, 0.045  # a mug set down once, on the open map
+    d = np.hypot(xx - cx, yy - cy) / r
+    ring = np.exp(-((d - 1.0) / 0.035) ** 2) * (0.6 + 0.4 * np.clip(noise(8), -1, 1)) \
+        + (d < 1.0) * 0.12
+    rgba = np.dstack([np.clip(grime, 0, 1), np.clip(rub, 0, 1), np.clip(ring, 0, 1),
+                      np.ones_like(grime)])
+    Image.fromarray((rgba * 255).astype(np.uint8), "RGBA").save(out / "map_wear.png")
+    m = 1024
+    rough = 0.06 + 0.05 * np.clip(noise(40, (m, m)), -1, 1) + np.clip(noise(12, (m, m)) - 1.2, 0, 1) * 0.35
+    img = Image.fromarray((np.clip(rough, 0, 1) * 255).astype(np.uint8))
+    d2 = ImageDraw.Draw(img)
+    for _ in range(140):  # fine scratches from pencils and the eraser
+        x, y = rng.uniform(0, m, 2)
+        a, ln = rng.uniform(0, np.pi), rng.uniform(10, 120)
+        d2.line([(x, y), (x + np.cos(a) * ln, y + np.sin(a) * ln)],
+                fill=int(rng.uniform(70, 140)), width=1)
+    img.save(out / "acetate.png")
+    for f in sorted(out.glob("*.png")):
+        print("  ", f)
+
+
 if __name__ == "__main__":
     jobs = {
         "card_box": lambda: card_box(SRC / "assets" / "models" / "card_box" / "textures"),
@@ -425,6 +480,7 @@ if __name__ == "__main__":
         "table": lambda: table(SRC / "assets" / "models" / "table" / "textures"),
         "documents": lambda: documents(SRC / "assets" / "textures" / "paper"),
         "field_kit": lambda: field_kit(SRC / "assets" / "models" / "field_kit" / "textures"),
+        "map_paper": lambda: map_paper(SRC / "assets" / "textures" / "map_paper"),
     }
     for job in sys.argv[1:] or jobs:
         jobs[job]()

@@ -1,11 +1,20 @@
 class_name TableMap
 extends Node
 ## The paper map on the table: a [TerrainMap] drawn into [member viewport], shown on the
-## [member mesh] plane through the map-paper shader. Shows the grid reference under the mouse;
+## [member mesh] plane through the map-paper shader, under a sheet of acetate taped down at its
+## corners (grease pencil goes on the acetate). Shows the grid reference under the mouse;
 ## double-click the map to read it full screen.
 ##
 ## The viewport renders only when asked ([method refresh]); after a change settles the picture
 ## is copied into a texture with mipmaps, which keeps the map sharp at a slant.
+
+## Height of the acetate over the map plane: above the paper's creases and lifted corners.
+const ACETATE_LIFT_M := 0.0025
+## How far the acetate reaches past the map's edges.
+const ACETATE_MARGIN_M := 0.01
+const PAPER_FIBRE := preload("res://assets/textures/paper/paper_nor.png")
+## Masking tape across each corner of the acetate.
+const TAPE_SIZE_M := Vector3(0.05, 0.0003, 0.019)
 
 ## Pixels from the mouse to the grid reference label.
 @export var grid_label_offset := Vector2(16, 16)
@@ -23,8 +32,6 @@ extends Node
 @export_range(0.6, 1.0, 0.01) var map_brightness := 0.88
 ## Contrast around mid-grey (1 = unchanged).
 @export_range(0.8, 1.3, 0.01) var map_contrast := 1.06
-## Sharpening in the shader (0 = off).
-@export_range(0.0, 2.0, 0.01) var map_sharpen_strength := 0.65
 ## Light the map itself so it stays readable in the dark.
 @export var map_unshaded := false
 
@@ -35,6 +42,8 @@ var _baked := ImageTexture.new()
 var _scale := 1.0
 var _bake_gen := 0
 var _overlay: ReadOverlay
+var _acetate := MeshInstance3D.new()
+var _tapes: Array[MeshInstance3D] = []
 
 @onready var viewport: SubViewport = %TerrainViewport
 @onready var map: TerrainMap = %TerrainRender
@@ -50,9 +59,15 @@ func _ready() -> void:
 	_material.shader = preload("res://assets/shaders/MapPaper.gdshader")
 	_material.set_shader_parameter("brightness", map_brightness)
 	_material.set_shader_parameter("contrast", map_contrast)
-	_material.set_shader_parameter("sharpen_strength", map_sharpen_strength)
+	_material.set_shader_parameter(
+		"wear_tex", preload("res://assets/textures/map_paper/map_wear.png")
+	)
+	_material.set_shader_parameter("fibre_tex", PAPER_FIBRE)
+	_plane.subdivide_width = 64  # the paper's curl and creases move its vertices
+	_plane.subdivide_depth = 48
 	_material.set_shader_parameter("unshaded", 1.0 if map_unshaded else 0.0)
 	mesh.material_override = _material
+	_make_acetate()
 	viewport.msaa_2d = Viewport.MSAA_4X
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	viewport.snap_2d_transforms_to_pixel = true
@@ -73,6 +88,8 @@ func show_terrain(model: TerrainModel) -> void:
 	if fit_size.y > _max_plane.y:
 		fit_size = Vector2(_max_plane.y * aspect, _max_plane.y)
 	_plane.size = fit_size / Vector2(absf(mesh.scale.x), absf(mesh.scale.z))
+	_material.set_shader_parameter("sheet_m", fit_size)
+	_lay_acetate(fit_size / Vector2(absf(mesh.scale.x), absf(mesh.scale.z)))
 	refresh()
 
 
@@ -100,6 +117,49 @@ func _bake(gen: int) -> void:
 	else:
 		_baked.set_image(img)
 	_material.set_shader_parameter("map_tex", _baked)
+
+
+## The acetate sheet and its tape: clear, glossy where unhandled, scratched and smudged.
+func _make_acetate() -> void:
+	var clear := StandardMaterial3D.new()
+	clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	clear.albedo_color = Color(0.95, 0.97, 0.96, 0.035)
+	clear.roughness_texture = preload("res://assets/textures/map_paper/acetate.png")
+	clear.roughness = 1.0
+	clear.metallic_specular = 0.5
+	_acetate.mesh = PlaneMesh.new()
+	_acetate.material_override = clear
+	_acetate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_acetate.position.y = ACETATE_LIFT_M
+	mesh.add_child(_acetate)
+	var tape := StandardMaterial3D.new()
+	tape.albedo_color = Color(0.82, 0.76, 0.6)
+	tape.roughness = 0.85
+	tape.normal_enabled = true
+	tape.normal_texture = PAPER_FIBRE
+	tape.normal_scale = 0.5
+	for i in 4:
+		var strip := MeshInstance3D.new()
+		strip.mesh = BoxMesh.new()
+		(strip.mesh as BoxMesh).size = TAPE_SIZE_M
+		strip.material_override = tape
+		mesh.add_child(strip)
+		_tapes.append(strip)
+
+
+## Size the acetate to a map plane of [param plane] and tape its corners down.
+func _lay_acetate(plane: Vector2) -> void:
+	var sheet := plane + Vector2.ONE * ACETATE_MARGIN_M * 2.0
+	(_acetate.mesh as PlaneMesh).size = sheet
+	for i in 4:
+		var corner := Vector2(
+			sheet.x * (0.5 if i % 2 else -0.5), sheet.y * (0.5 if i < 2 else -0.5)
+		)
+		var inward := -corner.sign()  # across the corner, a little in from it
+		_tapes[i].position = Vector3(
+			corner.x + inward.x * 0.008, ACETATE_LIFT_M + 0.0002, corner.y + inward.y * 0.008
+		)
+		_tapes[i].rotation.y = PI / 4.0 if corner.x * corner.y > 0.0 else -PI / 4.0
 
 
 #region Positions

@@ -13,8 +13,8 @@ const INKS: Dictionary[StringName, Color] = {
 }
 ## The eraser prop.
 const ERASER := &"Eraser"
-## Lift above the map paper against z-fighting, in metres.
-const LIFT := 0.0001
+## Lift of the strokes above the map plane: on the acetate over the paper.
+const LIFT := TableMap.ACETATE_LIFT_M + 0.0002
 
 ## Pen line width in metres on the table.
 @export var line_width := 0.001
