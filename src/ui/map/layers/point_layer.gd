@@ -48,27 +48,24 @@ func _add_spot_heights() -> void:
 	var highest := model.find_brush("spot_height_highest")
 	if spot == null:
 		return
-	var marked: Array[Vector2] = []
+	var marked := SpotHeights.Spacing.new(spot_spacing_m)
 	for it in _items:
 		if it.brush.label_elevation:
-			marked.append(it.point.pos)
+			marked.add(it.point.pos)
 	var summits := SpotHeights.summits(model.data, spot_spacing_m, summit_rise_m)
 	var spots := summits + SpotHeights.junctions(model)
 	for i in spots.size():
 		var pos := spots[i]
 		# summits are spaced already; a junction keeps clear of every height
 		var gap := spot_spacing_m * (0.5 if i < summits.size() else 1.0)
-		if (
-			not model.contains(pos)
-			or marked.any(func(m: Vector2) -> bool: return m.distance_to(pos) < gap)
-		):
+		if not model.contains(pos) or marked.near(pos, gap):
 			continue
 		var item := Item.new()
 		item.point = TerrainPoint.new()
 		item.point.pos = pos
 		item.brush = highest if i == 0 and highest and not summits.is_empty() else spot
 		_items.append(item)
-		marked.append(pos)
+		marked.add(pos)
 
 
 ## The lines of text beside a point of [param brush] on ground [param ground_m] high.

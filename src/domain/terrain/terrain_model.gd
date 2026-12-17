@@ -49,6 +49,10 @@ var _brushes: Dictionary[String, TerrainBrush]
 var _areas: Array[Area] = []
 var _lines: Array[Line] = []
 var _area_index: Dictionary[Vector2i, Array] = {}
+# Line segments by index cell: (line, segment) pairs, flat, segment i running from point i.
+var _line_index: Dictionary[Vector2i, PackedInt32Array] = {}
+# Index cells that water (a water area's bounds, a stream within its half width) reaches.
+var _wet_cells: Dictionary[Vector2i, bool] = {}
 
 
 func _init(p_data: TerrainData, brushes: Dictionary[String, TerrainBrush]) -> void:
@@ -63,6 +67,8 @@ func refresh() -> void:
 	_areas.clear()
 	_lines.clear()
 	_area_index.clear()
+	_line_index.clear()
+	_wet_cells.clear()
 	for i in data.surfaces.size():
 		var area := _make_area(data.surfaces[i], i)
 		if area:
@@ -75,7 +81,14 @@ func refresh() -> void:
 			line.line = l
 			line.brush = brush
 			line.bounds = _bounds(l.points)
+			_index_line(l.points, _lines.size())
 			_lines.append(line)
+			if brush.movement_multiplier(Mobility.Profile.WHEELED) <= 0.0:
+				for j in l.points.size() - 1:  # each stretch, not the whole river's bounds
+					_mark_wet(_bounds(l.points.slice(j, j + 2)).grow(STREAM_HALF_M))
+	for area in _areas:
+		if area.brush.movement_multiplier(Mobility.Profile.WHEELED) <= 0.0:
+			_mark_wet_area(area)
 	for pt in data.points:
 		find_brush(pt.brush_id)
 
@@ -126,12 +139,26 @@ func area_brush_at(p_m: Vector2) -> TerrainBrush:
 
 ## Lines that pass within [param radius_m] of [param p_m].
 func lines_near(p_m: Vector2, radius_m: float) -> Array[Line]:
+	var hit: Dictionary[int, bool] = {}
+	var lo := _cell(p_m - Vector2.ONE * radius_m)
+	var hi := _cell(p_m + Vector2.ONE * radius_m)
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			var pairs: PackedInt32Array = _line_index.get(Vector2i(x, y), PackedInt32Array())
+			for k in range(0, pairs.size(), 2):
+				var i := pairs[k]
+				if hit.has(i):
+					continue
+				var pts := _lines[i].line.points
+				var j := pairs[k + 1]
+				var q := Geometry2D.get_closest_point_to_segment(p_m, pts[j], pts[j + 1])
+				if p_m.distance_to(q) <= radius_m:
+					hit[i] = true
+	var order := hit.keys()
+	order.sort()  # in the map's order, as the simulation expects the same answer every run
 	var out: Array[Line] = []
-	for line in _lines:
-		if not line.bounds.grow(radius_m).has_point(p_m):
-			continue
-		if distance_to_polyline(p_m, line.line.points) <= radius_m:
-			out.append(line)
+	for i: int in order:
+		out.append(_lines[i])
 	return out
 
 
@@ -155,6 +182,12 @@ func water_crossings(points: PackedVector2Array) -> Array[Vector2]:
 	for i in range(1, points.size()):
 		var a := points[i - 1]
 		var seg := a.distance_to(points[i])
+		if not _touches_wet(a, points[i]):  # dry all along: what sampling would find, sooner
+			if start >= 0.0:
+				out.append(Vector2(start - CROSSING_PAD_M, along + CROSSING_PAD_M))
+				start = -1.0
+			along += seg
+			continue
 		var t := 0.0
 		while t <= seg:
 			var wet := is_water(a.lerp(points[i], t / seg if seg > 0.0 else 0.0))
@@ -252,6 +285,54 @@ func _index_area(area: Area) -> void:
 			if not _area_index.has(key):
 				_area_index[key] = []
 			_area_index[key].append(area)
+
+
+func _index_line(points: PackedVector2Array, line: int) -> void:
+	for j in points.size() - 1:
+		var lo := _cell(points[j].min(points[j + 1]))
+		var hi := _cell(points[j].max(points[j + 1]))
+		for y in range(lo.y, hi.y + 1):
+			for x in range(lo.x, hi.x + 1):
+				var key := Vector2i(x, y)
+				var pairs: PackedInt32Array = _line_index.get(key, PackedInt32Array())
+				pairs.append(line)
+				pairs.append(j)
+				_line_index[key] = pairs
+
+
+func _mark_wet(rect: Rect2) -> void:
+	var lo := _cell(rect.position)
+	var hi := _cell(rect.end)
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			_wet_cells[Vector2i(x, y)] = true
+
+
+# Mark the cells along [param area]'s outline and those whose centres it covers (a long river's
+# bounds would cover far more).
+func _mark_wet_area(area: Area) -> void:
+	var poly := area.polygon
+	for k in poly.size():
+		_mark_wet(_bounds(PackedVector2Array([poly[k], poly[(k + 1) % poly.size()]])))
+	var lo := _cell(area.bounds.position)
+	var hi := _cell(area.bounds.end)
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			var key := Vector2i(x, y)
+			var mid := (Vector2(key) + Vector2(0.5, 0.5)) * INDEX_CELL_M
+			if not _wet_cells.has(key) and Geometry2D.is_point_in_polygon(mid, poly):
+				_wet_cells[key] = true
+
+
+# Whether water reaches any index cell the segment from [param a] to [param b] spans.
+func _touches_wet(a: Vector2, b: Vector2) -> bool:
+	var lo := _cell(a.min(b))
+	var hi := _cell(a.max(b))
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			if _wet_cells.has(Vector2i(x, y)):
+				return true
+	return false
 
 
 static func _cell(p_m: Vector2) -> Vector2i:

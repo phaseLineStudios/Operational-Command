@@ -40,20 +40,34 @@ var rows: int
 var _astar := AStarGrid2D.new()
 
 
-func _init(model: TerrainModel, p_profile: Mobility.Profile, p_route := Route.ROADS) -> void:
+## Costs for [param p_profile] and [param p_route] on [param model]; pass a [param survey] of it
+## (cell [constant CELL_M], radius [constant LINE_RADIUS_M]) to share one between grids.
+func _init(
+	model: TerrainModel,
+	p_profile: Mobility.Profile,
+	p_route := Route.ROADS,
+	survey: TerrainSurvey = null
+) -> void:
 	profile = p_profile
 	route = p_route
-	cols = ceili(model.data.width_m / CELL_M)
-	rows = ceili(model.data.height_m / CELL_M)
+	if survey == null:
+		survey = TerrainSurvey.new(model, CELL_M, LINE_RADIUS_M)
+	cols = survey.cols
+	rows = survey.rows
 	_astar.region = Rect2i(0, 0, cols, rows)
 	_astar.cell_size = Vector2(CELL_M, CELL_M)
 	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
 	_astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
 	_astar.update()
+	var areas := model.areas()
+	var lines := model.lines()
 	for y in rows:
 		for x in cols:
-			var cost := _cell_cost(model, Vector2i(x, y))
+			var c := y * cols + x
+			var a := survey.area[c]
+			var near: PackedInt32Array = survey.lines.get(c, PackedInt32Array())
+			var cost := _cell_cost(survey.grade[c], areas[a].brush if a >= 0 else null, near, lines)
 			if is_inf(cost):
 				_astar.set_point_solid(Vector2i(x, y))
 			else:
@@ -149,20 +163,22 @@ func _passable_near(c: Vector2i) -> Vector2i:
 	return c
 
 
-func _cell_cost(model: TerrainModel, c: Vector2i) -> float:
-	var p := cell_center_m(c)
-	var slope := _slope_cost(model, p)
-	if is_inf(slope):
+# The cost of a cell with [param grade], under [param area_brush] (null: open ground), near
+# the [param lines] listed in [param near].
+func _cell_cost(
+	grade: float, area_brush: TerrainBrush, near: PackedInt32Array, lines: Array[TerrainModel.Line]
+) -> float:
+	if grade >= MAX_GRADE:
 		return INF
-
-	var area_brush := model.area_brush_at(p)
+	var slope := 1.0 + SLOPE_COST * grade
 	var area := maxf(area_brush.movement_multiplier(profile), 0.0) if area_brush else 1.0
 	var concealment := area_brush.concealment if area_brush else 0.0
 	var line_cost := INF
 	var line_blocks := false
 	var on_bridge := false
 	var road_bias := 1.0
-	for line in model.lines_near(p, LINE_RADIUS_M):
+	for i in near:
+		var line := lines[i]
 		var m := line.brush.movement_multiplier(profile)
 		if m <= 0.0:
 			line_blocks = true
@@ -185,11 +201,3 @@ func _cell_cost(model: TerrainModel, c: Vector2i) -> float:
 	elif route == Route.COVER:
 		cost *= lerpf(OPEN_GROUND_COST, 1.0, clampf(concealment / COVER_FULL, 0.0, 1.0))
 	return clampf(cost * slope, 0.001, 1e4)
-
-
-func _slope_cost(model: TerrainModel, p: Vector2) -> float:
-	var h := CELL_M * 0.5
-	var dx := model.elevation_m_at(p + Vector2(h, 0)) - model.elevation_m_at(p - Vector2(h, 0))
-	var dy := model.elevation_m_at(p + Vector2(0, h)) - model.elevation_m_at(p - Vector2(0, h))
-	var grade := Vector2(dx, dy).length() / CELL_M
-	return INF if grade >= MAX_GRADE else 1.0 + SLOPE_COST * grade

@@ -205,3 +205,85 @@ func test_cover_route_keeps_to_concealing_ground() -> void:
 	assert_int(in_woods.call(hidden.find_path_m(from, to))).is_greater(5)
 	# Speed costs are untouched: the open-ground penalty only steers the route.
 	assert_float(direct.cost_at(Vector2(100, 300))).is_equal(1.0)
+
+
+func test_lines_near_matches_checking_every_line() -> void:
+	var data := Content.fresh("terrains", "fulda_gap") as TerrainData
+	var model := TerrainModel.new(data, Content.all_brushes())
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 300:
+		var p := Vector2(rng.randf() * data.width_m, rng.randf() * data.height_m)
+		var r := rng.randf_range(1.0, 60.0)
+		var expected: Array[TerrainModel.Line] = []
+		for line in model.lines():
+			if TerrainModel.distance_to_polyline(p, line.line.points) <= r:
+				expected.append(line)
+		assert_array(model.lines_near(p, r)).is_equal(expected)
+
+
+func test_survey_matches_looking_up_each_cell() -> void:
+	var data := Content.fresh("terrains", "fulda_gap") as TerrainData
+	var model := TerrainModel.new(data, Content.all_brushes())
+	var s := TerrainSurvey.new(model, PathGrid.CELL_M, PathGrid.LINE_RADIUS_M)
+	var lines := model.lines()
+	var areas := model.areas()
+	var wrong := 0
+	for y in s.rows:
+		for x in s.cols:
+			var c := y * s.cols + x
+			var p := s.centre(x, y)
+			var a := s.area[c]
+			if (areas[a].brush if a >= 0 else null) != model.area_brush_at(p):
+				wrong += 1
+			var expected := PackedInt32Array()
+			for line in model.lines_near(p, PathGrid.LINE_RADIUS_M):
+				expected.append(lines.find(line))
+			if (s.lines.get(c, PackedInt32Array()) as PackedInt32Array) != expected:
+				wrong += 1
+			var h := PathGrid.CELL_M * 0.5
+			var dx := (
+				model.elevation_m_at(p + Vector2(h, 0)) - model.elevation_m_at(p - Vector2(h, 0))
+			)
+			var dy := (
+				model.elevation_m_at(p + Vector2(0, h)) - model.elevation_m_at(p - Vector2(0, h))
+			)
+			if absf(s.grade[c] - Vector2(dx, dy).length() / PathGrid.CELL_M) > 1e-4:
+				wrong += 1
+	assert_int(wrong).is_equal(0)
+
+
+func test_water_crossings_match_sampling_every_road() -> void:
+	for id: String in ["fulda_gap", "rhine_bridge", "wildflecken_training_area"]:
+		var model := TerrainModel.new(
+			Content.fresh("terrains", id) as TerrainData, Content.all_brushes()
+		)
+		for line in model.lines():
+			var pts := line.line.points
+			assert_array(model.water_crossings(pts)).is_equal(_sampled_crossings(model, pts))
+
+
+# Crossings found by testing for water every WATER_STEP_M along the whole line.
+func _sampled_crossings(model: TerrainModel, points: PackedVector2Array) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var along := 0.0
+	var start := -1.0
+	var pad := TerrainModel.CROSSING_PAD_M
+	for i in range(1, points.size()):
+		var a := points[i - 1]
+		var seg := a.distance_to(points[i])
+		var t := 0.0
+		while t <= seg:
+			var wet := model.is_water(a.lerp(points[i], t / seg if seg > 0.0 else 0.0))
+			if wet and start < 0.0:
+				start = along + t
+			elif not wet and start >= 0.0:
+				out.append(Vector2(start - pad, along + t + pad))
+				start = -1.0
+			t += TerrainModel.WATER_STEP_M
+		along += seg
+	if start >= 0.0:
+		out.append(Vector2(start - pad, along))
+	for i in out.size():
+		out[i] = out[i].clamp(Vector2.ZERO, Vector2.ONE * along)
+	return out

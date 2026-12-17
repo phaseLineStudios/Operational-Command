@@ -9,6 +9,8 @@ signal changed
 var model: TerrainModel
 
 var _grids: Dictionary[String, PathGrid] = {}
+# What lies in each cell, shared by every grid; null until a grid is needed.
+var _survey: TerrainSurvey
 
 
 func _init(p_model: TerrainModel) -> void:
@@ -19,8 +21,15 @@ func _init(p_model: TerrainModel) -> void:
 func grid(profile: Mobility.Profile, route := PathGrid.Route.ROADS) -> PathGrid:
 	var key := "%d:%d" % [profile, route]
 	if not _grids.has(key):
-		_grids[key] = PathGrid.new(model, profile, route)
+		_grids[key] = PathGrid.new(model, profile, route, survey())
 	return _grids[key]
+
+
+## What lies in each path grid cell (shared by every grid of this map, built on first use).
+func survey() -> TerrainSurvey:
+	if _survey == null:
+		_survey = TerrainSurvey.new(model, PathGrid.CELL_M, PathGrid.LINE_RADIUS_M)
+	return _survey
 
 
 ## Path in metres for [param profile]; empty when unreachable.
@@ -34,4 +43,5 @@ func find_path_m(
 func invalidate() -> void:
 	model.refresh()
 	_grids.clear()
+	_survey = null
 	changed.emit()

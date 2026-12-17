@@ -28,7 +28,7 @@ func grid_for(u: SimUnit, route: PathGrid.Route) -> PathGrid:
 		return _world.navigation.grid(profile, route)
 	var key := "%d:%d:%d" % [u.side, profile, route]
 	if not _grids.has(key):
-		var g := PathGrid.new(_world.terrain, profile, route)
+		var g := PathGrid.new(_world.terrain, profile, route, _world.navigation.survey())
 		for z: SimZone in fields:
 			g.scale_cost_in_circle(z.centre_m, z.radius_m, MINEFIELD_COST)
 		_grids[key] = g
