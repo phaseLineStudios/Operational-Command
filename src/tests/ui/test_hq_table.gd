@@ -51,6 +51,17 @@ func test_pen_is_picked_up_and_snaps_back() -> void:
 	assert_vector(pen.global_position).is_equal_approx(start, Vector3.ONE * 0.01)
 
 
+func test_clock_model_has_its_keys_and_display() -> void:
+	var clock := _table.clock
+	var skeleton := clock.timer.find_children("*", "Skeleton3D")[0] as Skeleton3D
+	for bone in clock.button_bones:
+		assert_int(skeleton.find_bone(bone)).override_failure_message(bone).is_not_negative()
+	var mesh := clock.timer.find_children("*", "MeshInstance3D")[0] as MeshInstance3D
+	var lcd := mesh.get_surface_override_material(clock.lcd_surface_index) as BaseMaterial3D
+	assert_object(lcd).is_not_null()
+	assert_object(lcd.albedo_texture).is_instanceof(ViewportTexture)
+
+
 func _click(at: Vector2, button: MouseButton, pressed: bool) -> void:
 	var e := InputEventMouseButton.new()
 	e.button_index = button

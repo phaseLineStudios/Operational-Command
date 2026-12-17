@@ -99,6 +99,25 @@ def open_box(name, size, mat, keep_top, bevel=0.0015, sheet=0.0009):
     return ob
 
 
+def box(name, size, at, mat, bevel=0.0015, segments=2, uv_m=0.25, corner=0.0):
+    """A box of [param size] centred on [param at], its edges rounded by [param bevel]; with
+    [param corner], its upright edges rounded off that far first (a board's corners in plan)."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=Vector(size), verts=bm.verts)
+    bmesh.ops.translate(bm, vec=Vector(at), verts=bm.verts)
+    if corner:
+        upright = [e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-6]
+        bmesh.ops.bevel(bm, geom=upright, offset=corner, segments=8, affect="EDGES")
+    ob = obj_from_bm(name, bm, mat)
+    if bevel:
+        bevel_and_bake(ob, bevel, segments, uv_m)
+    else:
+        box_uv(ob, uv_m)
+        smooth(ob)
+    return ob
+
+
 def bevel_and_bake(ob, width, segments=3, uv_metres=0.25):
     bv = ob.modifiers.new("round", "BEVEL")
     bv.width = width
@@ -171,6 +190,8 @@ def join(obs, order, name):
     bpy.ops.object.select_all(action="DESELECT")
     for ob in obs:
         ob.select_set(True)
+        if ob.data.uv_layers:  # one name, or the join keeps them as separate UV channels
+            ob.data.uv_layers.active.name = "UVMap"
     body = obs[0]
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -185,12 +206,15 @@ def join(obs, order, name):
     return body
 
 
-def export(path):
+def export(path, keep_originals=True):
+    """glTF beside its .bin; the textures stay where they are, or with [param keep_originals]
+    false are copied next to it (for inputs outside the Godot project)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(
         filepath=str(path),
         export_format="GLTF_SEPARATE",
-        export_keep_originals=True,
+        export_keep_originals=keep_originals,
+        export_texture_dir="textures",
         export_yup=True,
         export_apply=True,
     )

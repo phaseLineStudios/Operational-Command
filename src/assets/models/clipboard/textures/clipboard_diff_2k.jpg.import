@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://pspg7hbve2w"
-path="res://.godot/imported/board_diff.png-0b69b07c0a028178814d7987b5d7ea8a.ctex"
+uid="uid://q5nya4xj3fym"
+path="res://.godot/imported/clipboard_diff_2k.jpg-751a7dc72817e799e038ba5f0290ed8e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/models/clipboard/textures/board_diff.png"
-dest_files=["res://.godot/imported/board_diff.png-0b69b07c0a028178814d7987b5d7ea8a.ctex"]
+source_file="res://assets/models/clipboard/textures/clipboard_diff_2k.jpg"
+dest_files=["res://.godot/imported/clipboard_diff_2k.jpg-751a7dc72817e799e038ba5f0290ed8e.ctex"]
 
 [params]
 

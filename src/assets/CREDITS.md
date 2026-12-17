@@ -19,3 +19,4 @@
 - `pull_chain_light_socket`: Poly Haven, CC0, https://polyhaven.com/a/pull_chain_light_socket
 - `blue_metal_plate`: Poly Haven, CC0, https://polyhaven.com/a/blue_metal_plate
 - `plywood`: Poly Haven, CC0, https://polyhaven.com/a/plywood
+- `clipboard`: Poly Haven, CC0, https://polyhaven.com/a/clipboard

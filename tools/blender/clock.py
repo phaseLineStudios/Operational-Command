@@ -19,7 +19,8 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from blender_util import (  # noqa: E402
-    bevel_and_bake, bpy, cylinder, export, join, material, obj_from_bm, open_box, quad)
+    bevel_and_bake, box, bpy, cylinder, export, join, material, obj_from_bm, open_box,
+    quad)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "src" / "assets" / "models" / "clock"
@@ -70,13 +71,7 @@ def flat(name, mat, frame, w, h, lift, uvs=((0, 0), (1, 0), (1, 1), (0, 1))):
 
 
 def key(name, mat, y):
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.scale(bm, vec=Vector(KEY), verts=bm.verts)
-    bmesh.ops.translate(bm, vec=Vector((KEY_X, y, TOP)), verts=bm.verts)
-    ob = obj_from_bm(name, bm, mat)
-    bevel_and_bake(ob, 0.0022, segments=4, uv_metres=0.06)
-    return ob
+    return box(name, KEY, (KEY_X, y, TOP), mat, bevel=0.0022, segments=4, uv_m=0.06)
 
 
 def weight(ob, bone):

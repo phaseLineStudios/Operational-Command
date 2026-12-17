@@ -147,26 +147,11 @@ def clock(out: pathlib.Path) -> None:
 
 
 def clipboard(out: pathlib.Path) -> None:
+    """The plain office paper under the clipboard's top page (the board itself is a scan)."""
     out.mkdir(parents=True, exist_ok=True)
-    rng = np.random.default_rng(11)
-    w = h = 1024
-
-    def noise(r, sx=1.0):
-        n = Image.fromarray((rng.random((h, w)) * 255).astype(np.uint8))
-        if sx != 1.0:  # fibres: stretched along one axis
-            n = n.resize((int(w / sx), h)).resize((w, h), Image.BICUBIC)
-        b = np.asarray(n.filter(ImageFilter.GaussianBlur(r))).astype(np.float32) / 255
-        return (b - b.mean()) / (b.std() + 1e-6)
-
-    # hardboard: smooth brown face with fine fibre streaks, darker blotches, handled shine worn
-    tone = 1.0 + 0.05 * noise(40) + 0.035 * noise(1.5, 6.0) + 0.02 * noise(0.7)
-    col = _linear(np.array((118, 78, 46)) / 255) * tone[..., None]
-    Image.fromarray((_srgb(col) * 255).astype(np.uint8)).save(out / "board_diff.png")
-    # paper under the top sheet: plain office paper
     img = Image.fromarray((_srgb(paper((256, 256), (236, 234, 226), 12)) * 255).astype(np.uint8))
     img.save(out / "paper_diff.png")
-    for f in sorted(out.glob("*.png")):
-        print("  ", f)
+    print("  ", out / "paper_diff.png")
 
 
 def _pencil(paper_col, ink, name, seed):
@@ -221,140 +206,57 @@ def stationery(out: pathlib.Path) -> None:
 
 def _protractor() -> Image.Image:
     """Print of a military coordinate scale and protractor on clear plastic (alpha = ink): a mil
-    and degree ring round the centre hole, 1:25 000 and 1:50 000 coordinate scales in two
-    corners."""
+    and degree ring round the centre cross, 1:25 000 and 1:50 000 coordinate scales in the lower
+    corners. Drawn for the player's distance: the 10 cm plate is ~400 px on a 4K screen, so lines
+    are 8+ px here (1.5+ px there) and the marks are coarse."""
     px = 2048
     img = Image.new("RGBA", (px, px), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    ink = (14, 14, 14, 255)
+    ink = (10, 10, 10, 255)
     c = px / 2
-    f_s = ImageFont.truetype(str(SANS), 44)
-    f_m = ImageFont.truetype(str(SANS), 56)
-    d.rectangle([10, 10, px - 10, px - 10], outline=ink, width=7)
-    r_out, r_deg = 780, 650
-    d.ellipse([c - r_out, c - r_out, c + r_out, c + r_out], outline=ink, width=7)
-    d.ellipse([c - r_deg, c - r_deg, c + r_deg, c + r_deg], outline=ink, width=6)
-    for m in range(0, 6400, 20):  # mils, outer ring
+    f_s = ImageFont.truetype(str(SANS), 76)
+    f_m = ImageFont.truetype(str(SANS), 104)
+    f_t = ImageFont.truetype(str(SANS), 64)
+    d.rectangle([12, 12, px - 12, px - 12], outline=ink, width=12)
+    r_out, r_deg = 800, 550
+
+    def tick(r, a, ln, width):
+        d.line([(c + r * np.cos(a), c + r * np.sin(a)),
+                (c + (r - ln) * np.cos(a), c + (r - ln) * np.sin(a))], fill=ink, width=width)
+
+    d.ellipse([c - r_out, c - r_out, c + r_out, c + r_out], outline=ink, width=12)
+    d.ellipse([c - r_deg, c - r_deg, c + r_deg, c + r_deg], outline=ink, width=10)
+    for m in range(0, 6400, 100):  # mils, outer ring: 100 mil ticks, numbered every 800
         a = np.radians(m * 360 / 6400 - 90)
-        ln = 60 if m % 200 == 0 else (38 if m % 100 == 0 else 20)
-        d.line([(c + r_out * np.cos(a), c + r_out * np.sin(a)),
-                (c + (r_out - ln) * np.cos(a), c + (r_out - ln) * np.sin(a))], fill=ink,
-               width=6 if m % 100 == 0 else 4)
-        if m % 400 == 0:
-            t = str(m // 100)
-            rx, ry = c + (r_out - 100) * np.cos(a), c + (r_out - 100) * np.sin(a)
-            d.text((rx, ry), t, font=f_m, fill=ink, anchor="mm")
-    for g in range(0, 360, 2):  # degrees, inner ring
+        tick(r_out, a, 90 if m % 400 == 0 else 45, 10 if m % 400 == 0 else 7)
+        if m % 800 == 0:
+            rx, ry = c + (r_out - 155) * np.cos(a), c + (r_out - 155) * np.sin(a)
+            d.text((rx, ry), str(m // 100), font=f_m, fill=ink, anchor="mm")
+    for g in range(0, 360, 10):  # degrees, inner ring: 10 degree ticks, numbered every 90
         a = np.radians(g - 90)
-        ln = 40 if g % 10 == 0 else 18
-        d.line([(c + r_deg * np.cos(a), c + r_deg * np.sin(a)),
-                (c + (r_deg - ln) * np.cos(a), c + (r_deg - ln) * np.sin(a))], fill=ink,
-               width=4)
-        if g % 30 == 0:
-            rx, ry = c + (r_deg - 80) * np.cos(a), c + (r_deg - 80) * np.sin(a)
+        tick(r_deg, a, 60 if g % 30 == 0 else 30, 8)
+        if g % 90 == 0:
+            rx, ry = c + (r_deg - 110) * np.cos(a), c + (r_deg - 110) * np.sin(a)
             d.text((rx, ry), str(g), font=f_s, fill=ink, anchor="mm")
-    d.line([(c - 120, c), (c + 120, c)], fill=ink, width=5)
-    d.line([(c, c - 120), (c, c + 120)], fill=ink, width=5)
+    d.line([(c - 150, c), (c + 150, c)], fill=ink, width=10)
+    d.line([(c, c - 150), (c, c + 150)], fill=ink, width=10)
     # coordinate scales: an L of 1000 m with 100 m ticks, its corner in each lower corner
-    for corner, label in [((80, px - 80), "1:25 000"), ((px - 80, px - 80), "1:50 000")]:
+    for corner, label in [((70, px - 70), "1:25 000"), ((px - 70, px - 70), "1:50 000")]:
         x0, y0 = corner
         sx = 1 if x0 < c else -1
-        span = 440
-        d.line([(x0, y0), (x0 + sx * span, y0)], fill=ink, width=7)
-        d.line([(x0, y0), (x0, y0 - span)], fill=ink, width=7)
+        span = 420
+        d.line([(x0, y0), (x0 + sx * span, y0)], fill=ink, width=12)
+        d.line([(x0, y0), (x0, y0 - span)], fill=ink, width=12)
         for k in range(11):
-            ln = 40 if k % 5 == 0 else 22
+            ln = 60 if k % 5 == 0 else 32
             xk = x0 + sx * span * k / 10
-            d.line([(xk, y0), (xk, y0 - ln)], fill=ink, width=4)
+            d.line([(xk, y0), (xk, y0 - ln)], fill=ink, width=8)
             yk = y0 - span * k / 10
-            d.line([(x0, yk), (x0 + sx * ln, yk)], fill=ink, width=4)
-        d.text((x0 + sx * 130, y0 - 90), label, font=f_m, fill=ink, anchor="mm")
-    d.text((c, 70), "COORDINATE SCALE AND PROTRACTOR", font=f_m, fill=ink, anchor="mm")
-    d.text((c, 120), "GTA 5-2-12   1981", font=f_s, fill=ink, anchor="mm")
-    d.text((c + 60, c - 80), "MILS / DEGREES", font=f_s, fill=ink, anchor="lm")
+            d.line([(x0, yk), (x0 + sx * ln, yk)], fill=ink, width=8)
+        d.text((x0 + sx * 190, y0 - 120), label, font=f_t, fill=ink, anchor="mm")
+    d.text((c, 80), "COORDINATE SCALE AND PROTRACTOR", font=f_t, fill=ink, anchor="mm")
+    d.text((c, c + 230), "MILS x100", font=f_t, fill=ink, anchor="mm")
     return img
-
-
-def manual(out: pathlib.Path) -> None:
-    """FM 22-100's cover from the scan (fm22-100_scan.png, its lower left block), worn: grime
-    toward the edges, rubbed corners, a faint mug ring; the plain back and the page edges."""
-    scan = np.asarray(Image.open(out / "fm22-100_scan.png").convert("RGB")).astype(np.float32)
-    cover = _linear(scan[410:1021, 0:478] / 255)
-    h, w = cover.shape[:2]
-    rng = np.random.default_rng(83)
-
-    def blot(r):
-        n = Image.fromarray((rng.random((h, w)) * 255).astype(np.uint8))
-        b = np.asarray(n.filter(ImageFilter.GaussianBlur(r))).astype(np.float32) / 255
-        return (b - b.mean()) / (b.std() + 1e-6)
-
-    yy, xx = np.mgrid[0:h, 0:w]
-    edge = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)).astype(np.float32)
-    grime = np.clip(1 - edge / 22, 0, 1) ** 1.5 * (0.8 + 0.2 * np.clip(blot(18), -1, 1))
-    tone = 1 - 0.16 * grime - 0.03 * blot(25) - 0.015 * blot(1.5)
-    ring_c = (w * 0.68, h * 0.3)
-    d = np.hypot(xx - ring_c[0], yy - ring_c[1])
-    ring = np.exp(-((d - 70) / 3.0) ** 2) * 0.12 + (d < 70) * 0.025
-    stain = _linear(np.array((150, 110, 70)) / 255)
-    col = cover * tone[..., None]
-    col = col * (1 - ring[..., None]) + stain * ring[..., None] * col.mean()
-    Image.fromarray((_srgb(col) * 255).astype(np.uint8)).save(out / "cover_diff.png")
-    back = _linear(np.median(scan[410:1021, 0:478].reshape(-1, 3), axis=0) / 255)
-    Image.fromarray((_srgb(back * tone[..., None]) * 255).astype(np.uint8)).save(
-        out / "back_diff.png")
-    # page edges: off-white with the sheets as faint lines across the thickness (v)
-    pw, ph = 512, 64
-    pages = paper((pw, ph), (226, 220, 200), 84)
-    lines = 1 - 0.12 * (np.sin(np.arange(ph) * 2.2 + rng.random(ph) * 2) > 0.6)
-    pages *= lines[:, None, None]
-    Image.fromarray((_srgb(pages) * 255).astype(np.uint8)).save(out / "pages_diff.png")
-    for f in sorted(out.glob("*_diff.png")):
-        print("  ", f)
-
-
-def table(out: pathlib.Path) -> None:
-    """The field table: its plywood top painted olive drab and worn back to the wood along the
-    edges and where elbows rest (the near edge, v = 0), scratched, with a few mug rings; the
-    steel frame repainted the same olive drab."""
-    out.mkdir(parents=True, exist_ok=True)
-    ply = Image.open(TEX / "plywood" / "plywood_diff_2k.jpg").convert("RGB").resize((2048, 1536))
-    wood = _linear(np.asarray(ply).astype(np.float32) / 255)
-    h, w = wood.shape[:2]
-    rng = np.random.default_rng(1983)
-
-    def blot(r):
-        n = Image.fromarray((rng.random((h // 4, w // 4)) * 255).astype(np.uint8))
-        n = n.filter(ImageFilter.GaussianBlur(r / 4)).resize((w, h), Image.BICUBIC)
-        b = np.asarray(n).astype(np.float32) / 255
-        return (b - b.mean()) / (b.std() + 1e-6)
-
-    lum = wood @ np.array([0.2126, 0.7152, 0.0722])
-    grain = (lum / np.median(lum)) ** 0.25  # the grain shows faintly through the paint
-    paint = _linear(np.array((70, 76, 50)) / 255) * grain[..., None]
-    paint *= (1 + 0.06 * blot(60) + 0.03 * blot(8))[..., None]
-    yy, xx = np.mgrid[0:h, 0:w]
-    edge = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) / 28.0
-    elbows = np.exp(-((yy - (h - 1)) / 260.0) ** 2) * (np.exp(-((xx - w * 0.3) / 260) ** 2)
-                                                       + np.exp(-((xx - w * 0.7) / 260) ** 2))
-    near = np.clip(1.0 - edge, 0, 1) + 0.6 * elbows  # wear only where hands and edges rub
-    worn = near * (0.9 + 0.5 * blot(10)) - 0.55
-    mask = np.clip(worn * 2.5, 0, 1)[..., None]
-    col = paint * (1 - mask) + wood * 0.8 * mask
-    img = Image.fromarray((_srgb(col) * 255).astype(np.uint8))
-    d = ImageDraw.Draw(img, "RGBA")
-    for _ in range(110):  # fine scratches in the paint, mostly along the table's length
-        x, y = rng.uniform(0, w), rng.uniform(0, h)
-        a, ln = rng.normal(0, 0.5), rng.uniform(10, 90)
-        d.line([(x, y), (x + np.cos(a) * ln, y + np.sin(a) * ln)],
-               fill=(118, 120, 94, int(rng.uniform(18, 55))), width=1)
-    for cx, cy, r in [(w * 0.84, h * 0.22, 70), (w * 0.12, h * 0.64, 64)]:
-        start = rng.uniform(0, 360)  # mug rings: faint, never quite closed
-        d.arc([cx - r, cy - r, cx + r, cy + r], start, start + 290, fill=(40, 34, 22, 34), width=5)
-    img.save(out / "top_diff.png")
-    repaint(TEX / "blue_metal_plate" / "blue_metal_plate_diff_1k.jpg", (70, 76, 50),
-            out / "frame_diff.png", contrast=0.8)
-    for f in sorted(out.glob("*_diff.png")):
-        print("  ", f)
 
 
 if __name__ == "__main__":

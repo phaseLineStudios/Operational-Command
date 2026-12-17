@@ -64,3 +64,6 @@ dependencies/vosk_gd/**/obj/
 ~*.dll
 # Map render data (tools/map/fetch_data.py)
 tools/map/data/
+
+# Downloaded inputs of the Blender prop scripts (tools/fetch_polyhaven.py fetches them again)
+tools/blender/sources/

@@ -19,7 +19,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from blender_util import (  # noqa: E402
-    bake_modifiers, bpy, export, join, lathe, material, obj_from_bm, quad, smooth)
+    bake_modifiers, box, bpy, export, join, lathe, material, obj_from_bm, quad, smooth)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "src" / "assets" / "models" / "stationery"
@@ -108,18 +108,8 @@ def eraser():
 def protractor():
     plastic = material("plastic", rough=0.05, color=(0.9, 0.93, 0.92), alpha=0.07)
     ink = material("print", TEX / "protractor.png", rough=0.4)
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.scale(bm, vec=Vector((PLATE, PLATE, PLATE_T)), verts=bm.verts)
-    corners = [e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-6]
-    bmesh.ops.bevel(bm, geom=corners, offset=0.004, segments=6, affect="EDGES")
-    plate = obj_from_bm("Plate", bm, plastic)
-    bv = plate.modifiers.new("edge", "BEVEL")
-    bv.width = 0.0003
-    bv.segments = 2
-    bv.limit_method = "ANGLE"
-    bake_modifiers(plate)
-    smooth(plate, 60.0)
+    plate = box("Plate", (PLATE, PLATE, PLATE_T), (0, 0, 0), plastic, bevel=0.0003, uv_m=PLATE,
+                corner=0.004)
     bm = bmesh.new()
     uv = bm.loops.layers.uv.verify()
     z = PLATE_T / 2 + 0.00005

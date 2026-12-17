@@ -2,6 +2,7 @@
 
 [resource]
 resource_name = "plastic"
+render_priority = -1
 transparency = 1
-albedo_color = Color(0.02, 0.02, 0.02, 0.04)
-roughness = 0.08
+albedo_color = Color(0.78, 0.82, 0.8, 0.16)
+roughness = 0.25

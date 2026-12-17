@@ -17,7 +17,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from blender_util import (  # noqa: E402
-    bake_modifiers, box_uv, bpy, export, join, material, obj_from_bm, smooth)
+    box, box_uv, bpy, export, join, material, obj_from_bm, smooth)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "src" / "assets" / "models" / "table"
@@ -26,22 +26,6 @@ PROPS = ROOT / "src" / "assets" / "textures" / "props"
 W, D, TOP, PLY = 1.0, 0.75, 0.7, 0.012
 LEG_R, LEG_IN = 0.011, 0.055  # tube radius; legs this far in from each corner
 FRAME_H = 0.035
-
-
-def box(name, size, at, mat, bevel=0.0015, uv_m=0.25):
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.scale(bm, vec=Vector(size), verts=bm.verts)
-    bmesh.ops.translate(bm, vec=Vector(at), verts=bm.verts)
-    ob = obj_from_bm(name, bm, mat)
-    if bevel:
-        bv = ob.modifiers.new("round", "BEVEL")
-        bv.width = bevel
-        bv.segments = 2
-        bake_modifiers(ob)
-    box_uv(ob, uv_m)
-    smooth(ob)
-    return ob
 
 
 def tube(name, a, b, r, mat, sides=14):
