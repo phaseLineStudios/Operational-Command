@@ -5,6 +5,7 @@ scans, paper, typed labels.
     python tools/prop_textures.py clock        # src/assets/models/clock/textures/
     python tools/prop_textures.py clipboard    # src/assets/models/clipboard/textures/
     python tools/prop_textures.py stationery   # src/assets/models/stationery/textures/
+    python tools/prop_textures.py manual       # src/assets/models/field_manual/textures/
 
 Every drawing is seeded, so a rerun gives the same picture. The models that use them are built
 by the Blender scripts in tools/blender/.
@@ -273,12 +274,50 @@ def _protractor() -> Image.Image:
     return img
 
 
+def manual(out: pathlib.Path) -> None:
+    """FM 22-100's cover from the scan (fm22-100_scan.png, its lower left block), worn: grime
+    toward the edges, rubbed corners, a faint mug ring; the plain back and the page edges."""
+    scan = np.asarray(Image.open(out / "fm22-100_scan.png").convert("RGB")).astype(np.float32)
+    cover = _linear(scan[410:1021, 0:478] / 255)
+    h, w = cover.shape[:2]
+    rng = np.random.default_rng(83)
+
+    def blot(r):
+        n = Image.fromarray((rng.random((h, w)) * 255).astype(np.uint8))
+        b = np.asarray(n.filter(ImageFilter.GaussianBlur(r))).astype(np.float32) / 255
+        return (b - b.mean()) / (b.std() + 1e-6)
+
+    yy, xx = np.mgrid[0:h, 0:w]
+    edge = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)).astype(np.float32)
+    grime = np.clip(1 - edge / 22, 0, 1) ** 1.5 * (0.8 + 0.2 * np.clip(blot(18), -1, 1))
+    tone = 1 - 0.16 * grime - 0.03 * blot(25) - 0.015 * blot(1.5)
+    ring_c = (w * 0.68, h * 0.3)
+    d = np.hypot(xx - ring_c[0], yy - ring_c[1])
+    ring = np.exp(-((d - 70) / 3.0) ** 2) * 0.12 + (d < 70) * 0.025
+    stain = _linear(np.array((150, 110, 70)) / 255)
+    col = cover * tone[..., None]
+    col = col * (1 - ring[..., None]) + stain * ring[..., None] * col.mean()
+    Image.fromarray((_srgb(col) * 255).astype(np.uint8)).save(out / "cover_diff.png")
+    back = _linear(np.median(scan[410:1021, 0:478].reshape(-1, 3), axis=0) / 255)
+    Image.fromarray((_srgb(back * tone[..., None]) * 255).astype(np.uint8)).save(
+        out / "back_diff.png")
+    # page edges: off-white with the sheets as faint lines across the thickness (v)
+    pw, ph = 512, 64
+    pages = paper((pw, ph), (226, 220, 200), 84)
+    lines = 1 - 0.12 * (np.sin(np.arange(ph) * 2.2 + rng.random(ph) * 2) > 0.6)
+    pages *= lines[:, None, None]
+    Image.fromarray((_srgb(pages) * 255).astype(np.uint8)).save(out / "pages_diff.png")
+    for f in sorted(out.glob("*_diff.png")):
+        print("  ", f)
+
+
 if __name__ == "__main__":
     jobs = {
         "card_box": lambda: card_box(SRC / "assets" / "models" / "card_box" / "textures"),
         "clock": lambda: clock(SRC / "assets" / "models" / "clock" / "textures"),
         "clipboard": lambda: clipboard(SRC / "assets" / "models" / "clipboard" / "textures"),
         "stationery": lambda: stationery(SRC / "assets" / "models" / "stationery" / "textures"),
+        "manual": lambda: manual(SRC / "assets" / "models" / "field_manual" / "textures"),
     }
     for job in sys.argv[1:] or jobs:
         jobs[job]()

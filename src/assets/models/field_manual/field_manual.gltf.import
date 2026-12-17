@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cdqjyu6y5yfm2"
-path="res://.godot/imported/FieldManual.glb-06b7395a41988339d91ba7e14a3d1a9c.scn"
+uid="uid://c4ol2pjxbv0up"
+path="res://.godot/imported/field_manual.gltf-4ec55798f2d2f827197c6304de271cb1.scn"
 
 [deps]
 
-source_file="res://assets/models/field_manual/FieldManual.glb"
-dest_files=["res://.godot/imported/FieldManual.glb-06b7395a41988339d91ba7e14a3d1a9c.scn"]
+source_file="res://assets/models/field_manual/field_manual.gltf"
+dest_files=["res://.godot/imported/field_manual.gltf-4ec55798f2d2f827197c6304de271cb1.scn"]
 
 [params]
 

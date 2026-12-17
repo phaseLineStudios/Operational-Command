@@ -19,7 +19,7 @@
 [ext_resource type="PackedScene" path="res://ui/map/terrain_map.tscn" id="6_cx6my"]
 [ext_resource type="AudioStream" path="res://audio/sfx/sfx_drop_protractor_02.wav" id="6_idixg"]
 [ext_resource type="AudioStream" path="res://audio/sfx/sfx_drop_protractor_03.wav" id="7_g6xw8"]
-[ext_resource type="PackedScene" path="res://assets/models/field_manual/FieldManual.glb" id="7_gvjko"]
+[ext_resource type="PackedScene" path="res://assets/models/field_manual/field_manual.gltf" id="7_gvjko"]
 [ext_resource type="PackedScene" path="res://assets/models/radio/am_1777.glb" id="7_u1ngg"]
 [ext_resource type="AudioStream" path="res://audio/sfx/sfx_drop_protractor_04.wav" id="8_5bsee"]
 [ext_resource type="Material" path="res://assets/models/radio/body.material" id="8_fpuk0"]
@@ -582,7 +582,6 @@ inspect_rotation = Vector3(90, 0, 0)
 shape = SubResource("BoxShape3D_vxnyp")
 
 [node name="Mesh" parent="PhysicsObjects/FieldManual" instance=ExtResource("7_gvjko")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0049864054, 0)
 
 [node name="Protractor" type="RigidBody3D" parent="PhysicsObjects"]
 unique_name_in_owner = true
