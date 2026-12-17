@@ -51,3 +51,34 @@ func test_union_merges_overlaps_and_keeps_holes() -> void:
 	var parts := SurfaceLayer.union(polys)
 	assert_int(parts[0].size()).is_equal(2)  # the ring and the separate square
 	assert_int(parts[1].size()).is_equal(1)  # the ring's hole
+
+
+func test_a_dry_area_over_a_crossing_takes_its_bridge_away() -> void:
+	var model := TerrainModel.new(_terrain, Content.all_brushes())
+	_map.show_terrain(model)
+	var river := TerrainSurface.new()
+	river.brush_id = "water"
+	river.points = _rect(1000, 0, 400, 2000)
+	_terrain.surfaces.append(river)
+	var road := TerrainLine.new()
+	road.brush_id = "primary_road"
+	road.points = PackedVector2Array([Vector2(0, 1000), Vector2(3000, 1000)])
+	_terrain.lines.append(road)
+	model.refresh()
+	_map.refresh()
+	var lines := _map.get_node("Terrain/Lines")
+	assert_int((lines.get("_bridges") as Array).size()).is_equal(1)
+	var town := TerrainSurface.new()  # drawn over the water where the road crosses it
+	town.id = 1
+	town.brush_id = "populated_area"
+	town.points = _rect(900, 800, 600, 400)
+	_terrain.surfaces.append(town)
+	model.refresh()
+	_map.refresh()
+	assert_int((lines.get("_bridges") as Array).size()).is_equal(0)
+
+
+func _rect(x: float, y: float, w: float, h: float) -> PackedVector2Array:
+	return PackedVector2Array(
+		[Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h), Vector2(x, y + h)]
+	)

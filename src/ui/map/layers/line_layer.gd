@@ -16,7 +16,7 @@ var _lines: Array[TerrainModel.Line] = []
 # Bridges: [line, crossing (from, to) along it].
 var _bridges: Array[Array] = []
 # Water crossings found per road and water (key: hash of both), so a refresh only searches the
-# roads that moved or the water changed under.
+# roads that moved or the ground changed under.
 var _crossings: Dictionary[int, Array] = {}
 
 
@@ -67,17 +67,17 @@ func _rebuild() -> void:
 	_crossings = found
 
 
-# What the water on the map looks like (its areas and lines), as one number.
+# What decides where water is (every area, since a dry one on top hides water under it, and the
+# water lines), as one number.
 func _water_key() -> int:
-	var wet: Array = []
+	var parts: Array = []
 	for s in model.data.surfaces:
-		var b := model.find_brush(s.brush_id)
-		if b and b.movement_multiplier(Mobility.Profile.WHEELED) <= 0.0:
-			wet.append(s.points)
+		parts.append(s.brush_id)
+		parts.append(s.points)
 	for l in model.lines():
 		if l.brush.movement_multiplier(Mobility.Profile.WHEELED) <= 0.0:
-			wet.append(l.line.points)
-	return hash(wet)
+			parts.append(l.line.points)
+	return hash(parts)
 
 
 func _draw() -> void:
