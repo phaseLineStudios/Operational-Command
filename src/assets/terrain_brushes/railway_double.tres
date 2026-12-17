@@ -4,7 +4,8 @@
 
 [resource]
 script = ExtResource("1_brush")
-legend_title = "Railway, Double Track"
+legend_title = "Double track"
+legend_group = 2
 feature_type = 0
 z_index = 2
 stroke_color = Color(0.1, 0.09, 0.09, 1)

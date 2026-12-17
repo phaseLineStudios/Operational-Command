@@ -4,13 +4,14 @@
 
 [resource]
 script = ExtResource("1_brush")
-legend_title = "Divided Highway"
+legend_title = "Divided highway with median"
+legend_group = 1
 feature_type = 0
 z_index = 3
-stroke_color = Color(0.1, 0.09, 0.09, 1)
-stroke_width_px = 0.8
-fill_color = Color(0.78, 0.2, 0.12, 1)
-centre_color = Color(0.1, 0.09, 0.09, 1)
+stroke_color = Color(0.55, 0.2, 0.19, 1)
+stroke_width_px = 1.2
+fill_color = Color(0.99, 0.98, 0.95, 1)
+centre_color = Color(0, 0, 0, 0)
 centre_width_px = 0.8
 mv_tracked = 0.35
 mv_wheeled = 0.3

@@ -5,13 +5,15 @@
 
 [resource]
 script = ExtResource("1_brush")
-legend_title = "Lake, Intermittent"
+legend_title = "Lake, intermittent"
+fill_screen = 0.3
+legend_group = 8
 feature_type = 1
 draw_mode = 4
 z_index = 1
-stroke_color = Color(0.13, 0.42, 0.75, 1)
+stroke_color = Color(0.13, 0.36, 0.75, 1)
 stroke_width_px = 0.8
-fill_color = Color(0.86, 0.93, 0.98, 1)
+fill_color = Color(0.88, 0.94, 0.98, 1)
 symbol_spacing_px = 10.0
 mv_tracked = 1.6
 mv_wheeled = 2.5

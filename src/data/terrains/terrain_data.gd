@@ -33,6 +33,8 @@ const MIN_ELEVATION_SAMPLES := 8
 ## Angle from grid north to magnetic north in mils, east positive (the declination diagram).
 @export var gm_angle_mils: int = -27
 @export var datum: String = "EUROPEAN DATUM 1950"
+## The datum's ellipsoid.
+@export var ellipsoid: String = "INTERNATIONAL 1924"
 ## The eight neighbouring sheets' numbers, north-west to south-east row by row, comma separated;
 ## empty works them out from [member sheet].
 @export var adjoining_sheets: String = ""
@@ -107,6 +109,7 @@ func to_dict() -> Dictionary:
 			"grid_square": grid_square,
 			"gm_angle_mils": gm_angle_mils,
 			"datum": datum,
+			"ellipsoid": ellipsoid,
 			"adjoining_sheets": adjoining_sheets,
 		},
 		"grid": {"start_x": grid_start_x, "start_y": grid_start_y},
@@ -137,6 +140,7 @@ static func from_dict(r: DictReader) -> TerrainData:
 	t.grid_square = meta.string("grid_square", t.grid_square)
 	t.gm_angle_mils = meta.integer("gm_angle_mils", t.gm_angle_mils)
 	t.datum = meta.string("datum", t.datum)
+	t.ellipsoid = meta.string("ellipsoid", t.ellipsoid)
 	t.adjoining_sheets = meta.string("adjoining_sheets")
 	var grid := r.child("grid")
 	t.grid_start_x = grid.integer("start_x", t.grid_start_x)

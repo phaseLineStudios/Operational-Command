@@ -40,3 +40,10 @@ func test_numbers_run_from_999_into_000_and_back() -> void:
 	assert_str(MapGrid.to_reference(p, _terrain)).is_equal("002200")
 	assert_vector(MapGrid.to_position("002200", _terrain)).is_equal(Vector2(750, 50))
 	assert_str(MapGrid.to_reference(Vector2(450, 40), _terrain)).is_equal("999200")
+
+
+func test_a_zone_and_square_prefix_is_read_past() -> void:
+	var at := MapGrid.to_position("112205", _terrain)
+	assert_vector(MapGrid.to_position("NB112205", _terrain)).is_equal(at)
+	assert_vector(MapGrid.to_position("32UNB 112 205", _terrain)).is_equal(at)
+	assert_vector(MapGrid.to_position("32u nb112205", _terrain)).is_equal(at)

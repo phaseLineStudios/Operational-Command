@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TerrainBrush" format=3]
+
+[ext_resource type="Script" uid="uid://c8tm5edxa6cdw" path="res://data/terrains/terrain_brush.gd" id="1_brush"]
+
+[resource]
+script = ExtResource("1_brush")
+legend_title = "Water surface elevation"
+legend_group = 8
+feature_type = 2
+draw_mode = 4
+symbol_size_m = 4.0
+label_elevation = true
+label_format = "(%d)"
+label_color = Color(0.13, 0.36, 0.75, 1)

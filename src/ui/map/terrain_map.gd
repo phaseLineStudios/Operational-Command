@@ -9,10 +9,12 @@ extends Control
 
 ## Top margin as a share of the map's shorter side.
 const MARGIN_TOP := 0.055
+## Printed ink for the sheet's lines, symbols and lettering.
+const INK_SHADER := preload("res://assets/shaders/MapInk.gdshader")
 ## Left and right margins, and the gap under the map, as a share of the map's shorter side.
 const MARGIN_SIDE := 0.05
 ## The bottom margin's band (legend, scales, guides) as a share of the map's shorter side.
-const MARGIN_BOTTOM := 0.3
+const MARGIN_BOTTOM := 0.4
 ## Margin body text size as a share of the map's shorter side.
 const MARGIN_TEXT_SIZE := 0.0075
 ## Title font size as a share of the map's shorter side.
@@ -38,6 +40,14 @@ var terrain_origin := Vector2.ZERO
 
 
 func _ready() -> void:
+	var ink := ShaderMaterial.new()
+	ink.shader = INK_SHADER
+	ink.set_shader_parameter("ink_grain", SurfaceLayer.INK_GRAIN)
+	for printed: CanvasItem in [_frame, _margin, _terrain]:
+		printed.material = ink
+	for layer in _layers():  # what the sheet was printed with; stamps and overlays came later
+		var overlay := layer is StampLayer or layer is MinefieldLayer or layer is PathGridOverlay
+		layer.use_parent_material = not overlay
 	show_terrain(model)
 
 
@@ -64,6 +74,8 @@ func show_terrain(m: TerrainModel) -> void:
 		_points.label_size = roundi(side * CONTOUR_LABEL_SIZE)
 		_margin.text_size = roundi(side * MARGIN_TEXT_SIZE)
 		_margin.legend.contours = _contours
+		_margin.legend.brushes = Content.all_brushes()
+		_margin.slope.contours = _contours
 		var top := terrain_origin.y + terrain_size.y + margin
 		_margin.band = Rect2(margin, top, terrain_size.x, band)
 	_frame.size = size

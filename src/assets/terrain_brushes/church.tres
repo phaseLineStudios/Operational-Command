@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_brush")
 legend_title = "Church"
+legend_group = 5
 feature_type = 2
 draw_mode = 4
 symbol_size_m = 14.0

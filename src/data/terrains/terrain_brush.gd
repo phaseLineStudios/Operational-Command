@@ -13,9 +13,24 @@ enum FeatureType { LINEAR, AREA, POINT }
 enum DrawMode { SOLID, DASHED, DOTTED, HATCHED, SYMBOL_TILED, PATTERN }
 ## How tiled symbols are rotated.
 enum SymbolAlign { ALONG_TANGENT, SCREEN_UP }
+## Heading the brush is listed under in the map legend, in the legend's order.
+enum LegendGroup {
+	POPULATED_PLACES,
+	ROADS,
+	RAILROADS,
+	BRIDGES,
+	BOUNDARIES,
+	CULTURAL,
+	OBSTRUCTIONS,
+	RELIEF,
+	DRAINAGE,
+	VEGETATION,
+}
 
 ## Name shown in the map legend and editor palette.
 @export var legend_title: String = ""
+## Heading the brush is listed under in the map legend.
+@export var legend_group: LegendGroup = LegendGroup.CULTURAL
 @export var feature_type: FeatureType = FeatureType.LINEAR
 @export var draw_mode: DrawMode = DrawMode.SOLID
 ## Draw order; higher draws on top.
@@ -41,6 +56,9 @@ enum SymbolAlign { ALONG_TANGENT, SCREEN_UP }
 
 @export_group("Fill (Area Features)")
 @export var fill_color: Color = Color(0.1, 0.6, 0.2, 0.25)
+## Printed as a halftone screen of ink dots covering this share of the paper, so from a little
+## way off the fill reads as [member fill_color]; 0 prints it solid.
+@export_range(0.0, 0.9, 0.05) var fill_screen: float = 0.0
 @export var hatch_spacing_px: float = 8.0
 @export var hatch_angle_deg: float = 45.0
 
@@ -49,8 +67,20 @@ enum SymbolAlign { ALONG_TANGENT, SCREEN_UP }
 @export var symbol_spacing_px: float = 24.0
 @export var symbol_size_m: float = 1.0
 @export var symbol_align: SymbolAlign = SymbolAlign.ALONG_TANGENT
-## Points: print the ground's elevation beside the symbol (spot heights, benchmarks).
+## Points: print the ground's elevation beside the symbol (spot heights, benchmarks), as
+## [member label_format] with the elevation for %d.
 @export var label_elevation: bool = false
+## Points: the elevation label's format ("(%d)" for a water surface).
+@export var label_format: String = "%d"
+## Points: height of the feature above the ground in m (obstructions); the label then gives the
+## top's elevation and, below it, this height in brackets.
+@export var height_m: float = 0.0
+## Points: text printed beside the symbol ("Tower", "Substation"); empty for none.
+@export var point_label: String = ""
+## Points: colour of the label text.
+@export var label_color: Color = Color(0.1, 0.09, 0.09)
+## Points: label size relative to the map's label size.
+@export var label_scale: float = 1.0
 
 @export_group("Movement cost (multiplier)")
 @export var mv_tracked: float = 1.0

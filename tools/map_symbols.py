@@ -82,6 +82,37 @@ def main():
     d.rectangle([c - w(2), c - w(10), c + w(2), c + w(12)], fill=INK)
     d.rectangle([c - w(8), c - w(5), c + w(8), c - w(1)], fill=INK)
     save(img, "cemetery")
+    # school: a building with a pennant on a staff
+    img, d = canvas()
+    d.rectangle([c - w(8), c - w(2), c + w(8), c + w(14)], fill=INK)
+    d.rectangle([c - w(8), c - w(26), c - w(5), c - w(2)], fill=INK)
+    d.polygon([(c - w(5), c - w(26)), (c + w(10), c - w(21)), (c - w(5), c - w(16))], fill=INK)
+    save(img, "school")
+    # hospital: a filled disc
+    img, d = canvas()
+    d.ellipse([c - w(18), c - w(18), c + w(18), c + w(18)], fill=INK)
+    save(img, "hospital")
+    # heliport: an H in a ring, blue
+    img, d = canvas()
+    d.ellipse([c - w(24), c - w(24), c + w(24), c + w(24)], outline=BLUE, width=w(4))
+    for x in (-10, 10):
+        d.rectangle([c + w(x) - w(2.5), c - w(13), c + w(x) + w(2.5), c + w(13)], fill=BLUE)
+    d.rectangle([c - w(10), c - w(2.5), c + w(10), c + w(2.5)], fill=BLUE)
+    save(img, "heliport")
+    # substation: a small filled square
+    img, d = canvas()
+    d.rectangle([c - w(10), c - w(10), c + w(10), c + w(10)], fill=INK)
+    save(img, "substation")
+    # obstructions: a flared mast with a dot at its foot; a group is two
+    for name, xs in (("obstruction", (0,)), ("obstruction_group", (-11, 11))):
+        img, d = canvas()
+        for x in xs:
+            top = (c + w(x), c - w(26))
+            d.polygon([top, (c + w(x) - w(12), c + w(18)), (c + w(x) - w(3), c + w(4)),
+                       (c + w(x), c - w(8)), (c + w(x) + w(3), c + w(4)),
+                       (c + w(x) + w(12), c + w(18))], fill=BLUE)
+            d.ellipse([c + w(x) - w(3), c + w(10), c + w(x) + w(3), c + w(16)], fill=BLUE)
+        save(img, name)
 
 
 if __name__ == "__main__":

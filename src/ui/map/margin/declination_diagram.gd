@@ -1,8 +1,9 @@
 class_name DeclinationDiagram
 extends MarginPart
-## The declination diagram: true north (star), grid north (GN) and magnetic north (MN, half
-## arrow) at the centre of the sheet, with the grid convergence and the grid-magnetic (G-M)
-## angle in mils and degrees. Like the real one, its angles are not to scale.
+## The declination diagram: tall prongs for grid north (GN), magnetic north (half arrow) and true
+## north (star), labelled along their length, with notes beside them: the grid convergence and
+## the grid-magnetic (G-M) angle in mils and degrees, and how to convert azimuths. Like the
+## real one, its angles are not to scale.
 
 ## NATO mils in a full circle.
 const MILS := 6400.0
@@ -47,23 +48,58 @@ func _draw() -> void:
 	if signf(tn_drawn) == signf(mn_drawn) and absf(mn_drawn - tn_drawn) < MIN_DRAWN_DEG:
 		mn_drawn = tn_drawn + MIN_DRAWN_DEG * (signf(gm) if gm != 0.0 else 1.0)
 	var fs := small_size()
-	var top := heading_size() * 1.2
-	var foot := Vector2(size.x * 0.5, size.y - 5.4 * fs * 1.3)
-	var length := foot.y - top - fs * 1.5
-	_prong(foot, 0.0, length, "GN")
-	_prong(foot, tn_drawn, length * 0.92, "")
-	_star(foot + Vector2.UP.rotated(deg_to_rad(tn_drawn)) * length * 0.92, fs * 0.45)
-	_prong(foot, mn_drawn, length * 0.85, "MN")
-	_half_arrow(foot, mn_drawn, length * 0.85, fs * 0.9)
-	var y := foot.y + fs * 1.6
-	for line: String in [
-		"UTM GRID AND 1983 MAGNETIC NORTH",
-		"DECLINATION AT CENTER OF SHEET",
+	# tall prongs from a foot near the bottom, kept in the left of the column; notes to their right
+	var foot := Vector2(size.x * 0.22, size.y * 0.98)
+	var length := size.y * 0.9
+	var lean := maxf(absf(tn_drawn), absf(mn_drawn))
+	var fit := rad_to_deg(asin(clampf(size.x * 0.18 / length, 0.0, 1.0)))
+	if lean > fit:
+		tn_drawn *= fit / lean
+		mn_drawn *= fit / lean
+	for prong: Array in [  # labels at different heights, so they never meet
+		[0.0, length, "GRID NORTH", "GN", 0.85],
+		[mn_drawn, length * 0.8, "MAGNETIC NORTH", "", 0.5],
+		[tn_drawn, length * 0.66, "TRUE NORTH", "", 0.3],
+	]:
+		var deg: float = prong[0]
+		var reach: float = prong[1]
+		var name: String = prong[2]
+		var tip: String = prong[3]
+		var label_at: float = prong[4]
+		var up := Vector2.UP.rotated(deg_to_rad(deg))
+		draw_line(foot, foot + up * reach, INK, 1.0, true)
+		_along(name, foot + up * length * label_at, deg, fs)
+		if tip != "":
+			_text(tip, foot + up * reach + Vector2(0, -fs * 0.4), fs, 0.5, true)
+	_star(foot + Vector2.UP.rotated(deg_to_rad(tn_drawn)) * length * 0.66, fs * 0.5)
+	_half_arrow(foot, mn_drawn, length * 0.8, fs * 1.4)
+	var x := size.x * 0.48
+	var y := size.y * 0.06
+	var w := size.x - x
+	var notes: PackedStringArray = [
+		"UTM GRID AND 1983 MAGNETIC NORTH DECLINATION AT CENTER OF SHEET",
 		"GRID CONVERGENCE " + angle_text(-grid_tn),
 		"G-M ANGLE " + angle_text(gm),
-	]:
-		_text(line, Vector2(size.x * 0.5, y), fs, 0.5)
-		y = _next(y, fs)
+		(
+			"TO CONVERT A MAGNETIC AZIMUTH TO A GRID AZIMUTH %s G-M ANGLE"
+			% ("ADD" if gm > 0.0 else "SUBTRACT")
+		),
+		(
+			"TO CONVERT A GRID AZIMUTH TO A MAGNETIC AZIMUTH %s G-M ANGLE"
+			% ("SUBTRACT" if gm > 0.0 else "ADD")
+		),
+		"USE DIAGRAM ONLY TO OBTAIN NUMERICAL VALUES",
+	]
+	for note in notes:
+		y = _paragraph(note, Vector2(x, y), w, roundi(fs * 0.85)) + fs * 0.9
+
+
+# [param text] written up along a prong at [param deg], centred on [param mid].
+func _along(text: String, mid: Vector2, deg: float, fs: int) -> void:
+	var side := Vector2.RIGHT.rotated(deg_to_rad(deg)) * fs * 0.35
+	draw_set_transform(mid - side, deg_to_rad(deg) - PI * 0.5)
+	_text(text, Vector2.ZERO, fs, 0.5)
+	draw_set_transform(Vector2.ZERO)
 
 
 # [param a] degrees pushed at least [constant MIN_DRAWN_DEG] away from [param from].
@@ -71,13 +107,6 @@ func _spread(a: float, from: float) -> float:
 	if a == from:
 		return a
 	return from + signf(a - from) * maxf(absf(a - from), MIN_DRAWN_DEG)
-
-
-func _prong(foot: Vector2, deg: float, length: float, label: String) -> void:
-	var tip := foot + Vector2.UP.rotated(deg_to_rad(deg)) * length
-	draw_line(foot, tip, INK, 1.2, true)
-	if label != "":
-		_text(label, tip + Vector2(0.0, -small_size() * 0.4), small_size(), 0.5, true)
 
 
 func _star(at: Vector2, r: float) -> void:

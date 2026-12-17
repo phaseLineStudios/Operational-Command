@@ -1,7 +1,8 @@
 class_name ContourLayer
 extends MapLayer
 ## Contour lines from the height map: thin lines every contour interval, and every
-## [member index_every]th one an index contour, heavier and labelled with its elevation.
+## [member index_every]th one an index contour, heavier and labelled with its elevation. A closed
+## contour around a hollow is a depression contour, ticked on its downhill side.
 
 ## Colour of ordinary contours.
 @export var line_color: Color = Color(0.66, 0.45, 0.28)
@@ -19,14 +20,24 @@ extends MapLayer
 @export var label_size: int = 12
 ## Space left between the line and each end of a label, in px.
 @export var label_gap_px: float = 8.0
+## Distance between the ticks of a depression contour, in px.
+@export var tick_spacing_px: float = 12.0
+## Length of a depression contour's ticks, in px.
+@export var tick_length_px: float = 3.0
 
 var _contours: Dictionary[int, Array] = {}
+# Depression ticks as start, end pairs.
+var _ticks := PackedVector2Array()
 
 
 func _rebuild() -> void:
 	_contours.clear()
+	_ticks.clear()
 	if model:
 		_contours = Contours.build(model.data)
+		for elev in _contours:
+			for line: PackedVector2Array in _contours[elev]:
+				_ticks.append_array(depression_ticks(line, model, tick_spacing_px, tick_length_px))
 
 
 func _draw() -> void:
@@ -52,6 +63,39 @@ func _draw() -> void:
 					from = at + half_gap
 					at += label_every_m
 			_draw_slice(line, cum, from, cum[cum.size() - 1], color, width)
+	if not _ticks.is_empty():
+		draw_multiline(_ticks, line_color, maxf(0.5, line_px), true)
+
+
+## Ticks on the inside of [param line] when it closes around ground lower than just outside it
+## (a hollow), every [param spacing] px and [param length] px long, as start, end pairs; none
+## for an open line or a hill.
+static func depression_ticks(
+	line: PackedVector2Array, terrain: TerrainModel, spacing: float, length: float
+) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if line.size() < 4 or line[0].distance_to(line[line.size() - 1]) > 0.01 or spacing <= 0.0:
+		return out
+	var probe := maxf(terrain.data.elevation_resolution_m, 4.0)
+	var a := line[0]
+	var normal := (line[1] - a).normalized().orthogonal()
+	var mid := (a + line[1]) * 0.5
+	if not Geometry2D.is_point_in_polygon(mid + normal * 0.5, line):
+		normal = -normal  # point it inside
+	var inside := terrain.elevation_m_at(mid + normal * probe)
+	if inside >= terrain.elevation_m_at(mid - normal * probe):
+		return out
+	var cum := _distances(line)
+	var s := spacing * 0.5
+	while s < cum[cum.size() - 1]:
+		var p := _point_at(line, cum, s)
+		var q := _point_at(line, cum, minf(s + 1.0, cum[cum.size() - 1]))
+		var n := (q - p).normalized().orthogonal()
+		if not Geometry2D.is_point_in_polygon(p + n * 0.5, line):
+			n = -n
+		out.append_array([p, p + n * length])
+		s += spacing
+	return out
 
 
 # Distance along [param line] at each of its points.

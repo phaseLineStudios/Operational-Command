@@ -4,7 +4,8 @@
 
 [resource]
 script = ExtResource("1_brush")
-legend_title = "State Boundary"
+legend_title = "State"
+legend_group = 4
 feature_type = 0
 z_index = 4
 draw_mode = 5

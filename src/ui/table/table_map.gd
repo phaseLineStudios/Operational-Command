@@ -37,6 +37,8 @@ const TAPE_SIZE_M := Vector3(0.05, 0.0003, 0.019)
 
 var _plane: PlaneMesh
 var _max_plane := Vector2.ZERO
+# Where the largest sheet lies; smaller ones keep its near edge, at the table's edge.
+var _home := Vector3.ZERO
 var _material := ShaderMaterial.new()
 var _baked := ImageTexture.new()
 var _scale := 1.0
@@ -56,6 +58,7 @@ var _tapes: Array[MeshInstance3D] = []
 func _ready() -> void:
 	_plane = mesh.mesh as PlaneMesh
 	_max_plane = _plane.size * Vector2(absf(mesh.scale.x), absf(mesh.scale.z))
+	_home = mesh.position
 	_material.shader = preload("res://assets/shaders/MapPaper.gdshader")
 	_material.set_shader_parameter("brightness", map_brightness)
 	_material.set_shader_parameter("contrast", map_contrast)
@@ -88,6 +91,7 @@ func show_terrain(model: TerrainModel) -> void:
 	if fit_size.y > _max_plane.y:
 		fit_size = Vector2(_max_plane.y * aspect, _max_plane.y)
 	_plane.size = fit_size / Vector2(absf(mesh.scale.x), absf(mesh.scale.z))
+	mesh.position = _home + Vector3(0.0, 0.0, (_max_plane.y - fit_size.y) * 0.5)
 	_material.set_shader_parameter("sheet_m", fit_size)
 	map.set_print_scale(map.size.x / fit_size.x)  # map px are terrain metres
 	_lay_acetate(fit_size / Vector2(absf(mesh.scale.x), absf(mesh.scale.z)))

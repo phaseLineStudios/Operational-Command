@@ -6,11 +6,13 @@
 [resource]
 script = ExtResource("1_brush")
 legend_title = "Vineyard"
+fill_screen = 0.25
+legend_group = 9
 feature_type = 1
 draw_mode = 4
 z_index = 2
 stroke_color = Color(0, 0, 0, 0)
-fill_color = Color(0.93, 0.95, 0.88, 1)
+fill_color = Color(0.92, 0.95, 0.88, 1)
 symbol_spacing_px = 8.0
 mv_tracked = 1.4
 mv_wheeled = 2.0

@@ -6,11 +6,13 @@
 [resource]
 script = ExtResource("1_brush")
 legend_title = "Orchard"
+fill_screen = 0.25
+legend_group = 9
 feature_type = 1
 draw_mode = 4
 z_index = 2
 stroke_color = Color(0, 0, 0, 0)
-fill_color = Color(0.88, 0.94, 0.87, 1)
+fill_color = Color(0.9, 0.95, 0.9, 1)
 symbol_spacing_px = 14.0
 mv_tracked = 1.2
 mv_wheeled = 1.5

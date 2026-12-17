@@ -1,7 +1,14 @@
 class_name SurfaceLayer
 extends MapLayer
 ## Area features (woods, water, towns ...): touching areas of the same brush are
-## merged so they share one outline, then drawn by brush z order.
+## merged so they share one outline, then drawn by brush z order. Fills with a
+## [member TerrainBrush.fill_screen] are printed as halftone screens (MapScreen.gdshader), under
+## every outline.
+
+## Halftone screens for fills.
+const SCREEN_SHADER := preload("res://assets/shaders/MapScreen.gdshader")
+## The press's uneven ink, shared with the rest of the sheet.
+const INK_GRAIN := preload("res://assets/textures/map_paper/ink_grain.png")
 
 ## Smooth polygon and outline edges.
 @export var antialias: bool = true
@@ -19,10 +26,32 @@ class Group:
 
 
 var _groups: Array[Group] = []
+# Canvas item the screened fills are drawn into, behind this layer's own drawing.
+var _screens := RID()
+var _screen_material := ShaderMaterial.new()
 
 
 func _init() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_screen_material.shader = SCREEN_SHADER
+	_screen_material.set_shader_parameter("ink_grain", INK_GRAIN)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _screens.is_valid():
+		RenderingServer.free_rid(_screens)
+
+
+## The screen angle in radians for ink of [param c]: the printer's angles for cyan (blues and
+## greens), magenta (reds), yellow and black (greys), so overlapping screens do not beat.
+static func screen_angle(c: Color) -> float:
+	if c.s < 0.12:
+		return deg_to_rad(45.0)
+	if c.h >= 0.08 and c.h < 0.2:
+		return 0.0
+	if c.h < 0.08 or c.h >= 0.8:
+		return deg_to_rad(75.0)
+	return deg_to_rad(15.0)
 
 
 ## Merge [param polygons] into separate outlines plus the holes inside them.
@@ -80,13 +109,21 @@ func _rebuild() -> void:
 
 
 func _draw() -> void:
+	if not _screens.is_valid():
+		_screens = RenderingServer.canvas_item_create()
+		RenderingServer.canvas_item_set_parent(_screens, get_canvas_item())
+		RenderingServer.canvas_item_set_draw_behind_parent(_screens, true)
+		RenderingServer.canvas_item_set_material(_screens, _screen_material.get_rid())
+	RenderingServer.canvas_item_clear(_screens)
 	for g in _groups:
 		var b := g.brush
 		var tex: Texture2D = b.symbol if b.draw_mode == TerrainBrush.DrawMode.SYMBOL_TILED else null
 		for poly in g.outlines:
 			if Geometry2D.triangulate_polygon(poly).is_empty():
 				continue
-			if b.fill_color.a > 0.0:
+			if b.fill_color.a > 0.0 and b.fill_screen > 0.0:
+				_screen(poly, b.fill_color, b.fill_screen)
+			elif b.fill_color.a > 0.0:
 				draw_colored_polygon(poly, b.fill_color)
 			if tex:
 				# One texture repeat per symbol spacing; needs texture_repeat on this layer.
@@ -100,6 +137,18 @@ func _draw() -> void:
 			var closed := poly.duplicate()
 			closed.append(poly[0])
 			draw_polyline(closed, b.stroke_color, b.stroke_width_px, antialias)
+
+
+# [param poly] printed as a screen of [param color] at [param coverage] (coverage and angle ride
+# in the UVs, see MapScreen.gdshader).
+func _screen(poly: PackedVector2Array, color: Color, coverage: float) -> void:
+	var colors := PackedColorArray()
+	colors.resize(poly.size())
+	colors.fill(color)
+	var uvs := PackedVector2Array()
+	uvs.resize(poly.size())
+	uvs.fill(Vector2(coverage, screen_angle(color)))
+	RenderingServer.canvas_item_add_polygon(_screens, poly, colors, uvs)
 
 
 func _clamped(poly: PackedVector2Array) -> PackedVector2Array:

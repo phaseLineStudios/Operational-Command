@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_1ulw3")
 legend_title = "Building"
+legend_group = 5
 feature_type = 2
 draw_mode = 4
 symbol = ExtResource("2_08rsi")

@@ -4,7 +4,8 @@
 
 [resource]
 script = ExtResource("1_brush")
-legend_title = "Dam, Weir"
+legend_title = "Dam, weir"
+legend_group = 8
 feature_type = 0
 z_index = 2
 stroke_color = Color(0, 0, 0, 0)

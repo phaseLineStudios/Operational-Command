@@ -1,7 +1,8 @@
 class_name GridReferenceBox
 extends MarginPart
-## How to give a grid reference on this sheet, worked on a sample point in the sheet's middle
-## square, with the grid zone and 100,000 m square identification.
+## How to give a grid reference on this sheet, in two panels as on the reference sheet: a sample
+## 100 m square with the 100,000 m square identification and grid zone, and the steps worked on
+## the sample point (in the sheet's middle square), with the prefixes for reporting further out.
 
 
 func _draw() -> void:
@@ -9,51 +10,80 @@ func _draw() -> void:
 		return
 	var t := model.data
 	var fs := small_size()
-	draw_rect(Rect2(Vector2.ZERO, size), INK, false, 1.2)
-	var pad := fs * 0.6
-	var y := pad + fs
-	_text("GRID REFERENCE", Vector2(size.x * 0.5, y), text_size, 0.5, true)
-	y = _next(y, text_size)
-	var ids := "GRID ZONE %s    100,000 M. SQUARE %s" % [t.grid_zone, t.grid_square]
-	_text(ids, Vector2(size.x * 0.5, y), fs, 0.5)
-	y = _next(y, fs) + fs * 0.4
-	draw_line(Vector2(pad, y - fs), Vector2(size.x - pad, y - fs), INK, 0.8)
+	var small := roundi(fs * 0.9)
+	var split := size.x * 0.4
+	draw_rect(Rect2(Vector2.ZERO, size), INK, false, 1.0)
+	draw_line(Vector2(split, 0), Vector2(split, size.y), INK, 1.0)
+	draw_line(Vector2(split + 2.5, 0), Vector2(split + 2.5, size.y), INK, 1.0)
 	var mid := (model.size_m() * 0.5 / MapGrid.SQUARE_M).floor()
 	var east := "%03d" % posmod(t.grid_start_x + int(mid.x), 1000)
 	var north := "%03d" % posmod(t.grid_start_y + int(mid.y), 1000)
-	var sample := minf(size.x * 0.3, size.y - y - pad)
-	_sample(Rect2(pad, y + fs * 0.4, sample, sample - fs), east, north)
-	var tx := pad * 2.0 + sample
-	var width := size.x - tx - pad
-	var steps := [
-		"TO GIVE A REFERENCE ON THIS SHEET TO THE NEAREST 100 METRES:",
-		(
-			"1. Find the first VERTICAL grid line LEFT of the point and read the figures labelling it"
-			+ " in the top or bottom margin: "
-			+ east
-		),
-		(
-			"2. Find the first HORIZONTAL grid line ABOVE the point and read the figures labelling it"
-			+ " in the left or right margin: "
-			+ north
-		),
-		"SAMPLE REFERENCE: %s %s" % [east, north],
-		"For 10 metres, add the tenths of a square east and down from the lines to each half.",
-		"Beyond this 100,000 m. square, prefix %s." % t.grid_square,
-	]
-	for s: String in steps:
-		y = _paragraph(s, Vector2(tx, y), width, fs) + fs * 0.2
-
-
-# The sample square: its grid lines labelled, the point marked.
-func _sample(r: Rect2, east: String, north: String) -> void:
-	var fs := small_size()
-	var lead := Vector2(fs * 3.4, fs * 2.0)  # room for the labels, and the lines run into it
-	var sq := Rect2(r.position + lead, r.size - lead)
+	var east2 := "%03d" % posmod(t.grid_start_x + int(mid.x) + 1, 1000)
+	var north2 := "%03d" % posmod(t.grid_start_y + int(mid.y) + 1, 1000)
+	# left: the sample square, the square identification, the grid zone
+	var pad := fs * 0.5
+	var lw := split - pad * 2.0
+	var y := pad + fs
+	var cap := roundi(fs * 0.75)
+	var center := HORIZONTAL_ALIGNMENT_CENTER
+	y = _paragraph("SAMPLE 100 METRE GRID SQUARE", Vector2(pad, y), lw, cap, INK, center)
+	var side := minf(lw * 0.5, size.y * 0.26)
+	var sq := Rect2(Vector2((split - side) * 0.5, y + fs * 0.6), Vector2.ONE * side)
 	draw_rect(sq, INK, false, 1.0)
-	var corner := sq.position
-	draw_line(corner, corner - Vector2(0.0, fs * 0.8), INK, 1.0)
-	draw_line(corner, corner - Vector2(fs * 1.0, 0.0), INK, 1.0)
-	_text(east, corner - Vector2(0.0, fs * 1.0), fs, 0.5, true)
-	_text(north, corner + Vector2(-fs * 1.2, fs * 0.35), fs, 1.0, true)
-	draw_circle(sq.position + sq.size * Vector2(0.4, 0.7), fs * 0.25, INK)
+	for corner: Array in [[sq.position, east, north], [sq.end, east2, north2]]:
+		var at: Vector2 = corner[0]
+		var e: String = corner[1]
+		var n: String = corner[2]
+		draw_line(at - Vector2(fs * 0.5, 0), at + Vector2(fs * 0.5, 0), INK, 0.8)
+		draw_line(at - Vector2(0, fs * 0.5), at + Vector2(0, fs * 0.5), INK, 0.8)
+		_text(n, Vector2(sq.end.x + fs * 0.6, at.y + fs * 0.35), small)
+		_text(e, Vector2(at.x, sq.end.y + fs * 1.3), small, 0.5)
+	var point := sq.position + sq.size * Vector2(0.3, 0.3)
+	_text("x", point + Vector2(0, fs * 0.3), small, 0.5)
+	_paragraph("Sample point", point + Vector2(fs * 0.4, fs * 1.0), sq.end.x - point.x - fs, cap)
+	y = sq.end.y + fs * 2.6
+	for pair: Array in [
+		["100,000 M. SQUARE IDENTIFICATION", t.grid_square], ["GRID ZONE DESIGNATION", t.grid_zone]
+	]:
+		var caption: String = pair[0]
+		var value: String = pair[1]
+		draw_line(Vector2(pad, y - fs * 1.1), Vector2(split - pad, y - fs * 1.1), INK, 0.8)
+		var below := _paragraph(caption, Vector2(pad, y), lw, cap, INK, center)
+		_text(value, Vector2(split * 0.5, below + fs * 0.4), fs, 0.5)
+		y = below + fs * 2.6
+	# right: the steps
+	var x := split + pad * 2.0
+	var rw := size.x - x - pad
+	y = pad + fs
+	_text("100 METRE REFERENCE", Vector2(x + rw * 0.5, y), small, 0.5)
+	y += fs * 1.3
+	var steps: Array[String] = [
+		"1. Read the figures labelling the VERTICAL grid line left of the point: " + east,
+		"2. Read the figures labelling the HORIZONTAL grid line above the point: " + north,
+	]
+	for step in steps:
+		y = _paragraph(step, Vector2(x, y), rw, small) + fs * 0.3
+	_text("Example: %s%s" % [east, north], Vector2(x + rw * 0.5, y + fs * 0.2), small, 0.5)
+	y += fs * 1.6
+	for block: Array in [
+		[
+			(
+				"WHEN REPORTING ACROSS A 100,000 METRE LINE, PREFIX THE 100,000 METRE SQUARE"
+				+ " IDENTIFICATION IN WHICH THE POINT LIES."
+			),
+			t.grid_square,
+		],
+		[
+			(
+				"WHEN REPORTING OUTSIDE THE GRID ZONE DESIGNATION AREA, PREFIX THE GRID ZONE"
+				+ " DESIGNATION."
+			),
+			t.grid_zone + t.grid_square,
+		],
+	]:
+		var text: String = block[0]
+		var prefix: String = block[1]
+		draw_line(Vector2(split + 4.0, y - fs * 1.0), Vector2(size.x - pad, y - fs * 1.0), INK, 0.8)
+		y = _paragraph(text, Vector2(x, y), rw, roundi(fs * 0.8)) + fs * 0.2
+		_text("Example: %s%s%s" % [prefix, east, north], Vector2(x + rw * 0.5, y), small, 0.5)
+		y += fs * 1.8

@@ -1,15 +1,15 @@
 class_name ScaleBars
 extends MarginPart
-## The sheet's scale, bar scales in metres, yards and statute miles (at the sheet's own scale:
-## one map px is one metre on the ground, so a bar measures this sheet wherever it is printed),
-## and the contour interval.
+## The sheet's scale and its bar scales in metres, statute miles and nautical miles, at the
+## sheet's own scale (one map px is one metre on the ground, so a bar measures this sheet
+## wherever it is printed), then the elevation unit and the contour interval.
 
 ## Bars: unit name, metres per unit, division lengths to choose from (in units), and how many
 ## parts the extension left of zero is split into.
 const BARS: Array[Array] = [
-	["METRES", 1.0, [10.0, 20.0, 25.0, 50.0, 100.0, 200.0, 250.0, 500.0, 1000.0], 10],
-	["YARDS", 0.9144, [10.0, 20.0, 25.0, 50.0, 100.0, 200.0, 250.0, 500.0, 1000.0], 10],
-	["STATUTE MILES", 1609.344, [0.0625, 0.125, 0.25, 0.5, 1.0], 4],
+	["Metres", 1.0, [10.0, 20.0, 25.0, 50.0, 100.0, 200.0, 250.0, 500.0, 1000.0], 10],
+	["Statute Miles", 1609.344, [0.03125, 0.0625, 0.125, 0.25, 0.5, 1.0], 4],
+	["Nautical Miles", 1852.0, [0.03125, 0.0625, 0.125, 0.25, 0.5, 1.0], 4],
 ]
 
 ## Scale text printed over the bars ("1:4,400").
@@ -34,14 +34,14 @@ static func fit_bar(metres_per_unit: float, divisions: Array, width_px: float) -
 static func unit_text(v: float) -> String:
 	if is_equal_approx(v, roundf(v)):
 		return str(roundi(v))
-	var sixteenths := roundi(absf(v) * 16.0)
-	var den := 16
-	while sixteenths % 2 == 0 and den > 1:
-		sixteenths /= 2
+	var parts := roundi(absf(v) * 32.0)
+	var den := 32
+	while parts % 2 == 0 and den > 1:
+		parts /= 2
 		den /= 2
 	@warning_ignore("integer_division")
-	var whole := sixteenths / den
-	var frac := "%d/%d" % [sixteenths % den, den]
+	var whole := parts / den
+	var frac := "%d/%d" % [parts % den, den]
 	return frac if whole == 0 else "%d %s" % [whole, frac]
 
 
@@ -51,21 +51,27 @@ func _draw() -> void:
 	var y := float(heading_size())
 	_text("SCALE " + scale_text, Vector2(size.x * 0.5, y), heading_size(), 0.5, true)
 	var fs := small_size()
-	var bar_h := fs * 0.45
-	y += fs * 2.6
+	var bar_h := fs * 0.4
+	var name_w := _width("Nautical Miles", fs) + fs
+	var room := size.x - name_w - fs * 2.0
+	y += fs * 2.4
 	for bar in BARS:
 		var unit_name: String = bar[0]
 		var unit_m: float = bar[1]
 		var divisions: Array = bar[2]
 		var parts: int = bar[3]
-		var fit := fit_bar(unit_m, divisions, size.x * 0.84)
+		var fit := fit_bar(unit_m, divisions, room)
 		if fit.y == 0:
 			continue
 		var div_px := fit.x * unit_m
-		var x0 := (size.x - div_px * (fit.y + 1)) * 0.5 + div_px  # zero
-		_bar(Vector2(x0, y), fit, div_px, parts, bar_h)
-		_text(unit_name, Vector2(size.x * 0.5, y + bar_h + fs * 1.2), fs, 0.5)
-		y += fs * 3.8
+		var zero := Vector2(fs * 1.5 + div_px, y)
+		_bar(zero, fit, div_px, parts, bar_h)
+		var end := zero.x + div_px * fit.y
+		_text(unit_name, Vector2(end + fs * 0.8, y + bar_h), fs)
+		y += fs * 2.6
+	y += fs * 0.6
+	_text("ELEVATIONS IN METRES", Vector2(size.x * 0.5, y), text_size, 0.5, true, RED)
+	y = _next(y, text_size) + fs * 0.2
 	var interval := "CONTOUR INTERVAL %d METRES" % model.data.contour_interval_m
 	_text(interval, Vector2(size.x * 0.5, y), text_size, 0.5, true)
 

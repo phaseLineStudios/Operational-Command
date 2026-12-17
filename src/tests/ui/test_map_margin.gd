@@ -14,9 +14,16 @@ func test_bars_take_the_longest_round_bar_that_fits() -> void:
 	assert_str(ScaleBars.unit_text(300.0)).is_equal("300")
 
 
-func test_slope_guide_gaps_are_the_interval_over_the_tangent() -> void:
-	assert_float(SlopeGuide.gap_px(10.0, 45.0)).is_equal_approx(10.0, 0.001)
-	assert_float(SlopeGuide.gap_px(10.0, 5.0)).is_equal_approx(114.3, 0.1)
+func test_slope_guide_rungs_are_true_contour_gaps() -> void:
+	# 10 m contours on a 50 % slope lie 20 m apart; index contours (50 m) 100 m
+	assert_float(SlopeGuide.gap_px(10.0, 50.0)).is_equal_approx(20.0, 0.001)
+	assert_int(SlopeGuide.gentlest(50.0, 160.0)).is_equal(32)
+	assert_float(SlopeGuide.gap_px(50.0, 32.0)).is_less_equal(160.0)
+
+
+func test_conversion_graph_spans_whole_hundreds() -> void:
+	assert_vector(Vector2(ConversionGraph.span(320.0, 327.0))).is_equal(Vector2(300, 600))
+	assert_vector(Vector2(ConversionGraph.span(212.0, 698.0))).is_equal(Vector2(200, 700))
 
 
 func test_declination_from_the_sheet_position() -> void:
@@ -55,15 +62,38 @@ func test_adjoining_sheets_from_the_list_or_the_sheet_number() -> void:
 	assert_str(AdjoiningSheets.neighbours(t)[0]).is_empty()
 
 
-func test_legend_lists_the_brushes_used_roads_first() -> void:
-	var t := TerrainData.new()
+func test_legend_lists_every_brush_under_its_heading_roads_first() -> void:
 	var brushes: Dictionary[String, TerrainBrush] = {}
-	for id: String in ["woodland", "trail", "primary_road", "church"]:
+	for id: String in ["woodland", "trail", "primary_road", "church", "divided_highway"]:
 		brushes[id] = Content.brush(id)
-	for id: String in ["woodland", "trail", "primary_road"]:
-		var l := TerrainLine.new()
-		l.brush_id = id
-		l.points = PackedVector2Array([Vector2(1, 1), Vector2(9, 9)])
-		t.lines.append(l)
-	var used := MapLegend.used_brushes(TerrainModel.new(t, brushes))
-	assert_array(used.keys()).contains_exactly(["primary_road", "trail", "woodland"])
+	var blocks := MapLegend.ordered(brushes)
+	var groups: Array = blocks.map(func(b: Array) -> TerrainBrush.LegendGroup: return b[0])
+	# bridges and relief are always listed: the map draws road bridges and contours itself
+	(
+		assert_array(groups)
+		. contains_exactly(
+			[
+				TerrainBrush.LegendGroup.ROADS,
+				TerrainBrush.LegendGroup.BRIDGES,
+				TerrainBrush.LegendGroup.CULTURAL,
+				TerrainBrush.LegendGroup.RELIEF,
+				TerrainBrush.LegendGroup.VEGETATION,
+			]
+		)
+	)
+	assert_array(blocks[0][1]).contains_exactly(["divided_highway", "primary_road", "trail"])
+
+
+func test_every_brush_has_a_legend_title() -> void:
+	for id in Content.all_brushes():
+		assert_str(Content.brush(id).legend_title).override_failure_message(id).is_not_empty()
+
+
+func test_adjoining_index_names_the_250k_sheet() -> void:
+	assert_str(AdjoiningSheets.index_250k(50.54, 9.71)).is_equal("NM 32-5")
+	assert_str(AdjoiningSheets.index_250k(51.9, 6.1)).is_equal("NM 32-1")
+
+
+func test_stock_number_is_the_same_every_time() -> void:
+	assert_str(StockNumber.nsn("fulda_gap")).is_equal(StockNumber.nsn("fulda_gap"))
+	assert_str(StockNumber.nsn("fulda_gap")).starts_with("NSN 7643-01-")

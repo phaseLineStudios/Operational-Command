@@ -4,7 +4,8 @@
 
 [resource]
 script = ExtResource("1_bridge")
-legend_title = "Bridge (Engineer Built)"
+legend_title = "Bridge, engineer built"
+legend_group = 3
 feature_type = 0
 draw_mode = 0
 z_index = 3

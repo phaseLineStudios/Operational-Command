@@ -5,7 +5,8 @@
 [resource]
 script = ExtResource("1_3qexa")
 dash_pattern = PackedFloat32Array(6, 3)
-legend_title = "Trail"
+legend_group = 1
+legend_title = "Track; trail"
 feature_type = 0
 draw_mode = 5
 z_index = 0

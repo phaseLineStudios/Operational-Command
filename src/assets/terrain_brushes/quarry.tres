@@ -5,7 +5,8 @@
 
 [resource]
 script = ExtResource("1_brush")
-legend_title = "Quarry, Mine"
+legend_title = "Mine, quarry"
+legend_group = 5
 feature_type = 2
 draw_mode = 4
 symbol_size_m = 16.0

@@ -425,7 +425,7 @@ def map_paper(out: pathlib.Path) -> None:
     """The map sheet's wear (MapPaper.gdshader) and the acetate over it. map_wear.png: R grime
     from handling (edges, folds, smudges), G ink rubbed off (along the folds, worst where they
     cross, and the edges), B a coffee ring's stain. acetate.png: how rough the acetate is where
-    (fine scratches and fingerprint smudges on the gloss)."""
+    (fine scratches and fingerprint smudges on the gloss). ink_grain.png: the press's uneven ink."""
     out.mkdir(parents=True, exist_ok=True)
     n = 2048
     rng = np.random.default_rng(1983)
@@ -466,6 +466,19 @@ def map_paper(out: pathlib.Path) -> None:
         d2.line([(x, y), (x + np.cos(a) * ln, y + np.sin(a) * ln)],
                 fill=int(rng.uniform(70, 140)), width=1)
     img.save(out / "acetate.png")
+    # ink_grain.png: how evenly the press laid ink down, tiling (map_ink.gdshaderinc): fine speckle
+    # over a soft mottle, filtered in frequency space so it wraps
+    g = 256
+    grng = np.random.default_rng(1984)
+    fy, fx = np.meshgrid(np.fft.fftfreq(g), np.fft.fftfreq(g), indexing="ij")
+    f2 = fx ** 2 + fy ** 2
+
+    def wrapped(sigma):
+        b = np.real(np.fft.ifft2(np.fft.fft2(grng.random((g, g))) * np.exp(-f2 * (2 * np.pi * sigma) ** 2 / 2)))
+        return (b - b.mean()) / (b.std() + 1e-6)
+
+    grain = 0.5 + 0.18 * wrapped(0.7) + 0.22 * wrapped(6.0)
+    Image.fromarray((np.clip(grain, 0, 1) * 255).astype(np.uint8)).save(out / "ink_grain.png")
     for f in sorted(out.glob("*.png")):
         print("  ", f)
 

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TerrainBrush" format=3]
+
+[ext_resource type="Script" uid="uid://c8tm5edxa6cdw" path="res://data/terrains/terrain_brush.gd" id="1_brush"]
+[ext_resource type="Texture2D" path="res://assets/terrain_brushes/symbol_spot_height.png" id="2_symbol"]
+
+[resource]
+script = ExtResource("1_brush")
+legend_title = "Spot elevation, highest"
+legend_group = 7
+feature_type = 2
+draw_mode = 4
+symbol_size_m = 6.0
+label_elevation = true
+label_scale = 1.4
+symbol = ExtResource("2_symbol")

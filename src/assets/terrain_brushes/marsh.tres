@@ -5,7 +5,8 @@
 
 [resource]
 script = ExtResource("1_ftqm2")
-legend_title = "Marsh"
+legend_title = "Marsh, swamp"
+legend_group = 8
 feature_type = 1
 draw_mode = 4
 z_index = 1

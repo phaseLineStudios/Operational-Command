@@ -24,10 +24,12 @@ static func to_reference(pos_m: Vector2, terrain: TerrainData, digits: int = 6) 
 
 ## The position a reference names: the square's centre for 6 digits, its
 ## corner for 8 and 10. [code]Vector2.INF[/code] if it is not 6, 8 or 10 digits;
-## anything but digits (spaces, dashes) is ignored.
+## anything but digits (spaces, dashes) is ignored, and so is a grid zone and 100,000 m square
+## prefix ("32UNB 160130").
 static func to_position(reference: String, terrain: TerrainData) -> Vector2:
 	var digits := ""
-	for ch in reference:
+	var prefix := RegEx.create_from_string("^\\s*(\\d{1,2}\\s*[C-HJ-NP-X])?\\s*([A-HJ-NP-Z]{2})?")
+	for ch in reference.to_upper().substr(prefix.search(reference.to_upper()).get_end()):
 		if ch >= "0" and ch <= "9":
 			digits += ch
 	if not digits.length() in [6, 8, 10]:

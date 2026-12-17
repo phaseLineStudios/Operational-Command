@@ -4,11 +4,13 @@
 
 [resource]
 script = ExtResource("1_k108a")
-legend_title = "Water"
+legend_title = "Lake, river, perennial"
+fill_screen = 0.5
+legend_group = 8
 feature_type = 1
-stroke_color = Color(0.13, 0.42, 0.75, 1)
-stroke_width_px = 1.0
-fill_color = Color(0.67, 0.84, 0.94, 1)
+stroke_color = Color(0.13, 0.36, 0.75, 1)
+stroke_width_px = 0.8
+fill_color = Color(0.7, 0.84, 0.95, 1)
 mv_tracked = 0.0
 mv_wheeled = 0.0
 mv_foot = 0.0

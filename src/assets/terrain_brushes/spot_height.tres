@@ -5,7 +5,8 @@
 
 [resource]
 script = ExtResource("1_brush")
-legend_title = "Spot Elevation"
+legend_title = "Spot elevation"
+legend_group = 7
 feature_type = 2
 draw_mode = 4
 symbol_size_m = 5.0

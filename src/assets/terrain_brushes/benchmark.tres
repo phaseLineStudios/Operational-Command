@@ -5,7 +5,9 @@
 
 [resource]
 script = ExtResource("1_brush")
-legend_title = "Benchmark"
+legend_title = "Monumented benchmark"
+label_format = "BM %d"
+legend_group = 7
 feature_type = 2
 draw_mode = 4
 symbol_size_m = 7.0

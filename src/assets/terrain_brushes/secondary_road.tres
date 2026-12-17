@@ -4,15 +4,16 @@
 
 [resource]
 script = ExtResource("1_8nwb8")
-legend_title = "Secondary Road"
+legend_title = "Secondary, all weather, hard surface"
+legend_group = 1
 feature_type = 0
 draw_mode = 0
 z_index = 1
-stroke_color = Color(0.1, 0.09, 0.09, 1)
-stroke_width_px = 0.6
+stroke_color = Color(0.55, 0.2, 0.19, 1)
+stroke_width_px = 0.5
 dash_px = 8.0
 gap_px = 6.0
-fill_color = Color(0.86, 0.36, 0.24, 1)
+fill_color = Color(0.82, 0.55, 0.51, 1)
 hatch_spacing_px = 8.0
 hatch_angle_deg = 45.0
 symbol_spacing_px = 24.0
