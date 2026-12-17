@@ -107,6 +107,53 @@ func test_demolition_cuts_the_crossing_and_bridging_restores_one() -> void:
 	assert_int(engr.ammo[Ammo.Type.ENGINEER_BRIDGE]).is_equal(1)
 
 
+func test_a_road_finds_its_crossing_of_the_river() -> void:
+	var w := fx.world()
+	var road := PackedVector2Array([Vector2(700, 600), Vector2(1300, 600)])
+	var spans := w.terrain.water_crossings(road)
+	assert_int(spans.size()).is_equal(1)
+	# the river runs x 900-1100: 200 to 400 m along the road, onto both banks
+	assert_float(spans[0].x).is_between(190.0, 200.0)
+	assert_float(spans[0].y).is_between(400.0, 410.0)
+	(
+		assert_array(
+			w.terrain.water_crossings(PackedVector2Array([Vector2(100, 100), Vector2(800, 100)]))
+		)
+		. is_empty()
+	)
+
+
+func test_blowing_a_road_bridge_cuts_only_the_crossing() -> void:
+	var w := fx.world()
+	var road := TerrainLine.new()
+	road.id = 7
+	road.brush_id = "road"
+	road.points = PackedVector2Array([Vector2(700, 600), Vector2(1300, 600)])
+	w.terrain_data.lines.append(road)
+	w.terrain_changed()
+	var engr := fx.add(w, Fixture.engineers(), Vector2(860, 600))
+	w.orders.engineer(engr, EngineerTask.Kind.DEMOLITION, Vector2(880, 600))
+	Fixture.run(w, EngineerSystem.DEMOLITION_S + 5.0)
+	var roads := w.terrain_data.lines.filter(
+		func(l: TerrainLine) -> bool: return l.brush_id == "road"
+	)
+	assert_int(roads.size()).is_equal(2)  # both banks keep their road
+	var west: TerrainLine = roads[0]
+	var east: TerrainLine = roads[1]
+	assert_float(west.points[0].x).is_equal_approx(700.0, 0.1)
+	assert_float(west.points[-1].x).is_less(900.0)
+	assert_float(east.points[0].x).is_greater(1100.0)
+	assert_float(east.points[-1].x).is_equal_approx(1300.0, 0.1)
+	assert_int(w.terrain.water_crossings(west.points).size()).is_equal(0)
+	# the built bridge 400 m along the river stands
+	(
+		assert_bool(
+			w.terrain_data.lines.any(func(l: TerrainLine) -> bool: return l.brush_id == "bridge")
+		)
+		. is_true()
+	)
+
+
 func test_bridge_span_crosses_the_river() -> void:
 	var w := fx.world()
 	var span := EngineerSystem.bridge_span(w, Vector2(860, 400))

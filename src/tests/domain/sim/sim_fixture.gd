@@ -6,6 +6,7 @@ var brushes: Dictionary[String, TerrainBrush] = {
 	"water": _brush(TerrainBrush.FeatureType.AREA, 0.0, 0),
 	"woods": _brush(TerrainBrush.FeatureType.AREA, 2.0, 1, 0.0, 0.05, 0.6, 0.5),
 	"bridge": _brush(TerrainBrush.FeatureType.LINEAR, 1.0, 3, 40.0),
+	"road": _brush(TerrainBrush.FeatureType.LINEAR, 0.5, 2, 30.0),
 }
 
 

@@ -8,6 +8,12 @@ extends RefCounted
 
 ## Side of the spatial index cells, in metres.
 const INDEX_CELL_M := 200.0
+## Lines are sampled this often when looking for water under them.
+const WATER_STEP_M := 2.0
+## A stream line counts as water this far either side of it.
+const STREAM_HALF_M := 4.0
+## A water crossing reaches this far onto each bank.
+const CROSSING_PAD_M := 3.0
 
 
 ## An area feature prepared for point queries.
@@ -127,6 +133,71 @@ func lines_near(p_m: Vector2, radius_m: float) -> Array[Line]:
 		if distance_to_polyline(p_m, line.line.points) <= radius_m:
 			out.append(line)
 	return out
+
+
+## Where wheeled vehicles could not go but for a road: a water area, or near a stream line.
+func is_water(p_m: Vector2) -> bool:
+	var area := area_brush_at(p_m)
+	if area and area.movement_multiplier(Mobility.Profile.WHEELED) <= 0.0:
+		return true
+	for line in lines_near(p_m, STREAM_HALF_M):
+		if line.brush.movement_multiplier(Mobility.Profile.WHEELED) <= 0.0:
+			return true
+	return false
+
+
+## The stretches of the polyline [param points] that cross water (a road's bridges), each as
+## (from, to) in metres along it, reaching [constant CROSSING_PAD_M] onto both banks.
+func water_crossings(points: PackedVector2Array) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var along := 0.0
+	var start := -1.0
+	for i in range(1, points.size()):
+		var a := points[i - 1]
+		var seg := a.distance_to(points[i])
+		var t := 0.0
+		while t <= seg:
+			var wet := is_water(a.lerp(points[i], t / seg if seg > 0.0 else 0.0))
+			if wet and start < 0.0:
+				start = along + t
+			elif not wet and start >= 0.0:
+				out.append(Vector2(start - CROSSING_PAD_M, along + t + CROSSING_PAD_M))
+				start = -1.0
+			t += WATER_STEP_M
+		along += seg
+	if start >= 0.0:
+		out.append(Vector2(start - CROSSING_PAD_M, along))
+	for i in out.size():
+		out[i] = out[i].clamp(Vector2.ZERO, Vector2.ONE * along)
+	return out
+
+
+## The part of the polyline [param points] from [param from_m] to [param to_m] metres along it.
+static func slice_polyline(
+	points: PackedVector2Array, from_m: float, to_m: float
+) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var along := 0.0
+	for i in range(1, points.size()):
+		var a := points[i - 1]
+		var b := points[i]
+		var seg := a.distance_to(b)
+		var lo := clampf((from_m - along) / seg, 0.0, 1.0) if seg > 0.0 else 0.0
+		var hi := clampf((to_m - along) / seg, 0.0, 1.0) if seg > 0.0 else 0.0
+		if hi > lo:
+			if out.is_empty():
+				out.append(a.lerp(b, lo))
+			out.append(a.lerp(b, hi))
+		along += seg
+	return out
+
+
+## Length of the polyline [param points].
+static func polyline_length(points: PackedVector2Array) -> float:
+	var length := 0.0
+	for i in range(1, points.size()):
+		length += points[i - 1].distance_to(points[i])
+	return length
 
 
 ## Every prepared area, in surface order.

@@ -1,7 +1,8 @@
 class_name EngineerSystem
 extends SimSystem
 ## Engineer tasks and minefields. An engineer works once it stands at the task site; when done
-## it lays or clears a minefield, blows the bridges there, or bridges the nearest water. Enemy
+## it lays or clears a minefield, blows the bridges there (a road's only over the water), or
+## bridges the nearest water. Enemy
 ## units driving through a minefield risk a mine strike, which shows their side the field;
 ## engineers spot enemy minefields they can see within [constant SPOT_M].
 
@@ -170,8 +171,7 @@ func _complete(world: SimWorld, task: EngineerTask) -> void:
 		EngineerTask.Kind.DEMOLITION:
 			for line in world.terrain.lines_near(task.target_m, DEMOLITION_RADIUS_M):
 				if line.brush.bridge_capacity_tons > 0.0:
-					world.terrain_data.lines.erase(line.line)
-					task.succeeded = true
+					task.succeeded = _demolish(world, line.line, task.target_m) or task.succeeded
 		EngineerTask.Kind.BRIDGE:
 			var span := bridge_span(world, task.target_m)
 			if span.size() == 2:
@@ -184,6 +184,33 @@ func _complete(world: SimWorld, task: EngineerTask) -> void:
 	if task.succeeded and task.kind in [EngineerTask.Kind.DEMOLITION, EngineerTask.Kind.BRIDGE]:
 		world.terrain_changed()
 	world.events.engineer_task_completed.emit(task)
+
+
+## Blow the bridge of [param line] near [param target_m]: a built bridge goes whole; a road loses
+## only its stretch over the water there, the rest staying as two roads. True if anything went.
+func _demolish(world: SimWorld, line: TerrainLine, target_m: Vector2) -> bool:
+	if line.brush_id == BRIDGE_BRUSH:
+		world.terrain_data.lines.erase(line)
+		return true
+	for span in world.terrain.water_crossings(line.points):
+		var mid := TerrainModel.slice_polyline(line.points, span.x, span.y)
+		if TerrainModel.distance_to_polyline(target_m, mid) > DEMOLITION_RADIUS_M:
+			continue
+		var after := TerrainModel.slice_polyline(
+			line.points, span.y, TerrainModel.polyline_length(line.points)
+		)
+		line.points = TerrainModel.slice_polyline(line.points, 0.0, span.x)
+		if line.points.size() < 2:
+			world.terrain_data.lines.erase(line)
+		if after.size() >= 2:
+			var rest := TerrainLine.new()
+			rest.id = _next_line_id(world)
+			rest.brush_id = line.brush_id
+			rest.width_px = line.width_px
+			rest.points = after
+			world.terrain_data.lines.append(rest)
+		return true
+	return false
 
 
 func _mine_strikes(world: SimWorld) -> void:
