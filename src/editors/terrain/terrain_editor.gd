@@ -6,8 +6,8 @@ extends Control
 ## Terrain settings the form edits: property, label, and [min, max] (and a step) for numbers.
 const SETTINGS: Array[Array] = [
 	["name", "Name", []],
-	["width_m", "Width (m)", [1000, 10000]],
-	["height_m", "Height (m)", [1000, 10000]],
+	["width_m", "Width (m)", [TerrainData.MIN_SIDE_M, TerrainData.MAX_SIDE_M, 100]],
+	["height_m", "Height (m)", [TerrainData.MIN_SIDE_M, TerrainData.MAX_SIDE_M, 100]],
 	["grid_start_x", "Grid start X", [0, 999]],
 	["grid_start_y", "Grid start Y", [0, 999]],
 	["base_elevation_m", "Base elevation (m)", [-500, 5000]],
@@ -42,6 +42,8 @@ var _refresh_only: Array[StringName] = []
 var _settings: OCMenuWindow
 var _fields: Dictionary[String, Control] = {}
 var _creating := false
+# Under the settings form: what is wrong with the size, if anything.
+var _shape_note := Label.new()
 
 @onready var shell: EditorShell = $Shell
 @onready var view: EditorMapView = %MapView
@@ -276,6 +278,11 @@ func _build_settings() -> void:
 		field.custom_minimum_size.x = 240
 		grid.add_child(field)
 		_fields[row[0]] = field
+	_shape_note.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
+	_shape_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	(_settings.get_node("%Slot") as Control).add_child(_shape_note)
+	for key: String in ["width_m", "height_m"]:
+		(_fields[key] as SpinBox).value_changed.connect(_check_shape.unbind(1))
 	_settings.ok_pressed.connect(_apply_settings)
 	_settings.cancel_pressed.connect(_settings.hide)
 	_settings.close_pressed.connect(_settings.hide)
@@ -293,7 +300,19 @@ func _open_settings(creating: bool) -> void:
 			(field as SpinBox).value = source.get(key)
 		else:
 			(field as LineEdit).text = source.get(key)
+	_check_shape()
 	_settings.popup_centered()
+
+
+# Say what is wrong with the size in the form, and allow OK only when nothing is.
+func _check_shape() -> void:
+	var problem := TerrainData.shape_problem(
+		roundi((_fields["width_m"] as SpinBox).value),
+		roundi((_fields["height_m"] as SpinBox).value)
+	)
+	_shape_note.text = problem
+	_shape_note.visible = problem != ""
+	(_settings.get_node("%OkButton") as Button).disabled = problem != ""
 
 
 func _form_values() -> Dictionary:
@@ -310,6 +329,8 @@ func _form_values() -> Dictionary:
 
 
 func _apply_settings() -> void:
+	if (_settings.get_node("%OkButton") as Button).disabled:
+		return
 	_settings.hide()
 	var values := _form_values()
 	if _creating:

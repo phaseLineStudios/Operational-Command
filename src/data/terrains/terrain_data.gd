@@ -7,6 +7,11 @@ extends Resource
 
 ## Smallest heightmap side, in samples.
 const MIN_ELEVATION_SAMPLES := 8
+## Shortest and longest side a terrain may have, in metres.
+const MIN_SIDE_M := 1000
+const MAX_SIDE_M := 20000
+## Most a terrain's long side may be to its short side (so sheets keep a sensible shape).
+const MAX_ASPECT := 2.0
 
 ## Unique id; equals the content file name.
 @export var id: String = ""
@@ -121,6 +126,16 @@ func to_dict() -> Dictionary:
 	}
 
 
+## Why a terrain [param width_m] by [param height_m] metres is not allowed, or "" when it is.
+static func shape_problem(width_m: int, height_m: int) -> String:
+	if mini(width_m, height_m) < MIN_SIDE_M or maxi(width_m, height_m) > MAX_SIDE_M:
+		return "Each side must be %d to %d m." % [MIN_SIDE_M, MAX_SIDE_M]
+	var aspect := float(maxi(width_m, height_m)) / mini(width_m, height_m)
+	if aspect > MAX_ASPECT + 0.0001:
+		return "The long side may be at most twice the short side (now %.2f : 1)." % aspect
+	return ""
+
+
 static func from_dict(r: DictReader) -> TerrainData:
 	var t := TerrainData.new()
 	t.id = r.string("id")
@@ -128,6 +143,9 @@ static func from_dict(r: DictReader) -> TerrainData:
 	t.width_m = r.integer("width_m", t.width_m)
 	t.height_m = r.integer("height_m", t.height_m)
 	t.elevation_resolution_m = r.integer("elevation_resolution_m", t.elevation_resolution_m)
+	var shape := shape_problem(t.width_m, t.height_m)
+	if shape != "":  # kept as it is (better than losing features); Terrain Settings says the fix
+		r.issues.append("%s: %d x %d m: %s" % [t.id, t.width_m, t.height_m, shape])
 	var meta := r.child("metadata")
 	t.country = meta.string("country", t.country)
 	t.map_scale = meta.string("map_scale", t.map_scale)

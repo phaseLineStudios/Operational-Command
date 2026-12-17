@@ -6,7 +6,9 @@ extends Control
 ##
 ## The map renders into textures only when it changes ([method refresh]): one sharp one and
 ## smaller ones of the same drawing (each half the last), so every zoom shows one about its own
-## size. Panning and zooming move that picture, so they cost next to nothing.
+## size. Panning and zooming move that picture, so they cost next to nothing. Zoomed in closer
+## than the sharp one holds (large maps), the part in view is rendered again at screen
+## resolution once the view settles.
 
 ## A mouse event at terrain position [param pos_m] (metres from the map's top-left corner).
 signal map_input(event: InputEvent, pos_m: Vector2)
@@ -27,6 +29,8 @@ const MAX_PIXELS := 32_000_000
 const MAX_SIDE_PX := 8192
 ## The smallest picture's longest side, in px.
 const MIN_SIDE_PX := 1024
+## Seconds the view must rest before the part in view is rendered sharp.
+const DETAIL_DELAY_S := 0.12
 
 ## The map shown.
 var map: TerrainMap
@@ -40,6 +44,10 @@ var _oversample := 1.0
 # Holds the picture and the overlay; moved and scaled to pan and zoom (in map px).
 var _canvas := Control.new()
 var _sheet := TextureRect.new()
+# The part in view at screen resolution, over the sheet, when zoomed past the sharp picture.
+var _detail := SubViewport.new()
+var _detail_rect := TextureRect.new()
+var _detail_timer := Timer.new()
 var _panning := false
 var _zoom_to := 1.0
 var _zoom_at := Vector2.ZERO
@@ -62,6 +70,21 @@ func _ready() -> void:
 	_sheet.stretch_mode = TextureRect.STRETCH_SCALE
 	_sheet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_canvas.add_child(_sheet)
+	_detail.disable_3d = true
+	_detail.msaa_2d = Viewport.MSAA_4X
+	_detail.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_detail.world_2d = _viewport.world_2d  # draws the same map
+	add_child(_detail)
+	_detail_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_detail_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	_detail_rect.texture = _detail.get_texture()
+	_detail_rect.visible = false
+	_canvas.add_child(_detail_rect)
+	_detail_timer.one_shot = true
+	_detail_timer.wait_time = DETAIL_DELAY_S
+	_detail_timer.timeout.connect(_render_detail)
+	add_child(_detail_timer)
 	overlay = Control.new()
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(overlay)
@@ -123,6 +146,7 @@ func fit() -> void:
 	_canvas.scale = Vector2.ONE * zoom
 	_canvas.position = ((size - sheet * zoom) * 0.5).round()
 	_pick_level()
+	_detail_timer.start()
 
 
 ## Redraw everything after the terrain changed (refresh the model first); with [param only]
@@ -164,6 +188,7 @@ func _process(delta: float) -> void:
 	_canvas.position = _zoom_at - (_zoom_at - _canvas.position) * (next / zoom)
 	_canvas.scale = Vector2.ONE * next
 	_pick_level()
+	_detail_timer.start()
 	redraw_overlay()  # previews keep a constant screen width
 
 
@@ -179,6 +204,7 @@ func _gui_input(event: InputEvent) -> void:
 	elif motion and _panning:
 		_canvas.position += motion.relative
 		_zoom_at += motion.relative  # an easing zoom stays on the same map point
+		_detail_timer.start()
 	elif mb or motion:
 		var pos := mb.position if mb else motion.position
 		map_input.emit(event, to_terrain(pos))
@@ -199,6 +225,27 @@ func _render() -> void:
 	for vp in _levels:
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_pick_level()
+	_render_detail()
+
+
+# When the sharp picture is coarser than the screen, render the part in view at the zoom.
+func _render_detail() -> void:
+	var zoom := _canvas.scale.x
+	if _levels.is_empty() or zoom <= _oversample * 1.05:
+		_detail_rect.visible = false
+		return
+	var seen := Rect2(-_canvas.position / zoom, size / zoom).intersection(
+		Rect2(Vector2.ZERO, map.size)
+	)
+	if seen.size.x <= 0.0 or seen.size.y <= 0.0:
+		_detail_rect.visible = false
+		return
+	_detail.size = Vector2i((seen.size * zoom).ceil())
+	_detail.canvas_transform = Transform2D(0.0, Vector2.ONE * zoom, 0.0, -seen.position * zoom)
+	_detail.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_detail_rect.position = seen.position
+	_detail_rect.size = Vector2(_detail.size) / zoom
+	_detail_rect.visible = true
 
 
 # Show the smallest picture with at least one pixel per screen pixel at this zoom.

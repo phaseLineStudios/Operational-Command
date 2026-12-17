@@ -155,3 +155,17 @@ func test_a_drag_redraws_only_its_layer_until_recorded() -> void:
 	_editor.refresh_soon()
 	_editor.refresh_soon(&"Contours")  # a full redraw already waits: it stays full
 	assert_array(_editor.get("_refresh_only") as Array).is_empty()
+
+
+func test_settings_refuse_a_shape_out_of_bounds() -> void:
+	assert_str(TerrainData.shape_problem(20000, 10000)).is_empty()
+	assert_str(TerrainData.shape_problem(3000, 1400)).contains("twice")
+	assert_str(TerrainData.shape_problem(21000, 15000)).contains("20000")
+	_editor.call("_open_settings", true)
+	var fields: Dictionary = _editor.get("_fields")
+	var ok: Button = (_editor.get("_settings") as Node).get_node("%OkButton")
+	(fields["width_m"] as SpinBox).value = 8000
+	(fields["height_m"] as SpinBox).value = 2000
+	assert_bool(ok.disabled).is_true()
+	(fields["height_m"] as SpinBox).value = 4000
+	assert_bool(ok.disabled).is_false()
