@@ -17,11 +17,22 @@ const MIN_ELEVATION_SAMPLES := 8
 @export var elevation_resolution_m: int = 20
 
 @export_group("Map Metadata")
-@export var country: String = ""
+@export var country: String = "FEDERAL REPUBLIC OF GERMANY"
+## Scale printed when the sheet's true printed scale is not known (the map on the table works
+## it out from the paper).
 @export var map_scale: String = "1:25,000"
-@export var edition: String = ""
-@export var series: String = ""
+@export var edition: String = "1-DMA"
+@export var series: String = "M745"
 @export var sheet: String = ""
+## Geographic position of the map's top-left corner, in degrees (north, east).
+@export var latitude: float = 50.55
+@export var longitude: float = 9.70
+## UTM grid zone designation and 100,000 m square identification of the grid.
+@export var grid_zone: String = "32U"
+@export var grid_square: String = "NB"
+## Angle from grid north to magnetic north in mils, east positive (the declination diagram).
+@export var gm_angle_mils: int = -27
+@export var datum: String = "EUROPEAN DATUM 1950"
 
 @export_group("Grid")
 ## Grid reference number of the map's left edge.
@@ -87,6 +98,12 @@ func to_dict() -> Dictionary:
 			"edition": edition,
 			"series": series,
 			"sheet": sheet,
+			"latitude": latitude,
+			"longitude": longitude,
+			"grid_zone": grid_zone,
+			"grid_square": grid_square,
+			"gm_angle_mils": gm_angle_mils,
+			"datum": datum,
 		},
 		"grid": {"start_x": grid_start_x, "start_y": grid_start_y},
 		"elevation": elev,
@@ -105,11 +122,17 @@ static func from_dict(r: DictReader) -> TerrainData:
 	t.height_m = r.integer("height_m", t.height_m)
 	t.elevation_resolution_m = r.integer("elevation_resolution_m", t.elevation_resolution_m)
 	var meta := r.child("metadata")
-	t.country = meta.string("country")
+	t.country = meta.string("country", t.country)
 	t.map_scale = meta.string("map_scale", t.map_scale)
-	t.edition = meta.string("edition")
-	t.series = meta.string("series")
+	t.edition = meta.string("edition", t.edition)
+	t.series = meta.string("series", t.series)
 	t.sheet = meta.string("sheet")
+	t.latitude = meta.number("latitude", t.latitude)
+	t.longitude = meta.number("longitude", t.longitude)
+	t.grid_zone = meta.string("grid_zone", t.grid_zone)
+	t.grid_square = meta.string("grid_square", t.grid_square)
+	t.gm_angle_mils = meta.integer("gm_angle_mils", t.gm_angle_mils)
+	t.datum = meta.string("datum", t.datum)
 	var grid := r.child("grid")
 	t.grid_start_x = grid.integer("start_x", t.grid_start_x)
 	t.grid_start_y = grid.integer("start_y", t.grid_start_y)

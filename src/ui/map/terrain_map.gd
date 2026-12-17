@@ -10,7 +10,7 @@ extends Control
 ## Top margin as a share of the map's shorter side.
 const MARGIN_TOP := 0.055
 ## Left, right and bottom margins as a share of the map's shorter side.
-const MARGIN_SIDE := 0.035
+const MARGIN_SIDE := 0.05
 ## Title font size as a share of the map's shorter side.
 const TITLE_SIZE := 0.018
 ## Grid number font size as a share of the map's shorter side.
@@ -59,6 +59,12 @@ func show_terrain(m: TerrainModel) -> void:
 	_frame.model = m
 	for layer in _layers():
 		layer.model = m
+
+
+## Print the sheet at 1 : [param scale] (its true scale on the paper it is printed on).
+func set_print_scale(scale: float) -> void:
+	_frame.print_scale = scale
+	_frame.queue_redraw()
 
 
 ## Redraw every layer after the terrain changed; call [method TerrainModel.refresh] first.

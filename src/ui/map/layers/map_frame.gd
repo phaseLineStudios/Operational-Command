@@ -1,8 +1,9 @@
 class_name MapFrame
 extends MapLayer
-## The sheet around the terrain: margin, title, map details, grid numbers along
-## every edge, and the terrain's background and border. Drawn in map pixels, not
-## terrain metres; [member terrain_rect] says where the terrain sits.
+## The sheet around the terrain: margin, title, map details, grid numbers along every edge (the
+## leading digit small, as on military sheets), the corners' geographic coordinates, and the
+## terrain's background and border. Drawn in map pixels, not terrain metres;
+## [member terrain_rect] says where the terrain sits.
 
 ## Margin (sheet) colour.
 @export var margin_color: Color = Color.WHITE
@@ -21,6 +22,9 @@ var terrain_rect := Rect2()
 var title_size: int = 24
 ## Grid number font size.
 var label_size: int = 14
+## The sheet's true printed scale (1 : this), set by whoever prints it; 0 prints the terrain's
+## own [member TerrainData.map_scale].
+var print_scale: float = 0.0
 
 
 func _draw() -> void:
@@ -41,6 +45,31 @@ func _draw() -> void:
 	draw_rect(terrain_rect, base_color)
 	_draw_header(font)
 	_draw_grid_numbers(font)
+	_draw_corners(font)
+
+
+## The printed scale as text: "1:3,550" (to the nearest 50), or the terrain's own.
+func scale_text() -> String:
+	if print_scale <= 0.0:
+		return model.data.map_scale if model else ""
+	var n := roundi(print_scale / 50.0) * 50
+	var digits := str(n)
+	var grouped := ""
+	for i in digits.length():
+		if i > 0 and (digits.length() - i) % 3 == 0:
+			grouped += ","
+		grouped += digits[i]
+	return "1:" + grouped
+
+
+## [param degrees] as degrees, minutes and seconds with [param hemisphere] ("N", "E" ...).
+static func dms(degrees: float, hemisphere: String) -> String:
+	var total := roundi(absf(degrees) * 3600.0)
+	@warning_ignore("integer_division")
+	var d := total / 3600
+	@warning_ignore("integer_division")
+	var m := (total % 3600) / 60
+	return "%d°%02d'%02d\"%s" % [d, m, total % 60, hemisphere]
 
 
 # Title centred, country and scale on the left, sheet / series / edition on the right.
@@ -56,8 +85,9 @@ func _draw_header(font: Font) -> void:
 	var left: PackedStringArray = []
 	if t.country != "":
 		left.append(t.country.to_upper())
-	if t.map_scale != "":
-		left.append("SCALE " + t.map_scale)
+	var scale := scale_text()
+	if scale != "":
+		left.append(scale)
 	if not left.is_empty():
 		_text(font, "  ".join(left), Vector2(r.position.x, y), detail, true)
 	# Right-aligned run: small raised captions before bold values.
@@ -81,7 +111,8 @@ func _draw_header(font: Font) -> void:
 		_text(font, text, Vector2(x, y + lift), fs, bold)
 
 
-# Grid square numbers on all four edges; every tenth is larger and bold.
+# Grid numbers on all four edges, military style: the leading digit small, the two after it
+# large (all three are read in a grid reference).
 func _draw_grid_numbers(font: Font) -> void:
 	var r := terrain_rect
 	var ascent := font.get_ascent(label_size)
@@ -90,21 +121,57 @@ func _draw_grid_numbers(font: Font) -> void:
 	for axis in 2:
 		var i := 0
 		while i * MapGrid.SQUARE_M < r.size[axis]:
-			var n := start[axis] + i
-			var tenth := n % 10 == 0
-			var fs := int(label_size * 1.15) if tenth else label_size
-			var extra := 5.0 if tenth else 0.0
+			var n := "%03d" % (start[axis] + i)
 			var at := r.position[axis] + i * MapGrid.SQUARE_M
 			if axis == 0:
-				var top := Vector2(at, r.position.y - ascent - 1.0 - extra)
-				var bottom := Vector2(at, r.end.y + ascent + 10.0 + extra)
-				_text(font, str(n), top, fs, tenth, 0.5)
-				_text(font, str(n), bottom, fs, tenth, 0.5)
+				_number(font, n, Vector2(at, r.position.y - descent - 3.0), 0.5)
+				_number(font, n, Vector2(at, r.end.y + ascent + 4.0), 0.5)
 			else:
-				var y := at + descent
-				_text(font, str(n), Vector2(r.position.x - 10.0 - extra, y), fs, tenth, 1.0)
-				_text(font, str(n), Vector2(r.end.x + 10.0 + extra, y), fs, tenth)
+				var y := at + ascent * 0.4
+				_number(font, n, Vector2(r.position.x - 8.0, y), 1.0)
+				_number(font, n, Vector2(r.end.x + 8.0, y), 0.0)
 			i += 1
+
+
+# A grid number [param n] (three digits) with its baseline at [param pos]: the first digit small
+# and raised, the rest large; [param anchor] 0 = left, 0.5 = centre, 1 = right.
+func _number(font: Font, n: String, pos: Vector2, anchor: float) -> void:
+	var small := int(label_size * 0.65)
+	var lead := n.substr(0, 1)
+	var rest := n.substr(1)
+	var w_lead := font.get_string_size(lead, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x
+	var w_rest := font.get_string_size(rest, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x
+	var x := pos.x - (w_lead + w_rest) * anchor
+	_text(font, lead, Vector2(x, pos.y - label_size * 0.35), small, false)
+	_text(font, rest, Vector2(x + w_lead, pos.y), label_size, false)
+
+
+# Each corner's latitude (beside it) and longitude (above or below it).
+func _draw_corners(font: Font) -> void:
+	var t := model.data
+	var r := terrain_rect
+	var fs := int(label_size * 0.7)
+	var lat_bottom := t.latitude - t.height_m / 111320.0
+	var lon_right := t.longitude + t.width_m / (111320.0 * cos(deg_to_rad(t.latitude)))
+	for corner: Array in [
+		[r.position, t.latitude, t.longitude, -1.0, -1.0],
+		[Vector2(r.end.x, r.position.y), t.latitude, lon_right, 1.0, -1.0],
+		[Vector2(r.position.x, r.end.y), lat_bottom, t.longitude, -1.0, 1.0],
+		[r.end, lat_bottom, lon_right, 1.0, 1.0],
+	]:
+		var at: Vector2 = corner[0]
+		var lat_deg: float = corner[1]
+		var lon_deg: float = corner[2]
+		var lat := dms(lat_deg, "N")
+		var lon := dms(lon_deg, "E")
+		var sx: float = corner[3]
+		var sy: float = corner[4]
+		# outside the grid numbers: latitude nearer the map, longitude beyond it
+		var near: float = font.get_height(label_size) + 6.0 + (float(fs) if sy > 0.0 else 0.0)
+		var align := 1.0 if sx < 0.0 else 0.0
+		var x := at.x - sx * 2.0
+		_text(font, lat, Vector2(x, at.y + sy * near), fs, false, align)
+		_text(font, lon, Vector2(x, at.y + sy * (near + fs * 1.1)), fs, false, align)
 
 
 # Text with its baseline at [param pos]; [param anchor] 0 = left, 0.5 = centre, 1 = right.

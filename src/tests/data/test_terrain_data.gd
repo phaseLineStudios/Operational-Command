@@ -92,3 +92,17 @@ func test_broken_legacy_png_is_reported() -> void:
 	var reader := DictReader.new(migrated.data)
 	TerrainData.from_dict(reader)
 	assert_array(reader.issues).has_size(1)
+
+
+func test_sheet_data_has_defaults_and_is_kept() -> void:
+	var old := TerrainData.from_dict(DictReader.new({"id": "x", "metadata": {"sheet": "5524"}}))
+	assert_str(old.series).is_equal("M745")
+	assert_str(old.grid_zone).is_equal("32U")
+	assert_str(old.sheet).is_equal("5524")
+	old.latitude = 50.4321
+	old.gm_angle_mils = 12
+	old.grid_square = "NA"
+	var again := TerrainData.from_dict(DictReader.new(old.to_dict()))
+	assert_float(again.latitude).is_equal_approx(50.4321, 0.00001)
+	assert_int(again.gm_angle_mils).is_equal(12)
+	assert_str(again.grid_square).is_equal("NA")

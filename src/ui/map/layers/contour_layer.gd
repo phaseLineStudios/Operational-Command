@@ -1,20 +1,20 @@
 class_name ContourLayer
 extends MapLayer
-## Contour lines from the height map: thin lines every contour interval, heavier
-## ones every [member thick_every_m], labelled along the heavy lines.
+## Contour lines from the height map: thin lines every contour interval, and every
+## [member index_every]th one an index contour, heavier and labelled with its elevation.
 
 ## Colour of ordinary contours.
-@export var line_color: Color = Color(0.576471, 0.47451, 0.490196)
-## Colour of heavy contours.
-@export var thick_color: Color = Color(0.556863, 0.4, 0.407843)
+@export var line_color: Color = Color(0.66, 0.45, 0.28)
+## Colour of index contours.
+@export var thick_color: Color = Color(0.58, 0.36, 0.2)
 ## Width of ordinary contours in px; heavy ones are 1.6 times wider.
 @export var line_px: float = 1.0
-## Elevations that are a multiple of this get a heavy, labelled line.
-@export var thick_every_m: int = 50
+## Every this many contours is an index contour (counted from elevation 0).
+@export var index_every: int = 5
 ## Distance between labels along a line, in metres.
 @export var label_every_m: float = 400.0
 ## Label text colour.
-@export var label_color: Color = Color(0.556863, 0.4, 0.407843)
+@export var label_color: Color = Color(0.58, 0.36, 0.2)
 ## Label font size; the map sets it from the map size.
 @export var label_size: int = 12
 ## Space left between the line and each end of a label, in px.
@@ -31,8 +31,9 @@ func _rebuild() -> void:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
+	var index_m := index_every * maxi(1, model.data.contour_interval_m) if model else 0
 	for elev in _contours:
-		var thick := thick_every_m > 0 and elev % thick_every_m == 0
+		var thick := index_m > 0 and elev % index_m == 0
 		var color := thick_color if thick else line_color
 		var width := maxf(0.5, line_px * (1.6 if thick else 1.0))
 		var text := str(elev)

@@ -3,7 +3,7 @@ extends Control
 ## The terrain editor: paint elevation, draw areas and lines, place symbols and labels on a map,
 ## with undo / redo, terrain settings and the usual file handling (see [EditorShell]).
 
-## Terrain settings the form edits: property, label, and [min, max] for numbers.
+## Terrain settings the form edits: property, label, and [min, max] (and a step) for numbers.
 const SETTINGS: Array[Array] = [
 	["name", "Name", []],
 	["width_m", "Width (m)", [1000, 10000]],
@@ -17,6 +17,12 @@ const SETTINGS: Array[Array] = [
 	["edition", "Edition", []],
 	["series", "Series", []],
 	["sheet", "Sheet", []],
+	["latitude", "Latitude, top (deg N)", [-80, 84, 0.0001]],
+	["longitude", "Longitude, left (deg E)", [-180, 180, 0.0001]],
+	["grid_zone", "Grid zone", []],
+	["grid_square", "100 km square", []],
+	["gm_angle_mils", "G-M angle (mils, east +)", [-400, 400]],
+	["datum", "Datum", []],
 ]
 const WINDOW := preload("res://ui/controls/oc_menu_window.tscn")
 
@@ -252,6 +258,8 @@ func _build_settings() -> void:
 			var spin := SpinBox.new()
 			spin.min_value = limits[0]
 			spin.max_value = limits[1]
+			if limits.size() > 2:
+				spin.step = limits[2]
 			field = spin
 		field.custom_minimum_size.x = 240
 		grid.add_child(field)
@@ -278,9 +286,14 @@ func _open_settings(creating: bool) -> void:
 
 func _form_values() -> Dictionary:
 	var out := {}
+	var kinds := TerrainData.new()  # which numbers are whole
 	for key in _fields:
 		var field := _fields[key]
-		out[key] = (field as SpinBox).value as int if field is SpinBox else (field as LineEdit).text
+		if field is SpinBox:
+			var value := (field as SpinBox).value
+			out[key] = value if kinds.get(key) is float else value as int
+		else:
+			out[key] = (field as LineEdit).text
 	return out
 
 

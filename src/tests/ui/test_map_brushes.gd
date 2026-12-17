@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## Terrain brushes and how the map draws their lines.
+## Terrain brushes, how the map draws their lines, and the sheet around the map.
 
 
 func test_dash_patterns_cover_the_line_in_runs_and_dots() -> void:
@@ -27,3 +27,9 @@ func test_every_brush_loads_with_the_symbol_it_needs() -> void:
 			assert_object(b.symbol).override_failure_message(id + " has no symbol").is_not_null()
 		if b.draw_mode == TerrainBrush.DrawMode.PATTERN:
 			assert_int(b.dash_pattern.size()).override_failure_message(id).is_greater_equal(2)
+
+
+func test_corner_coordinates_read_in_degrees_minutes_seconds() -> void:
+	assert_str(MapFrame.dms(50.55, "N")).is_equal("50°33'00\"N")
+	assert_str(MapFrame.dms(9.7283, "E")).is_equal("9°43'42\"E")
+	assert_str(MapFrame.dms(9.99999, "E")).is_equal("10°00'00\"E")

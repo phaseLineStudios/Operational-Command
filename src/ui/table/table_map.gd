@@ -89,6 +89,7 @@ func show_terrain(model: TerrainModel) -> void:
 		fit_size = Vector2(_max_plane.y * aspect, _max_plane.y)
 	_plane.size = fit_size / Vector2(absf(mesh.scale.x), absf(mesh.scale.z))
 	_material.set_shader_parameter("sheet_m", fit_size)
+	map.set_print_scale(map.size.x / fit_size.x)  # map px are terrain metres
 	_lay_acetate(fit_size / Vector2(absf(mesh.scale.x), absf(mesh.scale.z)))
 	refresh()
 
