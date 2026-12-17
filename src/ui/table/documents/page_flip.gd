@@ -123,28 +123,33 @@ static func drape(
 	var turn := wrapf(aim - heading, -PI, PI)
 	if not lying and turn < 0.0:
 		turn += TAU  # round by the back: over the top and down, never up
-	# an even bend that comes out level with the back (a half turn drops twice its radius)
+	# an even bend that comes out level with the back: turning from heading h to level drops
+	# R (1 - cos h)
 	var bend := DRAPE_BEND_M
 	if not lying:
-		bend = maxf((at.y - back_y) / 2.0, 0.004) * absf(turn)
+		var radius := (at.y - back_y) / maxf(1.0 - cos(heading), 0.1)
+		bend = maxf(radius, 0.004) * absf(turn)
 	var left := length
 	for i in over.size() - 1:
 		left -= over[i].distance_to(over[i + 1])
 	var turned := 0.0
-	var on_table := false
+	var settled := false  # lying along the board's back, or on the table
 	while left > 0.0:
 		var step := minf(DRAPE_STEP_M, left)
-		if not on_table and absf(turned) < absf(turn):
+		if not settled and absf(turned) < absf(turn):
 			var d := signf(turn) * minf(absf(turn) - absf(turned), absf(turn) * step / bend)
 			heading += d
 			turned += d
 		at += Vector2.from_angle(heading) * step
-		if not lying and at.x > edge - DRAPE_CLEAR_M and at.y > back_y and at.y < 0.0:
-			at.y = back_y  # against the board's back, never through it
+		if not lying and at.x > edge - DRAPE_CLEAR_M and at.y < 0.0 and at.y >= back_y:
+			if not settled and at.y > back_y:
+				at.y = back_y  # reached the board's back: it lies along it, never through it
+			heading = 0.0
+			settled = true
 		if lying and at.y < under + DRAPE_CLEAR_M:
 			at.y = under + DRAPE_CLEAR_M  # on the table: it runs on flat, away from the board
 			heading = PI
-			on_table = true
+			settled = true
 		out.append(at)
 		left -= step
 	return out
