@@ -5,17 +5,17 @@ extends MapLayer
 ## contour around a hollow is a depression contour, ticked on its downhill side.
 
 ## Colour of ordinary contours.
-@export var line_color: Color = Color(0.66, 0.45, 0.28)
+@export var line_color: Color = Color(0.63, 0.4, 0.37)
 ## Colour of index contours.
-@export var thick_color: Color = Color(0.58, 0.36, 0.2)
+@export var thick_color: Color = Color(0.53, 0.3, 0.28)
 ## Width of ordinary contours in px; heavy ones are 1.6 times wider.
-@export var line_px: float = 1.0
+@export var line_px: float = 1.4
 ## Every this many contours is an index contour (counted from elevation 0).
 @export var index_every: int = 5
 ## Distance between labels along a line, in metres.
 @export var label_every_m: float = 400.0
 ## Label text colour.
-@export var label_color: Color = Color(0.58, 0.36, 0.2)
+@export var label_color: Color = Color(0.53, 0.3, 0.28)
 ## Label font size; the map sets it from the map size.
 @export var label_size: int = 12
 ## Space left between the line and each end of a label, in px.

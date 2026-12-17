@@ -12,5 +12,5 @@ draw_mode = 4
 symbol_size_m = 16.0
 label_elevation = true
 height_m = 60.0
-label_color = Color(0.13, 0.36, 0.75, 1)
+label_color = Color(0.2, 0.31, 0.6, 1)
 symbol = ExtResource("2_symbol")

@@ -8,7 +8,7 @@ const INK := Color(0.1, 0.09, 0.09)
 ## Red ink: notices and the datum, as on the reference sheet.
 const RED := Color(0.58, 0.2, 0.19)
 ## Blue ink.
-const BLUE := Color(0.13, 0.3, 0.68)
+const BLUE := Color(0.2, 0.31, 0.6)
 
 ## Body text size in px; [MapMargin] sets it from the map size.
 var text_size: int = 14

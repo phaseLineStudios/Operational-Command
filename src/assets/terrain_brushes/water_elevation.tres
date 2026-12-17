@@ -11,4 +11,4 @@ draw_mode = 4
 symbol_size_m = 4.0
 label_elevation = true
 label_format = "(%d)"
-label_color = Color(0.13, 0.36, 0.75, 1)
+label_color = Color(0.2, 0.31, 0.6, 1)

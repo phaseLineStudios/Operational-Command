@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "src" / "assets" / "terrain_brushes"
 INK = (26, 23, 23, 255)
-BLUE = (34, 107, 191, 255)
+BLUE = (51, 79, 153, 255)
 GREEN = (60, 130, 70, 255)
 PX = 64
 S = 4  # supersampling

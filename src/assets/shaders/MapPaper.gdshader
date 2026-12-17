@@ -7,13 +7,15 @@ shader_type spatial;
 render_mode cull_disabled;
 
 uniform sampler2D map_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-// tools/prop_textures.py map_paper: R grime, G ink rubbed off, B coffee stain.
+// tools/prop_textures.py map_paper: R grime, G ink rubbed off, B coffee and rain stains.
 uniform sampler2D wear_tex : filter_linear_mipmap, repeat_disable;
 uniform sampler2D fibre_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform vec3 paper_color : source_color = vec3(0.95, 0.94, 0.9);
 uniform float brightness : hint_range(0.0, 1.0) = 0.95;
 uniform float contrast : hint_range(0.0, 2.0) = 1.0;
 uniform float unshaded : hint_range(0.0, 1.0) = 0.0;
+// Cancels part of the tent bulb's warm light on the sheet, so its inks read as printed.
+uniform vec3 white_balance = vec3(1.0);
 // The sheet's size in metres (the plane's), for crease widths and the curl.
 uniform vec2 sheet_m = vec2(0.6, 0.45);
 // How far the creases stand up or sink, and how far the corners lift, in metres.
@@ -51,14 +53,16 @@ void fragment() {
 	ink = clamp((ink - vec3(0.5)) * contrast + vec3(0.5), 0.0, 1.0);
 	vec4 wear = texture(wear_tex, UV);
 	ink = mix(ink, vec3(1.0), wear.g * 0.55);  // rubbed off along folds and edges
-	vec3 paper = paper_color * (1.0 - wear.r * 0.12);
-	paper = mix(paper, paper * vec3(0.78, 0.66, 0.5), wear.b * 0.5);  // the coffee ring
+	vec3 paper = paper_color;
+	paper = mix(paper, paper * vec3(0.78, 0.64, 0.46), wear.b * 0.7);  // coffee, rain
+	// field grime lies over paper and ink alike
+	vec3 soil = mix(vec3(1.0), vec3(0.6, 0.52, 0.42), wear.r);
 	// a crease leaves a fine dark line in the paper where it was pressed
 	float fold_u = min(min(abs(UV.x - 0.25), abs(UV.x - 0.5)), abs(UV.x - 0.75)) * sheet_m.x;
 	float fold_v = abs(UV.y - 0.5) * sheet_m.y;
 	float crease = exp(-min(fold_u, fold_v) / 0.0006);
 	paper *= 1.0 - 0.13 * crease;
-	vec3 col = clamp(paper * ink * brightness, 0.0, 1.0);
+	vec3 col = clamp(paper * ink * soil * white_balance * brightness, 0.0, 1.0);
 	ALBEDO = col * (1.0 - unshaded);
 	EMISSION = col * unshaded;
 	NORMAL_MAP = texture(fibre_tex, UV * sheet_m / 0.12).rgb;

@@ -421,6 +421,69 @@ MAP_FOLDS_U = (0.25, 0.5, 0.75)
 MAP_FOLDS_V = (0.5,)
 
 
+def _blur(a: np.ndarray, sigma: float) -> np.ndarray:
+    """Gaussian blur in floating point (wraps at the edges), so smooth gradients keep every
+    level instead of the few an 8-bit blur leaves."""
+    fy = np.fft.fftfreq(a.shape[0])[:, None]
+    fx = np.fft.fftfreq(a.shape[1])[None, :]
+    g = np.exp(-2 * np.pi ** 2 * sigma ** 2 * (fx ** 2 + fy ** 2))
+    return np.real(np.fft.ifft2(np.fft.fft2(a) * g))
+
+
+def _field_use(xx, yy, n, noise, rng) -> np.ndarray:
+    """Grime from weeks in the field, for map_wear.png's R: uneven toning, thumb and finger
+    prints where the sheet is held, greasy smears, flecks of mud."""
+    grime = np.clip(noise(220) * 0.12 + 0.16, 0, 1) + np.clip(noise(60) - 1.2, 0, 1) * 0.35
+    for _ in range(22):  # prints, mostly where hands hold the sheet: near the edges
+        t, inset = rng.uniform(0.04, 0.96), abs(rng.normal(0.0, 0.05)) + 0.01
+        cx, cy = [(t, inset), (t, 1 - inset), (inset, t), (1 - inset, t)][rng.integers(4)]
+        if rng.random() < 0.25:  # some anywhere, from reading it
+            cx, cy = rng.uniform(0.1, 0.9, 2)
+        rx = rng.uniform(0.006, 0.011)
+        ry, a = rx * rng.uniform(1.2, 1.5), rng.uniform(0, np.pi)
+        u = ((xx - cx) * np.cos(a) + (yy - cy) * np.sin(a)) / rx
+        v = (-(xx - cx) * np.sin(a) + (yy - cy) * np.cos(a)) / ry
+        d = np.hypot(u, v)
+        inside = d < 1.3
+        if not inside.any():
+            continue
+        loops = np.hypot(u * 1.0, v * 0.8)[inside] * rx * n / 2.4  # ridges about 2.4 px apart
+        ridge = 0.5 + 0.5 * np.sin(2 * np.pi * loops + u[inside] * 1.5)
+        mask = np.clip(1.0 - d[inside], 0, 1) ** 0.6
+        grime[inside] += mask * (0.3 + 0.5 * ridge) * rng.uniform(0.6, 1.0)
+    smear = Image.new("L", (n, n), 0)
+    draw = ImageDraw.Draw(smear)
+    for _ in range(6):  # greasy smears: a dirty hand dragged across the sheet
+        x, y = rng.uniform(0, n, 2)
+        a, ln = rng.uniform(0, np.pi), rng.uniform(0.04, 0.15) * n
+        draw.line([(x, y), (x + np.cos(a) * ln, y + np.sin(a) * ln)],
+                  fill=int(rng.uniform(70, 130)), width=int(rng.uniform(0.012, 0.03) * n))
+    smear = np.asarray(smear.filter(ImageFilter.GaussianBlur(n * 0.008))).astype(np.float32) / 255
+    grime += smear * np.clip(0.7 + 0.3 * noise(16), 0, 1)
+    # flecks of mud, thickest along the near edge where boots and kit come by
+    near = np.clip(1 - (1 - yy) / 0.25, 0, 1) * 0.7 + 0.3
+    flecks = np.clip(noise(1) - 2.7, 0, 1) * np.clip(noise(40) + 0.5, 0, 1) * near
+    return grime + flecks * 2.5
+
+
+def _stains(xx, yy, noise, rng) -> np.ndarray:
+    """More stains for map_wear.png's B: the mug set down again (a ring slid half off), drips,
+    and the tide mark a dried puddle of rain leaves."""
+    out = np.zeros_like(xx)
+    for cx, cy, r, keep in [(0.16, 0.22, 0.043, 0.6), (0.62, 0.9, 0.04, 1.0)]:
+        d = np.hypot(xx - cx, yy - cy) / r
+        part = np.clip((np.arctan2(yy - cy, xx - cx) / np.pi + 1) / 2 - (1 - keep), 0, 1) > 0
+        out += np.exp(-((d - 1.0) / 0.04) ** 2) * part * (0.5 + 0.4 * np.clip(noise(8), -1, 1))
+    for _ in range(12):  # drips
+        cx, cy, r = rng.uniform(0.05, 0.95), rng.uniform(0.05, 0.95), rng.uniform(0.002, 0.007)
+        d = np.hypot(xx - cx, yy - cy) / r
+        out += np.clip(1.2 - d, 0, 1) * 0.3 + np.exp(-((d - 1.0) / 0.12) ** 2) * 0.35
+    pool = np.clip(1 - np.hypot(xx - 0.33, yy - 0.64) / 0.1, 0, 1)
+    puddle = noise(120) * 0.6 + pool * 3.0 - 1.2
+    out += np.exp(-(puddle / 0.15) ** 2) * 0.4 + np.clip(puddle * 4, 0, 1) * 0.08  # rim, inside
+    return _blur(out, 1.5)
+
+
 def map_paper(out: pathlib.Path) -> None:
     """The map sheet's wear (MapPaper.gdshader) and the acetate over it. map_wear.png: R grime
     from handling (edges, folds, smudges), G ink rubbed off (along the folds, worst where they
@@ -432,10 +495,8 @@ def map_paper(out: pathlib.Path) -> None:
 
     def noise(r, shape=(n, n)):  # broad noise made small and scaled up, so it stays smooth
         k = max(1, int(r // 4))
-        small = (shape[0] // k, shape[1] // k)
-        img = Image.fromarray((rng.random(small) * 255).astype(np.uint8))
-        img = img.filter(ImageFilter.GaussianBlur(r / k)).resize(shape[::-1], Image.BICUBIC)
-        b = np.asarray(img).astype(np.float32)
+        small = _blur(rng.random((shape[0] // k, shape[1] // k)), r / k).astype(np.float32)
+        b = np.asarray(Image.fromarray(small, "F").resize(shape[::-1], Image.BICUBIC))
         return (b - b.mean()) / (b.std() + 1e-6)
 
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32) / n
@@ -453,6 +514,8 @@ def map_paper(out: pathlib.Path) -> None:
     d = np.hypot(xx - cx, yy - cy) / r
     ring = np.exp(-((d - 1.0) / 0.035) ** 2) * (0.6 + 0.4 * np.clip(noise(8), -1, 1)) \
         + (d < 1.0) * 0.12
+    grime = grime + _field_use(xx, yy, n, noise, np.random.default_rng(1985))
+    ring = ring + _stains(xx, yy, noise, np.random.default_rng(1986))
     rgba = np.dstack([np.clip(grime, 0, 1), np.clip(rub, 0, 1), np.clip(ring, 0, 1),
                       np.ones_like(grime)])
     Image.fromarray((rgba * 255).astype(np.uint8), "RGBA").save(out / "map_wear.png")

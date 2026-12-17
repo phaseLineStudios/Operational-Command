@@ -34,6 +34,9 @@ const TAPE_SIZE_M := Vector3(0.05, 0.0003, 0.019)
 @export_range(0.8, 1.3, 0.01) var map_contrast := 1.06
 ## Light the map itself so it stays readable in the dark.
 @export var map_unshaded := false
+## Multiplies the map's colour against the tent bulb's warm light (above 1 lifts a channel), so
+## white paper looks white and the inks match the printed sheet.
+@export var map_white_balance := Color(0.88, 0.97, 1.12)
 
 var _plane: PlaneMesh
 var _max_plane := Vector2.ZERO
@@ -62,6 +65,7 @@ func _ready() -> void:
 	_material.shader = preload("res://assets/shaders/MapPaper.gdshader")
 	_material.set_shader_parameter("brightness", map_brightness)
 	_material.set_shader_parameter("contrast", map_contrast)
+	_material.set_shader_parameter("white_balance", map_white_balance)
 	_material.set_shader_parameter(
 		"wear_tex", preload("res://assets/textures/map_paper/map_wear.png")
 	)
