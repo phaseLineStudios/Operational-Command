@@ -25,4 +25,3 @@
 - `small_wooden_table_01`: Poly Haven, CC0, https://polyhaven.com/a/small_wooden_table_01
 - `plastic_thermos`: Poly Haven, CC0, https://polyhaven.com/a/plastic_thermos
 - `cardboard_box_01`: Poly Haven, CC0, https://polyhaven.com/a/cardboard_box_01
-- `medical_box`: Poly Haven, CC0, https://polyhaven.com/a/medical_box

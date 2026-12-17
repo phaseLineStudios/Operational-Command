@@ -1,10 +1,9 @@
-"""Field kit for the tent, at real scale: a TA-312 field telephone in its canvas case with the
-H-60 handset in its cradle, a DR-8 reel of field wire and a steel folding chair.
+"""Field kit for the tent, at real scale: a DR-8 reel of field wire and a steel folding chair.
 
     python tools/prop_textures.py field_kit
     <blender> --background --factory-startup --python tools/blender/field_kit.py
 
-Writes src/assets/models/field_kit/{field_phone,wire_reel,folding_chair}.gltf, each standing on
+Writes src/assets/models/field_kit/{wire_reel,folding_chair}.gltf, each standing on
 y = 0. Blender is z-up with the front at -y; glTF makes that y-up with the front at +z.
 """
 
@@ -25,32 +24,6 @@ PROPS = ROOT / "src" / "assets" / "textures" / "props"
 def clear():
     for ob in list(bpy.data.objects):
         bpy.data.objects.remove(ob)
-
-
-def field_phone(canvas, plastic, brass):
-    w, d, h = 0.245, 0.12, 0.2
-    obs = [box("Case", (w, d, h), (0, 0, h / 2), canvas, bevel=0.012, segments=4, uv_m=0.15)]
-    # the handset in its cradle on top: a handle between an earpiece and a mouthpiece
-    top = h + 0.004
-    obs.append(box("Cradle", (0.2, 0.05, 0.008), (0, 0.01, top), plastic, bevel=0.003))
-    obs.append(box("Handle", (0.15, 0.028, 0.024), (0, 0.01, top + 0.03), plastic, bevel=0.009,
-                   segments=4))
-    for x, r in ((-0.085, 0.031), (0.085, 0.028)):
-        obs.append(lathe("Cup", [(0.0, top + 0.004), (r * 0.8, top + 0.004), (r, top + 0.012),
-                                 (r * 0.95, top + 0.026), (0.012, top + 0.03)], plastic,
-                         segments=24))
-        obs[-1].location.x = x
-        obs[-1].location.y = 0.01
-    obs.append(box("TalkBar", (0.03, 0.012, 0.008), (0.03, -0.006, top + 0.044), plastic,
-                   bevel=0.003))
-    # binding posts for the field wire, and the ringing generator's crank on the side
-    for x in (0.07, 0.095):
-        obs.append(cylinder("Post", 0.006, 0.016, brass, (x, -0.045, top + 0.004)))
-        obs.append(cylinder("Nut", 0.009, 0.005, plastic, (x, -0.045, top + 0.012)))
-    obs.append(box("CrankArm", (0.006, 0.012, 0.06), (w / 2 + 0.006, 0.0, 0.12), plastic,
-                   bevel=0.002))
-    obs.append(cylinder("CrankKnob", 0.008, 0.025, plastic, (w / 2 + 0.018, 0.0, 0.095), "X"))
-    return obs
 
 
 def wire_reel(steel, wire, plastic):
@@ -113,16 +86,11 @@ def folding_chair(steel, rubber):
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     steel_nor = PROPS / "blue_metal_plate" / "blue_metal_plate_nor_gl_1k.jpg"
-    canvas = material("Canvas", TEX / "canvas_diff.png", rough=0.92,
-                      normal=PROPS / "rough_linen" / "rough_linen_nor_gl_1k.jpg",
-                      normal_strength=0.8)
     plastic = material("Bakelite", rough=0.45, color=(0.02, 0.02, 0.018))
-    brass = material("Brass", rough=0.35, metal=1.0, color=(0.55, 0.42, 0.2))
     steel = material("Steel", TEX / "steel_diff.png", rough=0.55, normal=steel_nor)
     wire = material("Wire", rough=0.55, color=(0.018, 0.022, 0.014))
     rubber = material("Rubber", rough=0.9, color=(0.02, 0.02, 0.02))
     for name, parts, order in [
-        ("field_phone", lambda: field_phone(canvas, plastic, brass), [canvas, plastic, brass]),
         ("wire_reel", lambda: wire_reel(steel, wire, plastic), [steel, wire, plastic]),
         ("folding_chair", lambda: folding_chair(steel, rubber), [steel, rubber]),
     ]:

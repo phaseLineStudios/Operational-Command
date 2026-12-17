@@ -407,11 +407,8 @@ def documents(out: pathlib.Path) -> None:
 
 
 def field_kit(out: pathlib.Path) -> None:
-    """The tent's field kit: olive-drab canvas (the tent's linen weave) for the field phone's
-    case and the steel of the wire reel and folding chair."""
+    """The tent's field kit: the olive-drab steel of the wire reel and folding chair."""
     out.mkdir(parents=True, exist_ok=True)
-    repaint(TEX / "rough_linen" / "rough_linen_diff_1k.jpg", (78, 80, 56), out / "canvas_diff.png",
-            contrast=1.2)
     repaint(TEX / "blue_metal_plate" / "blue_metal_plate_diff_1k.jpg", (64, 70, 48),
             out / "steel_diff.png", contrast=0.9)
     for f in sorted(out.glob("*.png")):
