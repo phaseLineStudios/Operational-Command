@@ -88,3 +88,22 @@ func test_draw_and_erase() -> void:
 	_editor.add_drawing("Draw stroke", stroke)
 	assert_int(EraserTool.drawing_at(_data, Vector2(50, 2), 5)).is_equal(0)
 	assert_int(EraserTool.drawing_at(_data, Vector2(50, 50), 5)).is_equal(-1)
+
+
+func test_opening_a_scenario_closes_the_new_scenario_dialog() -> void:
+	assert_int(_new_dialogs()).is_equal(0)  # the start-up one went when before_test opened one
+	_editor.request_new()
+	assert_int(_new_dialogs()).is_equal(1)
+	_editor.shell.open_document(
+		EditorDocument.new("scenarios", Content.fresh("scenarios", "us_crested_cap"), true)
+	)
+	await get_tree().process_frame
+	assert_int(_new_dialogs()).is_equal(0)
+
+
+func _new_dialogs() -> int:
+	var count := 0
+	for w: OCMenuWindow in _editor.find_children("*", "OCMenuWindow", true, false):
+		if w.window_title == "New Scenario" and not w.is_queued_for_deletion():
+			count += 1
+	return count
