@@ -77,3 +77,16 @@ func _tiff(predictor: int) -> PackedByteArray:
 		b.encode_u32(200 + i * 4, (i + 1) * 1000)
 		b.encode_u32(300 + i * 4, (i + 1) * 10)
 	return b
+
+
+func test_cover_reaching_the_sheet_edge_touches_it() -> void:
+	var cells := PackedByteArray()
+	cells.resize(60 * 60)
+	cells.fill(10)  # trees everywhere
+	var classes := Image.create_from_data(60, 60, false, Image.FORMAT_L8, cells)
+	var out := LandCover.surfaces(classes, Vector2(1200, 1200))
+	var ring: PackedVector2Array = out["woodland"][0]
+	var box := Rect2(ring[0], Vector2.ZERO)
+	for p in ring:
+		box = box.expand(p)
+	assert_that(box).is_equal(Rect2(0, 0, 1200, 1200))

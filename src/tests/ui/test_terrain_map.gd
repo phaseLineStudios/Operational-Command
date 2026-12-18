@@ -82,3 +82,25 @@ func _rect(x: float, y: float, w: float, h: float) -> PackedVector2Array:
 	return PackedVector2Array(
 		[Vector2(x, y), Vector2(x + w, y), Vector2(x + w, y + h), Vector2(x, y + h)]
 	)
+
+
+func test_a_stream_runs_under_a_lake() -> void:
+	var model := TerrainModel.new(_terrain, Content.all_brushes())
+	_map.show_terrain(model)
+	var lake := TerrainSurface.new()
+	lake.brush_id = "water"
+	lake.points = _rect(1000, 500, 1000, 1000)
+	_terrain.surfaces.append(lake)
+	var stream := TerrainLine.new()
+	stream.brush_id = "perennial_stream"
+	stream.points = PackedVector2Array([Vector2(0, 1000), Vector2(3000, 1000)])
+	_terrain.lines.append(stream)
+	model.refresh()
+	_map.refresh()
+	var drawn: Array = _map.get_node("Terrain/Lines").get("_lines")
+	var spans: Array[float] = []
+	for l: TerrainModel.Line in drawn:
+		spans.append(l.line.points[0].x)
+		spans.append(l.line.points[-1].x)
+	spans.sort()
+	assert_array(spans).is_equal([0.0, 1000.0, 2000.0, 3000.0])

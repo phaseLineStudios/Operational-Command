@@ -209,7 +209,15 @@ static func _polygons(mask: BitMap, cell: Vector2, enclosed: bool) -> Array[Pack
 			continue
 		var scaled := PackedVector2Array()
 		for p in poly:
-			scaled.append(p * cell)
+			# cell edges trace a cell short of the sheet's edge, and the clean-up shrinks edge
+			# patches by one more: what comes that close touches the edge
+			var snapped := p
+			for axis in 2:
+				if p[axis] <= 2.0:
+					snapped[axis] = 0.0
+				elif p[axis] >= size[axis] - 2.0:
+					snapped[axis] = size[axis]
+			scaled.append(snapped * cell)
 		var area := 0.0
 		for i in scaled.size():
 			area += scaled[i].cross(scaled[(i + 1) % scaled.size()])

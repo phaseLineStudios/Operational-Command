@@ -47,7 +47,7 @@ func _rebuild() -> void:
 	_bridges.clear()
 	if model == null:
 		return
-	_lines = model.lines().duplicate()
+	_lines = _under_water_cut(model.lines())
 	_lines.sort_custom(
 		func(a: TerrainModel.Line, b: TerrainModel.Line) -> bool:
 			return a.brush.z_index < b.brush.z_index
@@ -65,6 +65,40 @@ func _rebuild() -> void:
 			for span: Vector2 in spans:
 				_bridges.append([l, span])
 	_crossings = found
+
+
+# [param lines] with streams and rivers cut where open water (a lake, a river drawn as an area)
+# covers them: on the sheet they run under it.
+func _under_water_cut(lines: Array[TerrainModel.Line]) -> Array[TerrainModel.Line]:
+	var water: Array[TerrainModel.Area] = []
+	for a in model.areas():
+		var drainage := a.brush.legend_group == TerrainBrush.LegendGroup.DRAINAGE
+		if drainage and a.brush.movement_multiplier(Mobility.Profile.WHEELED) <= 0.0:
+			water.append(a)
+	var out: Array[TerrainModel.Line] = []
+	for l in lines:
+		if l.brush.legend_group != TerrainBrush.LegendGroup.DRAINAGE or water.is_empty():
+			out.append(l)
+			continue
+		var parts: Array[PackedVector2Array] = [l.line.points]
+		for a in water:
+			if not a.bounds.intersects(l.bounds, true):
+				continue
+			var left: Array[PackedVector2Array] = []
+			for part in parts:
+				left.append_array(Geometry2D.clip_polyline_with_polygon(part, a.polygon))
+			parts = left
+		if parts.size() == 1 and parts[0] == l.line.points:
+			out.append(l)
+			continue
+		for part in parts:
+			var piece := TerrainModel.Line.new()
+			piece.line = l.line.duplicate()
+			piece.line.points = part
+			piece.brush = l.brush
+			piece.bounds = l.bounds
+			out.append(piece)
+	return out
 
 
 # What decides where water is (every area, since a dry one on top hides water under it, and the
