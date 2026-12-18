@@ -165,7 +165,7 @@ func save_dir() -> String:
 ## Ids of every [param kind] content file, sorted.
 func ids(kind: String) -> PackedStringArray:
 	var out := PackedStringArray()
-	for dir: String in [data_dir, user_dir]:
+	for dir: String in [save_dir(), data_dir, user_dir]:  # save_dir: the tests' own folder
 		var folder := "%s/%s" % [dir, kind]
 		if not DirAccess.dir_exists_absolute(folder):
 			continue

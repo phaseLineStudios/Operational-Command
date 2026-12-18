@@ -142,6 +142,7 @@ func test_weather_dialog_sets_the_start_and_undoes() -> void:
 
 func test_settings_save_unit_offer_supplies_and_later_sections() -> void:
 	_data.deployment.recruit_ids.assign(["missing_unit"])
+	_data.deployment.ammo_pools[Ammo.Type.HEAVY_WEAPONS] = 60  # untouched, must not round
 	ScenarioSettings.open(_editor)
 	var window := _windows()[-1]
 	var offer := window.find_children("*", "UnitOffer", true, false)[0] as UnitOffer
@@ -155,6 +156,7 @@ func test_settings_save_unit_offer_supplies_and_later_sections() -> void:
 	assert_array(_data.deployment.recruit_ids).is_equal(["infantry_plt_1"])
 	assert_int(_data.deployment.ammo_pools.get(Ammo.Type.SMALL_ARMS, 0)).is_equal(1200)
 	assert_int(_data.deployment.replacement_pool).is_equal(40)
+	assert_int(_data.deployment.ammo_pools.get(Ammo.Type.HEAVY_WEAPONS, 0)).is_equal(60)
 	assert_int(_data.deployment.unit_points).is_equal(777)  # a later section
 	assert_int(_data.order).is_equal(9)  # the folded Advanced section
 

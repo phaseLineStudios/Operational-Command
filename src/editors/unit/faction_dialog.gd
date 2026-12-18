@@ -18,14 +18,15 @@ static func choice(current: String) -> OptionButton:
 	return option
 
 
-## Open over [param host]; [param done] runs after a change was saved.
-static func open(host: Control, done: Callable) -> void:
+## Open over [param host]; [param done] runs after a change was saved. A faction named in
+## [param in_use] (e.g. the open unit's, saved or not) is never deleted.
+static func open(host: Control, done: Callable, in_use := "") -> void:
 	var list := ResourceListField.new()
 	var dialog := FormDialog.new(
 		host,
 		"Factions",
 		func(_form: PropertyForm) -> bool:
-			_save(list.items, host)
+			_save(list.items, host, in_use)
 			done.call()
 			return true
 	)
@@ -41,8 +42,8 @@ static func open(host: Control, done: Callable) -> void:
 	dialog.show()
 
 
-static func _save(kept: Array[Resource], host: Control) -> void:
-	var used: Dictionary[String, bool] = {}
+static func _save(kept: Array[Resource], host: Control, in_use: String) -> void:
+	var used: Dictionary[String, bool] = {in_use: true}
 	for u in Content.all_units():
 		used[u.category_id] = true
 	var left: Dictionary[String, bool] = {}
@@ -57,8 +58,8 @@ static func _save(kept: Array[Resource], host: Control) -> void:
 			continue
 		if used.has(c.id):
 			_tell(host, "%s still has units; it was kept." % c.title)
-		else:
-			Content.delete("unit_categories", c.id)
+		elif Content.delete("unit_categories", c.id) != OK:
+			_tell(host, "%s could not be deleted (it ships with the game)." % c.title)
 
 
 ## A new faction's id from its [param title]: lower case, underscores, unused.

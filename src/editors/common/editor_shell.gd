@@ -287,8 +287,9 @@ func _show_list() -> void:
 	list.fixed_icon_size = Vector2i(16, 16)
 	for id in Content.ids(kind):
 		var flag: Texture2D = null  # units show their faction's flag
-		if kind == "units":
-			var faction := Content.unit_category(Content.unit(id).category_id)
+		var u := Content.unit(id) if kind == "units" else null  # null too when unreadable
+		if u:
+			var faction := Content.unit_category(u.category_id)
 			flag = Paths.texture(faction.editor_icon_path) if faction else null
 		list.add_item(id, flag if flag else icon)
 	_list.popup_centered_ratio(0.5)

@@ -136,7 +136,7 @@ func _build() -> void:
 	var factions := Button.new()
 	factions.text = "Factions..."
 	factions.tooltip_text = "Add, rename or delete factions and change their flags."
-	factions.pressed.connect(FactionDialog.open.bind(self, _build))
+	factions.pressed.connect(func() -> void: FactionDialog.open(self, _build, unit().category_id))
 	faction.add_child(EditorIcons.decorate(factions))
 	top.add_field("Faction", "The army it belongs to; groups units in lists.", faction)
 	for section: Array in SECTIONS:

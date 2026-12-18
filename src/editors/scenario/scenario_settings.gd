@@ -7,27 +7,27 @@ extends RefCounted
 const ABOUT: Array[String] = ["title", "description", "preview_path", "difficulty", "video_path"]
 const ADVANCED: Array[String] = ["order", "map_position"]
 const TERRAIN_HELP := "The map the mission is played on. Make terrains in the terrain editor."
-## Supply sliders of the soldier and repair pools: icon, slider end, step.
+## Supply sliders of the soldier and repair pools: icon, slider end.
 const POOL_LOOK: Dictionary[String, Array] = {
-	"replacement_pool": ["user-plus", 300, 5], "equipment_pool": ["tool", 500, 10]
+	"replacement_pool": ["user-plus", 300], "equipment_pool": ["tool", 500]
 }
-## Supply sliders per ammunition: icon, slider end, step.
+## Supply sliders per ammunition: icon, slider end.
 const AMMO_LOOK: Dictionary[String, Array] = {
-	"SMALL_ARMS": ["crosshair", 20000, 100],
-	"HEAVY_WEAPONS": ["stack-2", 5000, 50],
-	"AUTOCANNON": ["bolt", 2000, 10],
-	"TANK_GUN": ["target", 500, 5],
-	"AT_ROCKET": ["rocket", 200, 1],
-	"ATGM": ["target-arrow", 100, 1],
-	"MORTAR_AP": ["bomb", 500, 5],
-	"MORTAR_SMOKE": ["cloud", 200, 5],
-	"MORTAR_ILLUM": ["sun-high", 200, 5],
-	"ARTILLERY_AP": ["bomb", 500, 5],
-	"ARTILLERY_SMOKE": ["cloud", 200, 5],
-	"ARTILLERY_ILLUM": ["sun-high", 200, 5],
-	"ENGINEER_MINE": ["flame", 200, 5],
-	"ENGINEER_DEMO": ["flare", 200, 5],
-	"ENGINEER_BRIDGE": ["building-bridge", 10, 1],
+	"SMALL_ARMS": ["crosshair", 20000],
+	"HEAVY_WEAPONS": ["stack-2", 5000],
+	"AUTOCANNON": ["bolt", 2000],
+	"TANK_GUN": ["target", 500],
+	"AT_ROCKET": ["rocket", 200],
+	"ATGM": ["target-arrow", 100],
+	"MORTAR_AP": ["bomb", 500],
+	"MORTAR_SMOKE": ["cloud", 200],
+	"MORTAR_ILLUM": ["sun-high", 200],
+	"ARTILLERY_AP": ["bomb", 500],
+	"ARTILLERY_SMOKE": ["cloud", 200],
+	"ARTILLERY_ILLUM": ["sun-high", 200],
+	"ENGINEER_MINE": ["flame", 200],
+	"ENGINEER_DEMO": ["flare", 200],
+	"ENGINEER_BRIDGE": ["building-bridge", 10],
 }
 
 
@@ -113,7 +113,7 @@ static func open(editor: ScenarioEditor) -> void:
 			continue
 		var name := Ammo.type_name(type)
 		var have: float = d.ammo_pools.get(type, 0)
-		var look: Array = AMMO_LOOK.get(name, ["package", 500, 10])
+		var look: Array = AMMO_LOOK.get(name, ["package", 500])
 		supplies[name] = _supply(
 			stock,
 			look,
@@ -128,13 +128,13 @@ static func open(editor: ScenarioEditor) -> void:
 
 
 # A supply row in [param box]: icon, name, slider and number; [param look] is the icon, the
-# slider's end (typing more is fine) and its step. Returns the value's range.
+# slider's end (typing more is fine). Steps are 1, so stored numbers never round. Returns the
+# value's range.
 static func _supply(
 	box: Container, look: Array, title: String, help: String, value: float
 ) -> Range:
 	var icon: String = look[0]
 	var most: float = look[1]
-	var step: float = look[2]
 	var row := HBoxContainer.new()
 	row.tooltip_text = help
 	var picture := TextureRect.new()
@@ -160,7 +160,7 @@ static func _supply(
 	spin.custom_minimum_size.x = 120
 	slider.share(spin)  # one value, two faces; the slider's limits win, so set them after
 	spin.max_value = most
-	spin.step = step
+	spin.step = 1
 	spin.allow_greater = true
 	spin.value = value
 	row.add_child(spin)
