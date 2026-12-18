@@ -13,9 +13,12 @@ var tools: Array[TerrainTool] = []
 var active: TerrainTool
 ## The terrain settings and New Terrain form.
 var settings: TerrainSettings
+## Movement profile the nav map shows (View menu); -1 when it is off.
+var nav_profile := -1
 var _refresh_pending := false
 # Map layers a drag changed (redrawn alone); empty with a refresh pending: all of them.
 var _refresh_only: Array[StringName] = []
+var _view_menu := MenuButton.new()
 
 @onready var shell: EditorShell = $Shell
 @onready var view: EditorMapView = %MapView
@@ -56,6 +59,7 @@ func _ready() -> void:
 		_on_file
 	)
 	EditorIcons.menu(%Edit as MenuButton, ["Terrain Settings", "Undo", "Redo"], _on_edit)
+	_add_view_menu()
 	view.map_input.connect(_on_map_input)
 	view.draw_overlay.connect(_draw_tool)
 	settings = TerrainSettings.new(self)
@@ -114,6 +118,36 @@ static func next_feature_id(list: Array) -> int:
 	return top + 1
 
 
+## Show the nav map for [param profile] (a [enum Mobility.Profile]; -1 hides it): where units
+## of that kind can go (red is blocked) and how slow it is (darker is quicker).
+func show_nav(profile: int) -> void:
+	nav_profile = profile
+	var popup := _view_menu.get_popup()
+	for i in popup.item_count:
+		popup.set_item_checked(i, popup.get_item_id(i) == profile + 1)
+	_show_nav()
+	view.refresh()
+
+
+func _show_nav() -> void:
+	var grid: PathGrid = null
+	if nav_profile >= 0 and model:
+		grid = PathGrid.new(model, nav_profile as Mobility.Profile, PathGrid.Route.SHORTEST)
+	view.map.show_path_grid(grid)
+
+
+func _add_view_menu() -> void:
+	_view_menu.text = "View"
+	_view_menu.flat = false
+	(%Edit as Node).add_sibling(_view_menu)
+	var popup := _view_menu.get_popup()
+	popup.add_radio_check_item("Nav Map: Off", 0)
+	for name: String in Mobility.Profile.keys():
+		popup.add_radio_check_item("Nav Map: %s" % name.capitalize(), popup.item_count)
+	popup.set_item_checked(0, true)
+	popup.id_pressed.connect(func(id: int) -> void: show_nav(id - 1))
+
+
 ## [param pos_m] moved onto the terrain.
 func terrain_clamp(pos_m: Vector2) -> Vector2:
 	return pos_m.clamp(Vector2.ZERO, Vector2(data.width_m, data.height_m))
@@ -169,6 +203,8 @@ func _process(_delta: float) -> void:
 	if _refresh_pending:
 		_refresh_pending = false
 		model.refresh()
+		if _refresh_only.is_empty():
+			_show_nav()
 		view.refresh(_refresh_only)
 		_refresh_only = []
 

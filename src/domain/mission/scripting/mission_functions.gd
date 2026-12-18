@@ -101,6 +101,17 @@ const ENTRIES: Array[Array] = [
 		'playSound("sfx_distant_artillery_impact")',
 		"Sounds"
 	],
+	[
+		"destroyBridge",
+		"position",
+		(
+			"Destroy the bridges within 60 m of the position, as if blown: a road loses its"
+			+ " stretch over the water. True if there was a bridge."
+		),
+		"true/false",
+		"destroyBridge(pos(1850, 1420))",
+		"Map"
+	],
 	["stopSound", "name", "Stop a sound playSound started.", "", 'stopSound("sirens")', "Sounds"],
 	["drawingCount", "", "Strokes the player drew on the map.", "number", "", "Player actions"],
 	[
@@ -251,6 +262,11 @@ func call_function(run: ScriptRun, name: String, args: Array) -> Variant:
 				return ScriptValues.fail('there is no sound named "%s"' % ScriptValues.text(arg))
 		"stopSound":
 			s.sounds.stop(ScriptValues.text(arg))
+		"destroyBridge":
+			if arg is not Vector2:
+				return ScriptValues.fail("destroyBridge needs a position, e.g. pos(1850, 1420)")
+			var at: Vector2 = arg
+			return EngineerSystem.destroy_bridges(s.world, at)
 		"lastRadio":
 			return s.last_radio_command
 		"showDialog":

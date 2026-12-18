@@ -193,3 +193,13 @@ static func _polygon_area(points: PackedVector2Array) -> float:
 	for i in points.size():
 		sum += points[i].cross(points[(i + 1) % points.size()])
 	return absf(sum) * 0.5
+
+
+func test_rivers_are_too_deep_to_wade() -> void:
+	var data := TerrainData.new()
+	var osm := {"elements": [_way({"waterway": "river"}, [Vector2(100, 500), Vector2(900, 500)])]}
+	OsmFeatures.add_to(data, osm, _area)
+	assert_str(data.lines[0].brush_id).is_equal("river")
+	var river := Content.brush("river")
+	for p: Mobility.Profile in [Mobility.Profile.TRACKED, Mobility.Profile.FOOT]:
+		assert_float(river.movement_multiplier(p)).is_equal(0.0)

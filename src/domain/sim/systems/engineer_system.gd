@@ -169,9 +169,7 @@ func _complete(world: SimWorld, task: EngineerTask) -> void:
 				task.succeeded = true
 			world.paths.invalidate()
 		EngineerTask.Kind.DEMOLITION:
-			for line in world.terrain.lines_near(task.target_m, DEMOLITION_RADIUS_M):
-				if line.brush.bridge_capacity_tons > 0.0:
-					task.succeeded = _demolish(world, line.line, task.target_m) or task.succeeded
+			task.succeeded = _demolish_near(world, task.target_m)
 		EngineerTask.Kind.BRIDGE:
 			var span := bridge_span(world, task.target_m)
 			if span.size() == 2:
@@ -181,14 +179,30 @@ func _complete(world: SimWorld, task: EngineerTask) -> void:
 				bridge.points = span
 				world.terrain_data.lines.append(bridge)
 				task.succeeded = true
-	if task.succeeded and task.kind in [EngineerTask.Kind.DEMOLITION, EngineerTask.Kind.BRIDGE]:
+	if task.succeeded and task.kind == EngineerTask.Kind.BRIDGE:
 		world.terrain_changed()
 	world.events.engineer_task_completed.emit(task)
 
 
+## Destroy the bridges within [constant DEMOLITION_RADIUS_M] of [param target_m] (a scenario's
+## blown bridge, or engineers' demolition); false if there was none.
+static func destroy_bridges(world: SimWorld, target_m: Vector2) -> bool:
+	return _demolish_near(world, target_m)
+
+
+static func _demolish_near(world: SimWorld, target_m: Vector2) -> bool:
+	var any := false
+	for line in world.terrain.lines_near(target_m, DEMOLITION_RADIUS_M):
+		if line.brush.bridge_capacity_tons > 0.0:
+			any = _demolish(world, line.line, target_m) or any
+	if any:
+		world.terrain_changed()
+	return any
+
+
 ## Blow the bridge of [param line] near [param target_m]: a built bridge goes whole; a road loses
 ## only its stretch over the water there, the rest staying as two roads. True if anything went.
-func _demolish(world: SimWorld, line: TerrainLine, target_m: Vector2) -> bool:
+static func _demolish(world: SimWorld, line: TerrainLine, target_m: Vector2) -> bool:
 	if line.brush_id == BRIDGE_BRUSH:
 		world.terrain_data.lines.erase(line)
 		return true

@@ -30,6 +30,13 @@ func test_everything_has_a_page_and_every_link_leads_to_one() -> void:
 	assert_array(pages.in_section("recipes")).is_not_empty()
 
 
+func test_every_function_and_event_group_is_in_the_sidebar() -> void:
+	for p: ScriptPages.Page in ScriptPages.new(_host).pages.values():
+		var groups := ScriptPages.GROUPS if p.folder == "functions" else ScriptPages.EVENT_GROUPS
+		if p.folder in ["functions", "events"]:
+			assert_bool(p.group in groups).override_failure_message(p.group).is_true()
+
+
 func test_every_api_page_has_an_example() -> void:
 	for p: ScriptPages.Page in ScriptPages.new(_host).pages.values():
 		if p.folder in ["functions", "methods", "events"]:

@@ -267,3 +267,11 @@ func test_engineers_get_a_bridge_back_and_resupply_ends() -> void:
 	assert_int(engr.ammo[Ammo.Type.ENGINEER_BRIDGE]).is_equal(2)
 	assert_array(done).contains([engr])
 	assert_array(w.supply.links).is_empty()
+
+
+func test_a_script_can_blow_a_bridge() -> void:
+	var w := fx.world()
+	var other := fx.add(w, Fixture.infantry(), Vector2(500, 1200))
+	assert_bool(EngineerSystem.destroy_bridges(w, Vector2(500, 500))).is_false()
+	assert_bool(EngineerSystem.destroy_bridges(w, Vector2(860, 1000))).is_true()
+	assert_int(w.orders.move(other, Vector2(1500, 1200))).is_equal(SimOrders.Result.NO_PATH)

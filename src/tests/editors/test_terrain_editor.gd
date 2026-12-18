@@ -342,3 +342,12 @@ func test_edits_of_two_features_undo_one_at_a_time() -> void:
 	_editor.doc.history.undo()
 	assert_float(_editor.data.points[0].rot).is_equal(45.0)
 	assert_float(_editor.data.points[1].rot).is_equal(0.0)
+
+
+func test_the_nav_map_shows_where_units_can_go() -> void:
+	var overlay: PathGridOverlay = _editor.view.map.get_node("Terrain/PathGrid")
+	_editor.show_nav(Mobility.Profile.WHEELED)
+	assert_object(overlay.grid).is_not_null()
+	assert_int(overlay.grid.profile).is_equal(Mobility.Profile.WHEELED)
+	_editor.show_nav(-1)
+	assert_object(overlay.grid).is_null()

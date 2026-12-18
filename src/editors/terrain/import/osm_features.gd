@@ -22,8 +22,8 @@ const LINES := {
 	"power": {"line": "powerline"},
 	"waterway":
 	{
-		"river": "perennial_stream",
-		"canal": "perennial_stream",
+		"river": "river",  # too deep to wade; OSM draws wide ones as water areas too
+		"canal": "river",
 		"stream": "creek",
 		"ditch": "intermittent_stream",
 		"drain": "intermittent_stream",

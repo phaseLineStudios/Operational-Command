@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TerrainBrush" load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://c8tm5edxa6cdw" path="res://data/terrains/terrain_brush.gd" id="1_brush"]
+
+[resource]
+script = ExtResource("1_brush")
+legend_title = "River"
+legend_group = 8
+z_index = 1
+stroke_color = Color(0, 0, 0, 0)
+stroke_width_px = 5.0
+fill_color = Color(0.2, 0.31, 0.6, 1)
+mv_tracked = 0.0
+mv_wheeled = 0.0
+mv_foot = 0.0
+mv_riverine = 0.8

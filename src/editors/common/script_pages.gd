@@ -42,6 +42,8 @@ const GROUPS: Array[String] = [
 	"Mission",
 	"Units",
 	"Radio and dialogs",
+	"Sounds",
+	"Map",
 	"Waits and timers",
 	"Player actions",
 	"Commanders",
