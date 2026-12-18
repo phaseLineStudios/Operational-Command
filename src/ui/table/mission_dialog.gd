@@ -46,9 +46,14 @@ func _process(_delta: float) -> void:
 		_lines.queue_redraw()
 
 
-func _close() -> void:
+## Take it off the screen without telling anyone (the mission closed it itself).
+func dismiss() -> void:
 	visible = false
 	_point = Callable()
+
+
+func _close() -> void:
+	dismiss()
 	closed.emit()
 
 

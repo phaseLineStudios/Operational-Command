@@ -11,6 +11,8 @@ signal trigger_activated(trigger: ScenarioTrigger)
 signal trigger_deactivated(trigger: ScenarioTrigger)
 ## [param dialog] is now the one on screen.
 signal dialog_opened(dialog: ScriptDialog)
+## [param dialog] was closed (by the player or not); the next one, if any, is already open.
+signal dialog_closed(dialog: ScriptDialog)
 ## A script asked to end the mission.
 signal end_requested
 ## A script stopped on a mistake while running.
@@ -200,16 +202,15 @@ func close_dialog() -> void:
 		world.resume()
 	if not _dialogs.is_empty():
 		_show(_dialogs[0])
+	dialog_closed.emit(d)
 	fire_event("onDialogClosed", [d.text])
 	resume_ready()
 
 
 ## True if the trigger [param trigger_id] is active.
 func is_active(trigger_id: String) -> bool:
-	for i in _triggers.size():
-		if _triggers[i].id == trigger_id:
-			return _active[i]
-	return false
+	var i := _triggers.find(find_trigger(trigger_id))
+	return i >= 0 and _active[i]
 
 
 ## The trigger [param trigger_id]; null if there is none.
@@ -222,8 +223,7 @@ func find_trigger(trigger_id: String) -> ScenarioTrigger:
 
 ## The unit with callsign or id [param name]; null if there is none.
 func find_unit(name: String) -> SimUnit:
-	var u := world.unit(name)
-	return u if u else world.unit_by_callsign(name)
+	return world.unit(name) if world.unit(name) else world.unit_by_callsign(name)
 
 
 ## True if [param p] is inside the area at [param center_m] with [param size_m]; a circle's

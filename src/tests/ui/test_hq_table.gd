@@ -8,6 +8,8 @@ func before() -> void:
 	_table = scene.instantiate()
 	add_child(_table)
 	await _table.loaded
+	while _table.mission.triggers.current_dialog():  # the scenario's opening dialogs
+		_table.mission.triggers.close_dialog()
 
 
 func after() -> void:

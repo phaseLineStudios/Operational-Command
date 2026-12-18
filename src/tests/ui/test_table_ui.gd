@@ -8,6 +8,8 @@ func before() -> void:
 	_table = scene.instantiate()
 	add_child(_table)
 	await _table.loaded
+	while _table.mission.triggers.current_dialog():  # the scenario's opening dialogs
+		_table.mission.triggers.close_dialog()
 
 
 func after() -> void:
@@ -146,3 +148,13 @@ func test_intel_lists_the_briefing_items() -> void:
 	assert_int(blocks.size()).is_equal(3)
 	assert_str(blocks[1]).contains("ENEMY STRENGTH").contains("Two companies of motor rifles.")
 	assert_str(blocks[2]).contains("BRIDGE PHOTO").contains("[img width=")
+
+
+func test_a_dialog_the_mission_closes_leaves_the_table() -> void:
+	_table.mission.triggers.open_dialog(
+		ScriptDialog.new("Closed by the script.", false, Vector2.INF, "")
+	)
+	var dialog: MissionDialog = _table.get_node("%MissionDialog")
+	assert_bool(dialog.visible).is_true()
+	_table.mission.triggers.close_dialog()
+	assert_bool(dialog.visible).is_false()

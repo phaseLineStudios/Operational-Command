@@ -89,6 +89,11 @@ func play(
 	radio.replied.connect(subtitles.show_reply)
 	subtitles.typed.connect(radio.send)
 	m.triggers.dialog_opened.connect(_on_dialog_opened)
+	m.triggers.dialog_closed.connect(
+		func(_d: ScriptDialog) -> void:
+			if m.triggers.current_dialog() == null:
+				dialog.dismiss()
+	)
 	dialog.closed.connect(_on_dialog_closed)
 	loading.say("Placing unit counters")
 	await _next_step()
