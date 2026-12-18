@@ -98,3 +98,15 @@ func test_an_unknown_voice_is_a_mistake() -> void:
 	w.start()
 	_play(m, 0.5)
 	assert_str(" ".join(failed)).contains('no voice named "nroman"')
+
+
+func test_a_named_stamp_on_the_map_is_a_place_for_orders() -> void:
+	_player(Vector2(500, 500))
+	var stamp := DrawingStamp.new()
+	stamp.label = "Checkpoint Kilo"
+	stamp.position_m = Vector2(900, 600)
+	scenario.drawings.append(stamp)
+	var m := _mission()
+	var orders := m.radio.transmit("Alpha, move to Checkpoint Kilo")
+	assert_int(orders.size()).is_equal(1)
+	assert_vector(orders[0].place_m).is_equal(Vector2(900, 600))

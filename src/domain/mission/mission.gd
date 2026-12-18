@@ -33,6 +33,10 @@ func _init(p_world: SimWorld, scenario: ScenarioData, lines: VoiceLines, seed :=
 	world = p_world
 	record = MissionRecord.new(world)
 	radio = RadioNet.new(world, lines, scenario.custom_commands, Stance.Side.FRIEND, seed)
+	# A named stamp is a place orders can name: "move to Checkpoint Kilo".
+	for d in scenario.drawings:
+		if d is DrawingStamp and d.visible and (d as DrawingStamp).label.strip_edges() != "":
+			radio.grammar.add_place((d as DrawingStamp).label, (d as DrawingStamp).position_m)
 	var briefed: Array[Objective] = []
 	if scenario.briefing:
 		briefed = scenario.briefing.objectives
