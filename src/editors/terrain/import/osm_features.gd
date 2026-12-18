@@ -51,8 +51,26 @@ const POINTS := {
 	"landuse": {"quarry": "quarry"},
 	"power": {"substation": "substation"},
 }
-## Place names printed, by OSM place kind: label size in pixels.
-const PLACES := {"city": 48, "town": 36, "village": 24, "hamlet": 16}
+## Place names printed, by OSM place kind: label size in map px (metres), about a printed sheet's.
+const PLACES := {
+	"city": 110,
+	"town": 80,
+	"village": 55,
+	"suburb": 45,
+	"hamlet": 38,
+	"locality": 30,
+	"isolated_dwelling": 26,
+	"farm": 26,
+}
+## Label size of named peaks and lakes.
+const FEATURE_NAME_SIZE := 30
+## Lakes smaller than this (square metres) go unnamed.
+const NAMED_LAKE_M2 := 20000.0
+## Built-up area brushes: buildings inside them are left to the area's tint, as on the sheets.
+const BUILT_UP: Array[String] = ["populated_area", "populated_sparse"]
+## Footprint the building symbol stands for at scale 1, in metres; and the scales allowed.
+const BUILDING_M := 10.0
+const BUILDING_SCALE := Vector2(0.8, 4.0)
 ## Drawn width of road lines (others use their brush's width).
 const LINE_WIDTH_PX := {
 	"divided_highway": 14.0,
@@ -77,6 +95,8 @@ static func query(south_west: Vector2, north_east: Vector2) -> String:
 		for key: String in table:
 			var values: Dictionary = table[key]
 			parts.append('%s["%s"~"^(%s)$"]%s;' % [pair[1], key, "|".join(values.keys()), bbox])
+	parts.append('way["building"]%s;' % bbox)
+	parts.append('node["natural"="peak"]["name"]%s;' % bbox)
 	return "[out:json][timeout:180];(%s);out geom;" % "".join(parts)
 
 
@@ -87,6 +107,7 @@ static func add_to(data: TerrainData, osm: Dictionary, area: TerrainImport) -> v
 	)
 	var bounds := Rect2(Vector2.ZERO, Vector2(area.size_m))
 	var elements: Array = osm.get("elements", [])
+	var buildings: Array[TerrainPoint] = []
 	for e: Dictionary in elements:
 		var tags: Dictionary = e.get("tags", {})
 		var kind: String = e.get("type", "")
@@ -94,14 +115,13 @@ static func add_to(data: TerrainData, osm: Dictionary, area: TerrainImport) -> v
 		if shapes.is_empty() or shapes[0].is_empty():
 			continue
 		var place: String = tags.get("place", "")
-		if kind == "node" and PLACES.has(place) and tags.has("name"):
+		if (
+			kind == "node"
+			and tags.has("name")
+			and (PLACES.has(place) or tags.get("natural") == "peak")
+		):
 			if bounds.has_point(shapes[0][0]):
-				var label := TerrainLabel.new()
-				label.id = data.labels.size() + 1
-				label.text = tags["name"]
-				label.pos = shapes[0][0]
-				label.size = PLACES[place]
-				data.labels.append(label)
+				_label(data, tags["name"], shapes[0][0], PLACES.get(place, FEATURE_NAME_SIZE))
 			continue
 		var brush := _brush(POINTS, tags)
 		if brush != "":
@@ -113,7 +133,16 @@ static func add_to(data: TerrainData, osm: Dictionary, area: TerrainImport) -> v
 				point.pos = at
 				data.points.append(point)
 			continue
+		if tags.has("building") and kind == "way":
+			var house := _building(shapes[0])
+			if bounds.has_point(house.pos):
+				buildings.append(house)
+			continue
 		brush = _brush(AREAS, tags)
+		if brush == "water" and tags.has("name") and tags.get("water", "") != "river":
+			var at := _middle(shapes[0])
+			if bounds.has_point(at) and absf(_area_m2(shapes[0])) >= NAMED_LAKE_M2:
+				_label(data, tags["name"], at, FEATURE_NAME_SIZE)
 		if brush != "" and kind != "node":
 			for ring in shapes:
 				if ring.size() < 4 or ring[0] != ring[-1]:
@@ -136,6 +165,53 @@ static func add_to(data: TerrainData, osm: Dictionary, area: TerrainImport) -> v
 				line.points = part
 				line.width_px = LINE_WIDTH_PX.get(brush, 0.0)
 				data.lines.append(line)
+	_add_buildings(data, buildings)
+
+
+## Add [param buildings] that stand outside built-up areas (the areas must be in [param data]).
+static func _add_buildings(data: TerrainData, buildings: Array[TerrainPoint]) -> void:
+	if buildings.is_empty():
+		return
+	var model := TerrainModel.new(data, Content.all_brushes())
+	for house in buildings:
+		var under := model.area_at(house.pos)
+		if under and under.surface.brush_id in BUILT_UP:
+			continue
+		house.id = data.points.size() + 1
+		data.points.append(house)
+
+
+## A building symbol for the footprint [param outline]: in its middle, turned along its longest
+## wall, as large as that wall.
+static func _building(outline: PackedVector2Array) -> TerrainPoint:
+	var house := TerrainPoint.new()
+	house.brush_id = "building"
+	house.pos = _middle(outline)
+	var longest := Vector2.ZERO
+	for i in outline.size() - 1:
+		var wall := outline[i + 1] - outline[i]
+		if wall.length() > longest.length():
+			longest = wall
+	house.rot = wrapf(rad_to_deg(longest.angle()), 0.0, 180.0)
+	house.scale = clampf(longest.length() / BUILDING_M, BUILDING_SCALE.x, BUILDING_SCALE.y)
+	return house
+
+
+# [param text] and [param px] come straight from the OSM tags and tables.
+static func _label(data: TerrainData, text: Variant, at: Vector2, px: Variant) -> void:
+	var label := TerrainLabel.new()
+	label.id = data.labels.size() + 1
+	label.text = str(text)
+	label.pos = at
+	label.size = px
+	data.labels.append(label)
+
+
+static func _area_m2(ring: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in ring.size() - 1:
+		sum += ring[i].cross(ring[i + 1])
+	return sum * 0.5
 
 
 ## Join open [param parts] end to end into closed rings (a multipolygon's outline is often
@@ -230,11 +306,15 @@ static func _geo(e: Dictionary) -> Vector2:
 	return Vector2(lon, lat)
 
 
+# The average of the corners (a closed outline's repeated first corner counted once).
 static func _middle(points: PackedVector2Array) -> Vector2:
+	var count := points.size()
+	if count > 1 and points[0] == points[-1]:
+		count -= 1
 	var sum := Vector2.ZERO
-	for p in points:
-		sum += p
-	return sum / maxf(points.size(), 1.0)
+	for i in count:
+		sum += points[i]
+	return sum / maxf(count, 1.0)
 
 
 static func _brush(table: Dictionary, tags: Dictionary) -> String:

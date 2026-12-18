@@ -7,14 +7,14 @@ extends RefCounted
 const WINDOW := preload("res://ui/controls/oc_menu_window.tscn")
 ## Credits shown while picking, as the data's licences ask.
 const CREDITS := (
-	"Heights: AWS Terrain Tiles (Mapzen, USGS, SRTM and others). Features: (c) OpenStreetMap"
-	+ " contributors, ODbL. OpenStreetMap is today's map: check it against the period."
+	"Map and features: (c) OpenStreetMap contributors, ODbL. Heights: AWS Terrain Tiles (Mapzen,"
+	+ " USGS, SRTM and others). OpenStreetMap is today's map: check it against the period."
 )
 
 var _editor: TerrainEditor
 var _window: OCMenuWindow
 var _fetch := TerrainFetch.new()
-var _map := ReliefMap.new()
+var _map := AreaMap.new()
 var _search := LineEdit.new()
 var _name := LineEdit.new()
 var _width := SpinBox.new()
@@ -49,6 +49,16 @@ func _init(editor: TerrainEditor) -> void:
 	find_button.text = "Find"
 	find_button.pressed.connect(_find)
 	find.add_child(find_button)
+	var layers := ButtonGroup.new()
+	for layer: Array in [["Map", false], ["Relief", true]]:
+		var b := Button.new()
+		b.text = layer[0]
+		b.toggle_mode = true
+		b.button_group = layers
+		b.button_pressed = layer[1] == _map.relief
+		var on_relief: bool = layer[1]
+		b.pressed.connect(func() -> void: _map.relief = on_relief)
+		find.add_child(b)
 	box.add_child(find)
 	box.add_child(_map)
 	var form := HBoxContainer.new()
@@ -114,7 +124,6 @@ func _find() -> void:
 func _resize() -> void:
 	_map.area_m = Vector2i(roundi(_width.value * 1000), roundi(_height.value * 1000))
 	_map.area_changed.emit()
-	_map.queue_redraw()
 
 
 ## Say what is missing and allow Import only when the area can be imported.
@@ -175,5 +184,5 @@ func _import() -> void:
 
 func _fail(message: String) -> void:
 	_busy = false
+	_check()  # the size may have changed meanwhile
 	_status.text = message
-	_ok.disabled = false

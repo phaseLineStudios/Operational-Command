@@ -74,9 +74,35 @@ func test_osm_features_become_clipped_terrain_features() -> void:
 	assert_float(_polygon_area(data.surfaces[0].points)).is_equal_approx(160000.0, 200.0)
 	assert_int(data.labels.size()).is_equal(1)
 	assert_str(data.labels[0].text).is_equal("Testdorf")
-	assert_int(data.labels[0].size).is_equal(24)
+	assert_int(data.labels[0].size).is_equal(OsmFeatures.PLACES["village"])
 	assert_int(data.points.size()).is_equal(1)
 	assert_str(data.points[0].brush_id).is_equal("school")
+
+
+func test_buildings_outside_built_up_areas_become_symbols() -> void:
+	var data := TerrainData.new()
+	var town: Array[Vector2] = [
+		Vector2(0, 0), Vector2(500, 0), Vector2(500, 500), Vector2(0, 500), Vector2(0, 0)
+	]
+	var osm := {
+		"elements":
+		[
+			_way({"landuse": "residential"}, town),
+			_way({"building": "house"}, _box(Vector2(200, 200), Vector2(20, 10))),
+			_way({"building": "barn"}, _box(Vector2(1500, 1500), Vector2(10, 30))),
+			_node({"natural": "peak", "name": "Wasserkuppe"}, Vector2(1200, 400)),
+			_node({"place": "hamlet", "name": "Weiler"}, Vector2(800, 900)),
+		]
+	}
+	OsmFeatures.add_to(data, osm, _area)
+	assert_int(data.points.size()).is_equal(1)
+	var barn := data.points[0]
+	assert_str(barn.brush_id).is_equal("building")
+	assert_vector(barn.pos).is_equal_approx(Vector2(1505, 1515), Vector2.ONE)
+	assert_float(barn.scale).is_equal_approx(3.0, 0.05)
+	assert_float(barn.rot).is_equal_approx(90.0, 0.5)
+	var names := data.labels.map(func(l: TerrainLabel) -> String: return "%s %d" % [l.text, l.size])
+	assert_array(names).contains_exactly_in_any_order(["Wasserkuppe 30", "Weiler 38"])
 
 
 func test_simplify_drops_points_on_a_straight_run() -> void:
@@ -102,6 +128,11 @@ func _geo(map_m: Vector2) -> Dictionary:
 
 func _way(tags: Dictionary, points: Array[Vector2]) -> Dictionary:
 	return {"type": "way", "tags": tags, "geometry": points.map(_geo)}
+
+
+# A closed rectangle from [param corner], [param size] metres.
+func _box(corner: Vector2, size: Vector2) -> Array[Vector2]:
+	return [corner, corner + Vector2(size.x, 0), corner + size, corner + Vector2(0, size.y), corner]
 
 
 func _member(points: Array[Vector2]) -> Dictionary:
