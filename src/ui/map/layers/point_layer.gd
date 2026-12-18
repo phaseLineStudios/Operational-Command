@@ -24,6 +24,16 @@ class Item:
 
 
 var _items: Array[Item] = []
+# The labels, drawn above the other layers' features (roads run over the symbols).
+var _text := Control.new()
+
+
+func _init() -> void:
+	_text.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_text.z_index = 2
+	_text.draw.connect(_draw_text)
+	add_child(_text)
 
 
 func _rebuild() -> void:
@@ -82,7 +92,6 @@ static func label_lines(brush: TerrainBrush, ground_m: float) -> PackedStringArr
 
 
 func _draw() -> void:
-	var font := get_theme_default_font()
 	for it in _items:
 		var b := it.brush
 		var size := it.point.footprint(b.symbol_size_m)
@@ -90,10 +99,18 @@ func _draw() -> void:
 			draw_set_transform(it.point.pos, deg_to_rad(it.point.rot))
 			draw_texture_rect(b.symbol, Rect2(-size * 0.5, size), false)
 			draw_set_transform(Vector2.ZERO)
+	_text.queue_redraw()
+
+
+func _draw_text() -> void:
+	var font := get_theme_default_font()
+	for it in _items:
+		var b := it.brush
 		var lines := label_lines(b, model.elevation_m_at(it.point.pos))
 		var fs := roundi(label_size * b.label_scale)
+		var size := it.point.footprint(b.symbol_size_m)
 		var at := it.point.pos + Vector2(size.x * 0.6, font.get_ascent(fs) * 0.4)
 		at.y -= (lines.size() - 1) * fs * 0.5
 		for text in lines:
-			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, b.label_color)
+			draw_halo_text(_text, font, at, text, fs, b.label_color)
 			at.y += fs

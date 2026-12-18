@@ -143,12 +143,11 @@ func _draw_label(
 		angle += PI  # keep text upright
 	var size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size)
 	draw_set_transform(_point_at(line, cum, at), angle)
-	draw_string(
+	draw_halo_text(
+		self,
 		font,
 		Vector2(-size.x * 0.5, font.get_ascent(label_size) - size.y * 0.5),
 		text,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
 		label_size,
 		label_color
 	)
