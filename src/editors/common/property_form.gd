@@ -2,7 +2,8 @@ class_name PropertyForm
 extends GridContainer
 ## A form for some exported properties of a resource: each gets the control its type and export
 ## hint call for (check box, number with its range, enum list, text, multi-line text or script,
-## file path, position, colour, list of words). [method apply] writes the values back.
+## picture or file, position, colour, list of words), under its name from [FieldTexts] with
+## that help on hover. [method apply] writes the values back.
 
 ## A field was changed by the user.
 signal changed(prop: String)
@@ -12,7 +13,7 @@ const LABEL_WIDTH := 220
 
 ## Names of the script functions offered while typing in script fields.
 var completions := PackedStringArray()
-## Hover text per property.
+## Hover text per property, over the help in [FieldTexts].
 var tooltips: Dictionary[String, String] = {}
 var _read: Dictionary[String, Callable] = {}
 
@@ -35,7 +36,7 @@ func build(target: Object, props: Array[String], scripts: Array[String] = []) ->
 			push_error("PropertyForm: no property '%s'" % prop)
 			continue
 		var label := Label.new()
-		label.text = prop.capitalize()
+		label.text = FieldTexts.label(target, prop)
 		label.theme_type_variation = &"DimLabel"
 		label.custom_minimum_size.x = LABEL_WIDTH
 		label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -43,10 +44,31 @@ func build(target: Object, props: Array[String], scripts: Array[String] = []) ->
 		var field := _field(infos[prop], target.get(prop), prop in scripts)
 		field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		add_child(field)
-		if tooltips.has(prop):
+		var help: String = tooltips.get(prop, FieldTexts.help(target, prop))
+		if help != "":
 			label.mouse_filter = Control.MOUSE_FILTER_PASS
-			label.tooltip_text = tooltips[prop]
-			field.tooltip_text = tooltips[prop]
+			label.tooltip_text = help
+			field.tooltip_text = help
+			for c: Node in field.get_children():
+				(c as Control).tooltip_text = help
+
+
+## Add a row of [param field] named [param title], with [param help] on hover, for a field no
+## property gives: after the properties, or first when [param first]. Call after [method build].
+func add_field(title: String, help: String, field: Control, first := false) -> void:
+	var label := Label.new()
+	label.text = title
+	label.theme_type_variation = &"DimLabel"
+	label.custom_minimum_size.x = LABEL_WIDTH
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	label.tooltip_text = help
+	add_child(label)
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.tooltip_text = help
+	add_child(field)
+	if first:
+		move_child(label, 0)
+		move_child(field, 1)
 
 
 ## The value the form shows for [param prop].
@@ -88,6 +110,8 @@ func _field(info: Dictionary, current: Variant, is_script: bool) -> Control:
 			var box := HBoxContainer.new()
 			var x := _spin("", false)
 			var y := _spin("", false)
+			x.prefix = "x"
+			y.prefix = "y"
 			x.value = v.x
 			y.value = v.y
 			box.add_child(x)
@@ -197,12 +221,31 @@ func _list(prop: String, hint_string: String, value: Variant) -> LineEdit:
 	return line
 
 
+# A file: its picture (or name) with Choose and Clear; [param line] holds the path, unseen.
 func _file(line: LineEdit, filters: String) -> HBoxContainer:
 	var box := HBoxContainer.new()
-	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.visible = false
 	box.add_child(line)
+	var picture := filters.contains("png") or filters.contains("jpg")
+	var thumb := TextureRect.new()
+	thumb.custom_minimum_size = Vector2(96, 54)
+	thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	thumb.visible = picture
+	box.add_child(thumb)
+	var shown := Label.new()
+	shown.theme_type_variation = &"DimLabel"
+	shown.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shown.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	box.add_child(shown)
+	var show := func(path: String) -> void:
+		shown.text = path.get_file() if path != "" else "(none)"
+		shown.tooltip_text = path
+		thumb.texture = Paths.texture(path) if picture else null
+	show.call(line.text)
+	line.text_submitted.connect(show)
 	var browse := Button.new()
-	browse.text = "..."
+	browse.text = "Choose..."
 	browse.pressed.connect(
 		func() -> void:
 			var dialog := FileDialog.new()
@@ -221,7 +264,7 @@ func _file(line: LineEdit, filters: String) -> HBoxContainer:
 			dialog.popup_centered_ratio(0.6)
 	)
 	var clear := Button.new()
-	clear.text = "x"
+	clear.text = "Clear"
 	clear.pressed.connect(
 		func() -> void:
 			line.clear()

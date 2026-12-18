@@ -1,7 +1,8 @@
 class_name FormDialog
 extends RefCounted
-## A house-style dialog holding a [PropertyForm] (and anything else put in [member box]).
-## OK runs the callback with the form; the dialog is freed when it closes.
+## A house-style dialog holding a [PropertyForm] (and anything else put in [member box]), with
+## more fields in folding sections under it ([method add_section]). OK runs the callback with
+## the form; the dialog is freed when it closes.
 
 const WINDOW := preload("res://ui/controls/oc_menu_window.tscn")
 ## Most of the parent's height the form takes before it scrolls.
@@ -13,6 +14,8 @@ var form := PropertyForm.new()
 var box := VBoxContainer.new()
 ## Scrolls [member box]; fits its contents unless a minimum height is set.
 var scroll := ScrollContainer.new()
+## The forms of [method add_section], in order.
+var sections: Array[PropertyForm] = []
 
 
 ## A dialog titled [param title] over [param parent]; [param on_ok] gets the form and returns
@@ -36,6 +39,20 @@ func _init(parent: Control, title: String, on_ok: Callable) -> void:
 	)
 	w.cancel_pressed.connect(w.queue_free)
 	w.close_pressed.connect(w.queue_free)
+
+
+## A folding section titled [param title] under the form, with [param props] of
+## [param target] ([param scripts] as code), open when [param open]; returns its form.
+func add_section(
+	title: String, target: Object, props: Array[String], open := true, scripts: Array[String] = []
+) -> PropertyForm:
+	var section := FoldSection.add(box, title, open)
+	var more := PropertyForm.new()
+	more.completions = form.completions
+	more.build(target, props, scripts)
+	section.body.add_child(more)
+	sections.append(more)
+	return more
 
 
 ## Show it, centred once its contents are laid out.

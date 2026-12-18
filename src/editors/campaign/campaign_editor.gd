@@ -4,9 +4,9 @@ extends Control
 ## them on the campaign map, and set each mission's intro video and subtitles. Saving the
 ## campaign also saves the missions changed here. Every change can be undone.
 
-const DETAILS: Array[String] = [
-	"title", "blurb", "description", "preview_path", "scenario_bg_path", "order"
-]
+const DETAILS: Array[String] = ["title", "blurb", "description", "preview_path", "scenario_bg_path"]
+## Details rarely changed, in a folded section.
+const ADVANCED: Array[String] = ["order"]
 const CONFIRMATION := preload("res://ui/controls/oc_menu_confirmation.tscn")
 
 ## The open document (a [CampaignData]).
@@ -17,6 +17,7 @@ var missions: Dictionary[String, ScenarioData] = {}
 var selected := ""
 var _campaigns := ItemList.new()
 var _details := PropertyForm.new()
+var _advanced := PropertyForm.new()
 var _mission_list := ItemList.new()
 var _addable := OptionButton.new()
 var _board := PinBoard.new()
@@ -148,6 +149,7 @@ func _on_changed() -> void:
 func _show() -> void:
 	var c := campaign()
 	_details.build(c, DETAILS)
+	_advanced.build(c, ADVANCED)
 	_mission_list.clear()
 	for id in c.scenario_ids:
 		var s := _mission(id)
@@ -180,7 +182,7 @@ func _show_mission() -> void:
 	_mission_box.visible = s != null
 	if s == null:
 		return
-	_mission_form.build(s, ["video_path", "map_position"])
+	_mission_form.build(s, ["video_path"])
 	_cue_count.text = "%d subtitle cues" % s.subtitles.size()
 
 
@@ -209,9 +211,9 @@ func time_subtitles() -> void:
 	dialog.show()
 
 
-func _on_detail(prop: String) -> void:
+func _on_detail(prop: String, form: PropertyForm) -> void:
 	var c := campaign()
-	edit("Edit %s" % prop.capitalize(), func() -> void: c.set(prop, _details.value(prop)), true)
+	edit("Edit %s" % FieldTexts.label(c, prop), func() -> void: c.set(prop, form.value(prop)), true)
 	if prop == "scenario_bg_path":
 		_show_board()
 
@@ -219,7 +221,9 @@ func _on_detail(prop: String) -> void:
 func _on_mission_field(prop: String) -> void:
 	var s := missions[selected]
 	edit(
-		"Edit %s" % prop.capitalize(), func() -> void: s.set(prop, _mission_form.value(prop)), true
+		"Edit %s" % FieldTexts.label(s, prop),
+		func() -> void: s.set(prop, _mission_form.value(prop)),
+		true
 	)
 	_show_board()
 
@@ -279,8 +283,11 @@ func _build() -> void:
 	_button(left, "Delete Campaign", _delete_campaign)
 	var middle := %Middle as VBoxContainer
 	_label(middle, "Campaign")
-	_details.changed.connect(_on_detail)
+	_details.changed.connect(_on_detail.bind(_details))
 	middle.add_child(_details)
+	var more := FoldSection.add(middle, "Advanced", false)
+	_advanced.changed.connect(_on_detail.bind(_advanced))
+	more.body.add_child(_advanced)
 	_label(middle, "Missions, in order")
 	_mission_list.custom_minimum_size.y = 200
 	_mission_list.item_selected.connect(_pick_mission)
@@ -305,7 +312,11 @@ func _build() -> void:
 	_board.picked.connect(_pick_mission)
 	_board.moved.connect(func(i: int, pos: Vector2) -> void: pin(campaign().scenario_ids[i], pos))
 	right.add_child(_board)
-	_label(_mission_box, "Mission: intro video and subtitles")
+	_label(_mission_box, "Picked mission")
+	var pin_hint := Label.new()
+	pin_hint.text = "Drag its pin on the map to place it."
+	pin_hint.theme_type_variation = &"DimLabel"
+	_mission_box.add_child(pin_hint)
 	_mission_form.changed.connect(_on_mission_field)
 	_mission_box.add_child(_mission_form)
 	_mission_box.add_child(_cue_count)
@@ -321,6 +332,25 @@ func _build() -> void:
 	_ask.close_pressed.connect(_ask.hide)
 
 
+## Ask for the name and teaser of a new campaign and open it.
+func ask_new() -> void:
+	var c := new_campaign()
+	var dialog := FormDialog.new(
+		self,
+		"New Campaign",
+		func(form: PropertyForm) -> bool:
+			form.apply(c)
+			shell.open_document(EditorDocument.new("campaigns", c))
+			return true
+	)
+	dialog.form.build(c, ["title", "blurb"])
+	var later := Label.new()
+	later.text = "Then add missions, pictures and a description here."
+	later.theme_type_variation = &"DimLabel"
+	dialog.box.add_child(later)
+	dialog.show()
+
+
 func _picked() -> int:
 	var items := _mission_list.get_selected_items()
 	return items[0] if not items.is_empty() else -1
@@ -329,9 +359,7 @@ func _picked() -> int:
 func _on_file(id: int) -> void:
 	match id:
 		0:
-			shell.guard(
-				func() -> void: shell.open_document(EditorDocument.new("campaigns", new_campaign()))
-			)
+			shell.guard(ask_new)
 		1:
 			shell.save()
 		2:

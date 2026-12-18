@@ -1,0 +1,151 @@
+class_name FieldTexts
+extends RefCounted
+## What the editors call each field and the hover help that explains it, in plain words. A key
+## is a property name, or "Class.property" where a class means something else by it; a field
+## missing here shows its property name.
+
+## Key -> [label, help].
+const TEXTS: Dictionary[String, Array] = {
+	# shared
+	"title": ["Title", "The name players see."],
+	"description": ["Description", "A few sentences shown where it is picked. BBCode allowed."],
+	"preview_path": ["Picture", "Picture shown where it is picked (PNG or JPG)."],
+	"order": ["Sort order", "Lower numbers are listed first."],
+	"id": ["Id", "Unique name used by scripts and files. Letters, digits and _ only."],
+	"side": ["Side", "Friend: the player's side. Enemy: the opponent."],
+	"callsign": ["Callsign", "Radio name, e.g. ALPHA. Spoken orders use it."],
+	"radius_m": ["Radius (m)", "Size of the area around its centre."],
+	"position_m": ["Position (x, y m)", "Where it is on the map. Easier: drag it on the map."],
+	"center_m": ["Centre (x, y m)", "Where it is on the map. Easier: drag it on the map."],
+	# campaign
+	"blurb": ["Teaser", "One line shown in the campaign list."],
+	"scenario_bg_path": ["Mission map", "Map picture behind the mission pins on mission select."],
+	"CampaignData.order": ["Sort order", "Where the campaign is listed; lower comes first."],
+	# scenario
+	"difficulty": ["Difficulty", "Shown to the player on mission select."],
+	"map_position":
+	[
+		"Campaign map pin (x, y)",
+		(
+			"Where the mission's pin sits on the campaign map, 0-1 across and down. Easier: drag "
+			+ "the pin in the campaign editor."
+		)
+	],
+	"ScenarioData.order": ["Sort order", "Where the mission is listed outside a campaign."],
+	"video_path": ["Intro video", "Video played before the briefing (OGV); none to skip it."],
+	"start_time": ["Start", "Date and time the mission starts; sets daylight and season."],
+	"unit_points": ["Unit points", "Points the player spends on units at unit selection."],
+	"replacement_pool":
+	["Replacement soldiers", "Soldiers available to bring damaged units back to strength."],
+	"equipment_pool":
+	["Repair points", "Equipment repairs available before the mission, in percent points."],
+	"rain": ["Rain", "0 is dry, 10 a shower, 50 a downpour. Falls as snow in winter."],
+	"fog_m": ["Visibility (m)", "How far one can see through fog and haze. 8000 is clear."],
+	"wind_dir": ["Wind from (°)", "Direction the wind blows from: 0 north, 90 east."],
+	"wind_speed_m": ["Wind speed (m/s)", "1 is calm, 10 strong, 20 a gale."],
+	# briefing
+	"Briefing.title": ["Operation name", "Heading of the briefing, e.g. OPERATION IRON BRIDGE."],
+	"enemy": ["Enemy forces", "What is known about the enemy: strength, positions, intent."],
+	"friendly": ["Friendly forces", "Who else is around and what they are doing."],
+	"terrain": ["Terrain", "The ground: rivers, woods, high ground, roads."],
+	"weather": ["Weather", "Weather as the briefing officer tells it."],
+	"Briefing.start_time": ["H-hour", "Start time as written in the order, e.g. 0530 local."],
+	"mission": ["Mission", "The task in one or two sentences: who, what, where, why."],
+	"execution": ["Execution", "How the mission should be carried out. BBCode allowed."],
+	"admin_logi": ["Supply and admin", "Ammunition, fuel, medical and other notes."],
+	"board_texture_path": ["Board picture", "Background of the intel board; none for the default."],
+	"success": ["Success when", "What counts as done, as the player reads it."],
+	"score": ["Points", "Score awarded when the objective is completed."],
+	"IntelItem.kind": ["Shows", "A text document or a picture."],
+	"content_path": ["File", "The document text or picture to pin on the board."],
+	"board_position": ["Place on board (x, y)", "0-1 across and down the intel board."],
+	# placed things
+	"combat_mode": ["Fire discipline", "When the unit opens fire."],
+	"behaviour": ["Behaviour", "How carefully the unit moves: safe, aware, combat or stealth."],
+	"playable": ["Player commands it", "The player gives this unit orders by radio."],
+	"control": ["Run by", "Who moves the unit: its scripted tasks, the enemy commander, or both."],
+	"stay_put":
+	[
+		"Stay put",
+		(
+			"The commander keeps it exactly where it is; off, it may shift to better ground nearby "
+			+ "and set ambushes."
+		)
+	],
+	"key": ["Slot key", "Unique name of the slot, e.g. PLT_1."],
+	"allowed_roles":
+	["Accepts roles", "Unit roles that may fill the slot, comma separated, e.g. INF, ARMOR."],
+	"start_position_m": ["Start (x, y m)", "Where the unit starts. Easier: drag it on the map."],
+	"shape": ["Shape", "Circle or rectangle."],
+	"size_m": ["Size (m)", "Width and height; a circle uses the first number as its diameter."],
+	"presence": ["Fires when", "Who must be inside the area, if anyone."],
+	"require_duration_s": ["After (s)", "Seconds the condition must hold before it fires."],
+	"run_once": ["Only once", "Fire at most once per mission."],
+	"condition_expr": ["Also requires", "A script test that must be true; true for none."],
+	"on_activate_expr": ["When it fires", "Script run when the trigger fires."],
+	"on_deactivate_expr": ["When it stops", "Script run when the condition stops holding."],
+	"IntentArea.name": ["Name", "Shown on the editor map, e.g. OBJ BRIDGE."],
+	"IntentArea.kind": ["Order", "Hold it, take it, or fall back to it."],
+	"posture": ["Posture", "What the commander does overall: defend, attack, delay, screen."],
+	"hold_time_s": ["Hold for (s)", "Seconds to hold before the next task; 0 holds for good."],
+	"dwell_s": ["Pause (s)", "Seconds to wait at each patrol point."],
+	"duration_s": ["Wait (s)", "Seconds to wait before the next task."],
+	"keyword": ["Phrase", "What the player says or types, e.g. radio check."],
+	"additional_grammar": ["Extra words", "Words of the phrase speech recognition must know."],
+	"trigger_id": ["Fires trigger", "Id of the trigger the phrase fires."],
+	"route_as_order": ["Also an order", "Also treat the phrase as a normal radio order."],
+	# units
+	"role": ["Role", "Deployment role, e.g. INF, ARMOR, SUPPORT, HQ. Slots accept roles."],
+	"allowed_slots": ["Fits slots", "Slot roles this unit may fill, comma separated."],
+	"cost": ["Cost (points)", "Unit points the player pays to field it."],
+	"mobility": ["Moves as", "Foot, wheeled, tracked or boat: sets speed on each ground."],
+	"UnitData.size": ["Echelon", "Team up to brigade; drawn above the map symbol."],
+	"UnitData.kind": ["Type", "Branch shown inside the map symbol."],
+	"modifier_1": ["Symbol mark (top)", "Extra mark in the top of the symbol."],
+	"modifier_2": ["Symbol mark (bottom)", "Extra mark in the bottom of the symbol."],
+	"strength": ["Soldiers", "Personnel at full strength."],
+	"is_engineer": ["Engineers", "Can lay and clear mines and build obstacles."],
+	"is_medical": ["Medics", "Treats wounded of nearby units."],
+	"base_experience": ["Experience", "Experience a new unit starts with: 0 green, 1 veteran."],
+	"doctrine": ["Doctrine", "AI profile the computer uses when it commands this unit."],
+	"equipment_tags": ["Tags", "Words for scripts and filters, comma separated."],
+	"defense": ["Protection", "How well it shrugs off fire; armour scores high."],
+	"spot_m": ["Spotting range (m)", "How far it sees in clear weather."],
+	"range_m": ["Weapon range (m)", "How far it can fire."],
+	"morale": ["Morale", "Starting morale: 0 breaks at once, 1 never wavers."],
+	"speed_kph": ["Top speed (km/h)", "Speed on a good road."],
+	"understrength_threshold":
+	["Understrength below", "Share of soldiers left below which it reports understrength."],
+	"ammo_low_threshold": ["Low ammo at", "Share of ammunition left when it reports low."],
+	"ammo_critical_threshold": ["Critical ammo at", "Share left when it reports critical."],
+	"throughput":
+	["Supplies handed out", "Per second, e.g. fuel=10, SMALL_ARMS=5. Empty for none."],
+	"supply_transfer_rate": ["Resupply speed", "Supplies per second it gives to other units."],
+	"supply_transfer_radius_m": ["Resupply reach (m)", "How close units must be to resupply."],
+	"EquipmentItem.name": ["Name", "e.g. M60A3 or AN/PRC-77."],
+	"category": ["Group", "Weapon, vehicle, radio or other."],
+	"count": ["How many", "Number the unit has."],
+	"ammo": ["Fires", "Ammunition it uses; none for vehicles and radios."],
+}
+
+
+## The label of [param prop] on [param target].
+static func label(target: Object, prop: String) -> String:
+	var row := _row(target, prop)
+	return row[0] if row else prop.capitalize()
+
+
+## The hover help of [param prop] on [param target]; "" for none.
+static func help(target: Object, prop: String) -> String:
+	var row := _row(target, prop)
+	return row[1] if row else ""
+
+
+static func _row(target: Object, prop: String) -> Array:
+	var script := target.get_script() as Script
+	while script:
+		var own := "%s.%s" % [script.get_global_name(), prop]
+		if TEXTS.has(own):
+			return TEXTS[own]
+		script = script.get_base_script()
+	return TEXTS.get(prop, [])

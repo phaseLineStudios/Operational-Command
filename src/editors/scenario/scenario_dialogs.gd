@@ -5,38 +5,33 @@ extends RefCounted
 ## confirmed dialog is one undo step; trigger scripts are checked when a dialog that holds them
 ## is confirmed.
 
-## What each kind on the map lets the author set (tasks add their own settings).
+## What each kind on the map lets the author set (tasks add their own settings), as sections
+## [title, props]: the first is the dialog's own form, an "Advanced" one starts folded.
 const PICK_PROPS: Dictionary[ScenarioPick.Kind, Array] = {
 	ScenarioPick.Kind.UNIT:
 	[
-		"callsign",
-		"side",
-		"combat_mode",
-		"behaviour",
-		"playable",
-		"control",
-		"stay_put",
-		"position_m"
+		["", ["callsign", "side", "playable", "control", "stay_put"]],
+		["Under fire", ["combat_mode", "behaviour"]],
+		[ADVANCED, ["position_m"]],
 	],
-	ScenarioPick.Kind.SLOT: ["key", "title", "callsign", "allowed_roles", "start_position_m"],
-	ScenarioPick.Kind.TASK: ["position_m"],
+	ScenarioPick.Kind.SLOT:
+	[
+		["", ["title", "callsign", "allowed_roles"]],
+		[ADVANCED, ["key", "start_position_m"]],
+	],
+	ScenarioPick.Kind.TASK: [["", []], [ADVANCED, ["position_m"]]],
 	ScenarioPick.Kind.TRIGGER:
 	[
-		"id",
-		"title",
-		"shape",
-		"center_m",
-		"size_m",
-		"presence",
-		"require_duration_s",
-		"run_once",
-		"condition_expr",
-		"on_activate_expr",
-		"on_deactivate_expr"
+		["", ["id", "title", "presence", "require_duration_s", "run_once"]],
+		["Area", ["shape", "size_m"]],
+		["Scripts", ["condition_expr", "on_activate_expr", "on_deactivate_expr"]],
+		[ADVANCED, ["center_m"]],
 	],
-	ScenarioPick.Kind.AREA: ["name", "kind", "center_m", "radius_m"],
-	ScenarioPick.Kind.MINEFIELD: ["side", "position_m", "radius_m"],
+	ScenarioPick.Kind.AREA: [["", ["name", "kind", "radius_m"]], [ADVANCED, ["center_m"]]],
+	ScenarioPick.Kind.MINEFIELD: [["", ["side", "radius_m"]], [ADVANCED, ["position_m"]]],
 }
+## Title of the sections that start folded: rarely needed, or easier done on the map.
+const ADVANCED := "Advanced"
 const SCRIPTS: Array[String] = ["condition_expr", "on_activate_expr", "on_deactivate_expr"]
 ## Task settings that are not the author's to set.
 const TASK_INTERNAL: Array[String] = ["id", "unit_index", "prev_index", "next_index", "position_m"]
@@ -72,19 +67,23 @@ static func script_problems(data: ScenarioData) -> PackedStringArray:
 func configure(pick: ScenarioPick) -> void:
 	var data := editor.doc_data()
 	var res := ScenarioEdits.resource_of(data, pick)
+	var sections: Array = PICK_PROPS[pick.kind]
+	var first: Array = sections[0][1]
 	var props: Array[String] = []
-	props.assign(PICK_PROPS[pick.kind])
+	props.assign(first)
 	if pick.kind == ScenarioPick.Kind.TASK:
 		props.append_array(_own_props(res, TASK_INTERNAL))
 	var old_id: String = res.get("id") if "id" in res else ""
+	var forms: Array[PropertyForm] = []  # filled below; the callback reads it on OK
 	var dialog := FormDialog.new(
 		editor,
 		"Configure %s" % ScenarioEdits.label(ScenarioPick.Kind.keys(), pick.kind),
-		func(form: PropertyForm) -> bool:
+		func(_form: PropertyForm) -> bool:
 			editor.edit(
 				"Configure",
 				func() -> void:
-					form.apply(res)
+					for f in forms:
+						f.apply(res)
 					if pick.kind == ScenarioPick.Kind.TRIGGER:
 						_rename_trigger(data, old_id, (res as ScenarioTrigger).id)
 			)
@@ -93,32 +92,38 @@ func configure(pick: ScenarioPick) -> void:
 	)
 	dialog.form.completions = script_functions()
 	dialog.form.build(res, props, SCRIPTS)
+	for section: Array in sections.slice(1):
+		var heading: String = section[0]
+		var listed: Array = section[1]
+		var more: Array[String] = []
+		more.assign(listed)
+		dialog.add_section(heading, res, more, heading != ADVANCED, SCRIPTS)
+	forms.append(dialog.form)
+	forms.append_array(dialog.sections)
 	dialog.show()
 
 
 ## The scenario's weather and start time.
 func weather() -> void:
 	var data := editor.doc_data()
-	var weather_form := PropertyForm.new()
+	var start := DateTimeField.new()
+	start.set_text(data.start_time)
 	var dialog := FormDialog.new(
 		editor,
-		"Weather",
+		"Weather and Time",
 		func(form: PropertyForm) -> bool:
-			var time: String = form.value("start_time")
-			if not valid_time(time):
-				editor.shell.notify("Start time must look like 1983-06-21T05:30:00")
-				return false
 			editor.edit(
 				"Weather",
 				func() -> void:
-					form.apply(data)
-					weather_form.apply(data.weather)
+					data.start_time = start.text()
+					form.apply(data.weather)
 			)
 			return true
 	)
-	dialog.form.build(data, ["start_time"])
-	weather_form.build(data.weather, ["rain", "fog_m", "wind_dir", "wind_speed_m"])
-	dialog.box.add_child(weather_form)
+	dialog.form.build(data.weather, ["rain", "fog_m", "wind_dir", "wind_speed_m"])
+	dialog.form.add_field(
+		FieldTexts.label(data, "start_time"), FieldTexts.help(data, "start_time"), start, true
+	)
 	dialog.show()
 
 
@@ -128,33 +133,23 @@ func briefing() -> void:
 	var brief: Briefing = data.briefing.duplicate(true) if data.briefing else Briefing.new()
 	var objectives := ResourceListField.new()
 	var intel := ResourceListField.new()
+	var forms: Array[PropertyForm] = []  # filled below; the callback reads it on OK
 	var dialog := FormDialog.new(
 		editor,
 		"Briefing",
-		func(form: PropertyForm) -> bool:
-			form.apply(brief)
+		func(_form: PropertyForm) -> bool:
+			for f in forms:
+				f.apply(brief)
 			brief.objectives.assign(objectives.items)
 			brief.intel_items.assign(intel.items)
 			editor.edit("Briefing", func() -> void: data.briefing = brief)
 			_report_scripts()
 			return true
 	)
-	dialog.form.build(
-		brief,
-		[
-			"title",
-			"enemy",
-			"friendly",
-			"terrain",
-			"weather",
-			"start_time",
-			"mission",
-			"execution",
-			"admin_logi",
-			"board_texture_path"
-		]
-	)
-	_heading(dialog.box, "Objectives")
+	dialog.form.build(brief, ["title", "start_time"])
+	dialog.add_section("Situation", brief, ["enemy", "friendly", "terrain", "weather"])
+	var mission := dialog.add_section("Mission", brief, ["mission"])
+	EditorShell.section(mission.get_parent() as Container, "Objectives")
 	objectives.setup(
 		editor,
 		brief.objectives,
@@ -162,8 +157,9 @@ func briefing() -> void:
 		func(o: Objective) -> String: return "%s (%d)" % [o.title, o.score],
 		["id", "title", "success", "score"]
 	)
-	dialog.box.add_child(objectives)
-	_heading(dialog.box, "Intel Board")
+	mission.get_parent().add_child(objectives)
+	dialog.add_section("Execution and supply", brief, ["execution", "admin_logi"])
+	var board := dialog.add_section("Intel board", brief, ["board_texture_path"], false)
 	intel.setup(
 		editor,
 		brief.intel_items,
@@ -171,7 +167,9 @@ func briefing() -> void:
 		func(i: IntelItem) -> String: return i.title,
 		["id", "title", "kind", "content_path", "board_position"]
 	)
-	dialog.box.add_child(intel)
+	board.get_parent().add_child(intel)
+	forms.append(dialog.form)
+	forms.append_array(dialog.sections)
 	dialog.show()
 
 

@@ -118,3 +118,36 @@ func test_playtest_plays_a_copy_and_comes_back_to_the_same_document() -> void:
 	assert_object(back.doc).is_same(_editor.doc)
 	assert_object(Session.scenario_document).is_null()
 	assert_array(back.doc.past()).is_equal(["Place slot"])
+
+
+func test_date_field_round_trips_and_has_no_31st_of_february() -> void:
+	var field: DateTimeField = auto_free(DateTimeField.new())
+	field.set_text("1983-06-21T05:30:00")
+	assert_str(field.text()).is_equal("1983-06-21T05:30:00")
+	field.set_text("1984-01-31T12:00:00")
+	(field.get_child(2) as SpinBox).value = 2  # the month
+	assert_str(field.text()).is_equal("1984-02-29T12:00:00")
+	assert_bool(ScenarioDialogs.valid_time(field.text())).is_true()
+
+
+func test_weather_dialog_sets_the_start_and_undoes() -> void:
+	_editor.dialogs.weather()
+	var start := _windows()[-1].find_children("*", "DateTimeField", true, false)[0] as DateTimeField
+	start.set_text("1985-11-02T04:15:00")
+	_windows()[-1].ok_pressed.emit()
+	assert_str(_data.start_time).is_equal("1985-11-02T04:15:00")
+	_editor.doc.history.undo()
+	assert_str(_data.start_time).is_equal(ScenarioData.new().start_time)
+
+
+func test_settings_offer_the_ticked_units() -> void:
+	ScenarioSettings.open(_editor)
+	var picked := ""
+	for c: Node in _windows()[-1].find_children("*", "CheckBox", true, false):
+		var check := c as CheckBox
+		if check.tooltip_text.begins_with("infantry_plt_1 "):
+			check.button_pressed = true
+			picked = "infantry_plt_1"
+	assert_str(picked).is_not_empty()
+	_windows()[-1].ok_pressed.emit()
+	assert_array(_data.deployment.recruit_ids).contains(["infantry_plt_1"])

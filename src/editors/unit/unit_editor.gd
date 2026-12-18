@@ -7,33 +7,42 @@ extends Control
 ## Closed (only when [member embedded]).
 signal closed
 
-const IDENTITY: Array[String] = [
-	"title",
-	"role",
-	"allowed_slots",
-	"cost",
-	"mobility",
-	"size",
-	"kind",
-	"modifier_1",
-	"modifier_2",
-	"strength",
-	"is_engineer",
-	"is_medical",
-	"base_experience",
-	"doctrine",
-	"equipment_tags"
+## The form, as sections [title, props, open at first]; equipment and ammunition follow
+## "Combat".
+const SECTIONS: Array[Array] = [
+	["Map symbol", ["kind", "size", "modifier_1", "modifier_2"], true],
+	["Deployment", ["role", "allowed_slots", "cost"], true],
+	[
+		"Combat",
+		[
+			"strength",
+			"mobility",
+			"speed_kph",
+			"defense",
+			"spot_m",
+			"range_m",
+			"morale",
+			"is_engineer",
+			"is_medical"
+		],
+		true
+	],
+	["Logistics", ["supply_transfer_rate", "supply_transfer_radius_m", "throughput"], false],
+	[
+		"Advanced",
+		[
+			"base_experience",
+			"understrength_threshold",
+			"ammo_low_threshold",
+			"ammo_critical_threshold",
+			"doctrine",
+			"equipment_tags"
+		],
+		false
+	],
 ]
-const STATS: Array[String] = [
-	"defense", "spot_m", "range_m", "morale", "speed_kph", "understrength_threshold"
-]
-const LOGISTICS: Array[String] = [
-	"ammo_low_threshold",
-	"ammo_critical_threshold",
-	"throughput",
-	"supply_transfer_rate",
-	"supply_transfer_radius_m"
-]
+## What the New Unit dialog asks; the rest keeps its defaults till edited.
+const ESSENTIALS: Array[String] = ["title", "kind", "size", "mobility"]
 
 ## Over another editor: Exit closes instead of leaving to the main menu.
 var embedded := false
@@ -105,9 +114,7 @@ func _on_opened(p_doc: EditorDocument) -> void:
 func _on_file(id: int) -> void:
 	match id:
 		0:
-			shell.guard(
-				func() -> void: shell.open_document(EditorDocument.new("units", new_unit()))
-			)
+			shell.guard(ask_new)
 		1:
 			shell.request_open()
 		2:
@@ -120,22 +127,33 @@ func _on_file(id: int) -> void:
 
 func _build() -> void:
 	_rebuilding = true
+	var was_open: Dictionary[String, bool] = {}  # folds stay as the author left them
 	for c in _fields.get_children():
+		if c is FoldSection:
+			was_open[(c as FoldSection).title] = (c as FoldSection).is_open()
 		c.queue_free()
 	_forms.clear()
 	var u := unit()
-	_heading("Unit")
-	_category = OptionButton.new()
-	for c in _categories:
-		_category.add_item(c.title)
-		if c.id == u.category_id:
-			_category.select(_category.item_count - 1)
+	var top := _form(_fields, u, ["title"])
+	_category = _category_choice(u.category_id)
 	_category.item_selected.connect(_on_category)
-	_fields.add_child(_category)
-	_form(u, IDENTITY)
-	_heading("Stats")
-	_form(u, STATS)
-	_heading("Equipment")
+	top.add_field("Faction", "The army it belongs to; groups units in lists.", _category)
+	for section: Array in SECTIONS:
+		var heading: String = section[0]
+		var open: bool = was_open.get(heading.to_upper(), section[2])
+		var fold := FoldSection.add(_fields, heading, open)
+		var listed: Array = section[1]
+		var props: Array[String] = []
+		props.assign(listed)
+		_form(fold.body, u, props)
+		if heading == "Combat":
+			_build_supplies(u, was_open)
+	_rebuilding = false
+
+
+func _build_supplies(u: UnitData, was_open: Dictionary[String, bool]) -> void:
+	var gear_open: bool = was_open.get("EQUIPMENT", true)
+	var gear := FoldSection.add(_fields, "Equipment", gear_open)
 	_equipment = ResourceListField.new()
 	_equipment.setup(
 		self,
@@ -151,39 +169,59 @@ func _build() -> void:
 		["name", "category", "count", "ammo"]
 	)
 	_equipment.changed.connect(_on_equipment)
-	_fields.add_child(_equipment)
-	_heading("Ammunition carried")
-	var grid := GridContainer.new()
-	grid.columns = 4
+	gear.body.add_child(_equipment)
+	var carried_open: bool = was_open.get("AMMUNITION CARRIED", true)
+	var carried := FoldSection.add(_fields, "Ammunition carried", carried_open)
+	var grid := PropertyForm.new()
 	_ammo.clear()
 	for type: Ammo.Type in Ammo.Type.values():
 		if type == Ammo.Type.NONE:
 			continue
-		var label := Label.new()
-		label.text = ScenarioEdits.label(Ammo.Type.keys(), type + 1)
 		var spin := SpinBox.new()
 		spin.max_value = 100000
 		spin.value = u.ammo_caps.get(type, 0)
 		spin.value_changed.connect(_on_ammo.unbind(1))
-		grid.add_child(label)
-		grid.add_child(spin)
+		var name := ScenarioEdits.label(Ammo.Type.keys(), type + 1)
+		grid.add_field("%s rounds" % name, "Rounds of this kind the unit carries.", spin)
 		_ammo[type] = spin
-	_fields.add_child(grid)
-	_heading("Logistics")
-	_form(u, LOGISTICS)
-	_rebuilding = false
+	carried.body.add_child(grid)
 
 
-func _form(u: UnitData, props: Array[String]) -> void:
+func _category_choice(current: String) -> OptionButton:
+	var option := OptionButton.new()
+	for c in _categories:
+		option.add_item(c.title)
+		if c.id == current:
+			option.select(option.item_count - 1)
+	return option
+
+
+## Ask for the essentials of a new unit (name, type, echelon, movement) and open it.
+func ask_new() -> void:
+	var u := new_unit()
+	var category := _category_choice(u.category_id)
+	var dialog := FormDialog.new(
+		self,
+		"New Unit",
+		func(form: PropertyForm) -> bool:
+			form.apply(u)
+			if category.selected >= 0:
+				u.category_id = _categories[category.selected].id
+			shell.open_document(EditorDocument.new("units", u))
+			return true
+	)
+	dialog.form.build(u, ESSENTIALS)
+	dialog.form.add_field("Faction", "The army it belongs to; groups units in lists.", category)
+	dialog.show()
+
+
+func _form(box: Container, u: UnitData, props: Array[String]) -> PropertyForm:
 	var form := PropertyForm.new()
 	form.build(u, props)
 	form.changed.connect(_on_field.bind(form))
-	_fields.add_child(form)
+	box.add_child(form)
 	_forms.append(form)
-
-
-func _heading(text: String) -> void:
-	EditorShell.section(_fields, text)
+	return form
 
 
 ## Record a change to the unit made by [param apply] as an undo step.
@@ -199,7 +237,10 @@ func _change(action_name: String, apply: Callable, merge := true) -> void:
 
 
 func _on_field(prop: String, form: PropertyForm) -> void:
-	_change("Edit %s" % prop.capitalize(), func(u: UnitData) -> void: u.set(prop, form.value(prop)))
+	_change(
+		"Edit %s" % FieldTexts.label(unit(), prop),
+		func(u: UnitData) -> void: u.set(prop, form.value(prop))
+	)
 
 
 func _on_category(i: int) -> void:

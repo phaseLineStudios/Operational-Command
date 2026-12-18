@@ -25,11 +25,11 @@ func test_edits_a_copy_with_undo() -> void:
 	await get_tree().process_frame
 	assert_object(e.unit()).is_not_same(Content.unit("infantry_plt_1"))
 	var before := e.unit().strength
-	var form := e.find_children("*", "PropertyForm", true, false)[0] as PropertyForm
 	var spin: SpinBox = null
-	for i in form.get_child_count():
-		if (form.get_child(i) as Label) and (form.get_child(i) as Label).text == "Strength":
-			spin = form.get_child(i + 1) as SpinBox
+	for form: Node in e.find_children("*", "PropertyForm", true, false):
+		for i in form.get_child_count():
+			if (form.get_child(i) as Label) and (form.get_child(i) as Label).text == "Soldiers":
+				spin = form.get_child(i + 1) as SpinBox
 	spin.value = before + 5
 	assert_int(e.unit().strength).is_equal(before + 5)
 	assert_bool(e.doc.dirty()).is_true()
