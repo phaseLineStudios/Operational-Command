@@ -7,6 +7,12 @@ extends RefCounted
 const PICK_PX := 10.0
 const HANDLE_COLOR := Color(0.1, 0.45, 1.0)
 const HOVER_COLOR := Color(1.0, 0.55, 0.0)
+## Size of a brush's [method swatch] in lists, and the map paper under it.
+const SWATCH := Vector2i(28, 18)
+const PAPER := Color(0.97, 0.96, 0.92)
+
+# Swatches made so far, by brush.
+static var _swatches: Dictionary[TerrainBrush, Texture2D] = {}
 
 ## Name shown on the tool button.
 var title := ""
@@ -95,6 +101,7 @@ static func mode_bar(box: Container, names: Array[String], current: int, picked:
 	for i in names.size():
 		var b := Button.new()
 		b.text = names[i]
+		EditorIcons.decorate(b)
 		b.toggle_mode = true
 		b.button_group = group
 		b.button_pressed = i == current
@@ -124,13 +131,71 @@ static func brush_list(
 	for id: String in ids:
 		if brushes[id].feature_type != type:
 			continue
-		var i := list.add_item(brushes[id].legend_title)
+		var i := list.add_item(brushes[id].legend_title, swatch(brushes[id]))
 		list.set_item_metadata(i, id)
 		if id == selected:
 			list.select(i)
 	list.item_selected.connect(func(i: int) -> void: picked.call(list.get_item_metadata(i)))
 	box.add_child(list)
 	return list
+
+
+## A small picture of how [param b] looks on the map sheet: a patch of an area, a stretch of a
+## line, a point's symbol.
+static func swatch(b: TerrainBrush) -> Texture2D:
+	if _swatches.has(b):
+		return _swatches[b]
+	var img := Image.create_empty(SWATCH.x, SWATCH.y, false, Image.FORMAT_RGBA8)
+	img.fill(PAPER)
+	var middle := SWATCH.y / 2
+	match b.feature_type:
+		TerrainBrush.FeatureType.AREA:
+			img.fill_rect(Rect2i(Vector2i.ZERO, SWATCH), PAPER.blend(b.fill_color))
+			if b.stroke_color.a > 0.0:
+				var edge := PAPER.blend(b.stroke_color)
+				for r: Rect2i in [
+					Rect2i(0, 0, SWATCH.x, 1),
+					Rect2i(0, SWATCH.y - 1, SWATCH.x, 1),
+					Rect2i(0, 0, 1, SWATCH.y),
+					Rect2i(SWATCH.x - 1, 0, 1, SWATCH.y),
+				]:
+					img.fill_rect(r, edge)
+		TerrainBrush.FeatureType.LINEAR:
+			# a casing in the stroke colour (if any) round a core in the fill colour
+			var width := clampi(roundi(maxf(b.line_width_px, b.stroke_width_px)), 2, 8)
+			var cased := b.stroke_color.a > 0.0
+			var core := width - 2 if cased and width > 3 else width
+			var broken := (
+				b.draw_mode
+				in [
+					TerrainBrush.DrawMode.DASHED,
+					TerrainBrush.DrawMode.DOTTED,
+					TerrainBrush.DrawMode.PATTERN,
+				]
+			)
+			for x in SWATCH.x:
+				if broken and (x / 4) % 2 == 1:
+					continue
+				if cased:
+					img.fill_rect(
+						Rect2i(x, middle - width / 2, 1, width), PAPER.blend(b.stroke_color)
+					)
+				if b.fill_color.a > 0.0 and (not cased or core < width):
+					img.fill_rect(Rect2i(x, middle - core / 2, 1, core), PAPER.blend(b.fill_color))
+		TerrainBrush.FeatureType.POINT:
+			var symbol := b.symbol.get_image() if b.symbol else null
+			if symbol:
+				symbol = symbol.duplicate() as Image
+				symbol.decompress()
+				symbol.convert(Image.FORMAT_RGBA8)
+				var side := SWATCH.y - 2
+				symbol.resize(side, side, Image.INTERPOLATE_BILINEAR)
+				var at := Vector2i((SWATCH.x - side) / 2, 1)
+				img.blend_rect(symbol, Rect2i(Vector2i.ZERO, symbol.get_size()), at)
+			else:
+				img.fill_rect(Rect2i(SWATCH.x / 2 - 2, middle - 2, 4, 4), b.stroke_color)
+	_swatches[b] = ImageTexture.create_from_image(img)
+	return _swatches[b]
 
 
 ## What [param b] is and how it slows units, for the info tab.

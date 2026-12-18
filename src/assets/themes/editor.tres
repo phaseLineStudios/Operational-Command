@@ -66,6 +66,10 @@ thickness = 1
 
 [resource]
 default_font_size = 15
+Button/constants/icon_max_width = 16
+Button/constants/h_separation = 6
+OptionButton/constants/icon_max_width = 16
+PopupMenu/constants/icon_max_width = 16
 MenuButton/styles/normal = SubResource("menu_normal")
 MenuButton/styles/hover = SubResource("menu_hover")
 MenuButton/styles/pressed = SubResource("menu_hover")

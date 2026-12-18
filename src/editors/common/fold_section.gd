@@ -19,7 +19,7 @@ static func add(box: Container, text: String, open := true) -> FoldSection:
 	section._heading.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	section._heading.tooltip_text = "Click to show or hide"
 	section._heading.gui_input.connect(section._on_heading_input)
-	section.add_child(section._heading)
+	section.add_child(EditorShell.with_icon(section._heading, text))
 	section.add_child(section.body)
 	section.set_open(open)
 	box.add_child(section)

@@ -24,7 +24,7 @@ func _init(p_editor: TerrainEditor) -> void:
 func build_options(box: Container) -> void:
 	var modes := OptionButton.new()
 	for m: String in Mode.keys():
-		modes.add_item(m.capitalize())
+		modes.add_icon_item(EditorIcons.for_text(m.capitalize()), m.capitalize())
 	modes.selected = mode
 	modes.item_selected.connect(func(i: int) -> void: mode = i as Mode)
 	box.add_child(modes)

@@ -117,6 +117,7 @@ func _build_units() -> void:
 	box.add_child(_units)
 	_unit_button = Button.new()
 	_unit_button.text = "New Unit"
+	EditorIcons.decorate(_unit_button)
 	_unit_button.pressed.connect(_open_unit_editor)
 	box.add_child(_unit_button)
 
@@ -130,6 +131,7 @@ func _on_unit_picked() -> void:
 	var item := _units.get_selected()
 	var meta: String = item.get_metadata(0) if item else ""
 	_unit_button.text = "Edit Unit" if meta and meta != "slot" else "New Unit"
+	EditorIcons.decorate(_unit_button)
 	if meta == "slot":
 		var place := func(pos_m: Vector2) -> void: editor.place_slot(pos_m)
 		editor.set_tool(PlacingTool.new(editor, place, ScenarioOverlay.SLOT_ICON))
@@ -207,9 +209,11 @@ func _build_intent() -> void:
 	box.add_child(side_pick)
 	var list := ItemList.new()
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list.fixed_icon_size = Vector2i(16, 16)
 	for k: String in IntentArea.Kind.keys():
-		list.add_item("%s area" % k.capitalize())
-	list.add_item("Minefield")
+		var text := "%s area" % k.capitalize()
+		list.add_item(text, EditorIcons.for_text(text))
+	list.add_item("Minefield", EditorIcons.for_text("Minefield"))
 	list.item_selected.connect(
 		func(i: int) -> void:
 			var s: Stance.Side = side_pick.get_selected_id() as Stance.Side
@@ -233,6 +237,7 @@ func _build_draw() -> void:
 	for i in tools.size():
 		var b := Button.new()
 		b.text = names[i]
+		EditorIcons.decorate(b)
 		b.toggle_mode = true
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var t := tools[i]
@@ -325,6 +330,7 @@ func _on_tool_changed(t: ScenarioTool) -> void:
 	if t == null:
 		_units.deselect_all()
 		_unit_button.text = "New Unit"
+		EditorIcons.decorate(_unit_button)
 		_tasks.deselect_all()
 		_triggers.deselect_all()
 		for list in _lists:

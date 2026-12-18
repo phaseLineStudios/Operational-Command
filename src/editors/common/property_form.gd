@@ -246,6 +246,7 @@ func _file(line: LineEdit, filters: String) -> HBoxContainer:
 	line.text_submitted.connect(show)
 	var browse := Button.new()
 	browse.text = "Choose..."
+	EditorIcons.decorate(browse)
 	browse.pressed.connect(
 		func() -> void:
 			var dialog := FileDialog.new()
@@ -265,6 +266,7 @@ func _file(line: LineEdit, filters: String) -> HBoxContainer:
 	)
 	var clear := Button.new()
 	clear.text = "Clear"
+	EditorIcons.decorate(clear)
 	clear.pressed.connect(
 		func() -> void:
 			line.clear()

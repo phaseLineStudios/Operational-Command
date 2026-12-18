@@ -122,8 +122,30 @@ static func section(box: Container, text: String) -> Label:
 	var label := Label.new()
 	label.text = "// " + text.to_upper()
 	label.theme_type_variation = &"SectionLabel"
-	box.add_child(label)
+	box.add_child(with_icon(label, text))
 	return label
+
+
+## [param label] in a row after the icon of [param text] (if it has one), tinted like the text;
+## the row, or the label alone without an icon.
+static func with_icon(label: Label, text: String) -> Control:
+	var icon := EditorIcons.for_text(text)
+	if icon == null:
+		return label
+	var row := HBoxContainer.new()
+	var picture := TextureRect.new()
+	picture.texture = icon
+	picture.custom_minimum_size = Vector2(14, 14)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(picture)
+	row.add_child(label)
+	# the label's theme colour is known once it is in the tree
+	label.ready.connect(
+		func() -> void: picture.modulate = label.get_theme_color(&"font_color", &"SectionLabel")
+	)
+	return row
 
 
 func _exit_tree() -> void:
@@ -244,8 +266,10 @@ func _title() -> String:
 func _show_list() -> void:
 	var list := _list.content_list
 	list.clear()
+	var icon := EditorIcons.for_text(kind)
+	list.fixed_icon_size = Vector2i(16, 16)
 	for id in Content.ids(kind):
-		list.add_item(id)
+		list.add_item(id, icon)
 	_list.popup_centered_ratio(0.5)
 
 

@@ -50,12 +50,12 @@ func _ready() -> void:
 		b.button_group = group
 		b.toggled.connect(func(on: bool) -> void: select(t if on else null))
 		_tool_buttons.add_child(b)
-	_menu(
+	EditorIcons.menu(
 		%File as MenuButton,
 		["New", "Import Real Terrain...", "Open", "Save", "Save As", "Exit"],
 		_on_file
 	)
-	_menu(%Edit as MenuButton, ["Terrain Settings", "Undo", "Redo"], _on_edit)
+	EditorIcons.menu(%Edit as MenuButton, ["Terrain Settings", "Undo", "Redo"], _on_edit)
 	view.map_input.connect(_on_map_input)
 	view.draw_overlay.connect(_draw_tool)
 	settings = TerrainSettings.new(self)
@@ -285,10 +285,3 @@ func _on_edit(id: int) -> void:
 			doc.history.undo()
 		2:
 			doc.history.redo()
-
-
-static func _menu(button: MenuButton, items: Array[String], pressed: Callable) -> void:
-	var popup := button.get_popup()
-	for i in items.size():
-		popup.add_item(items[i], i)
-	popup.id_pressed.connect(pressed)

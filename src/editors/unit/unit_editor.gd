@@ -64,11 +64,7 @@ var _rebuilding := false
 func _ready() -> void:
 	if not embedded:
 		Audio.stop_music()
-	var menu := (%File as MenuButton).get_popup()
-	var items: Array[String] = ["New", "Open", "Save", "Save As", "Exit"]
-	for i in items.size():
-		menu.add_item(items[i], i)
-	menu.id_pressed.connect(_on_file)
+	EditorIcons.menu(%File as MenuButton, ["New", "Open", "Save", "Save As", "Exit"], _on_file)
 	_categories = Content.all_unit_categories()
 	shell.opened.connect(_on_opened)
 	shell.open_document(doc if doc else EditorDocument.new("units", new_unit()))

@@ -142,7 +142,7 @@ func _on_changed() -> void:
 	(%DocTitle as Label).text = "%s%s" % [title, " *" if doc.dirty() else ""]
 	_campaigns.clear()
 	for id in Content.ids("campaigns"):
-		_campaigns.add_item(id)
+		_campaigns.add_item(id, EditorIcons.named("flag"))
 
 
 ## Show the campaign and the picked mission.
@@ -153,11 +153,11 @@ func _show() -> void:
 	_mission_list.clear()
 	for id in c.scenario_ids:
 		var s := _mission(id)
-		_mission_list.add_item(s.title if s else "%s (missing)" % id)
+		_mission_list.add_item(s.title if s else "%s (missing)" % id, EditorIcons.named("map-pin"))
 	_addable.clear()
 	for id in Content.ids("scenarios"):
 		if not id in c.scenario_ids:
-			_addable.add_item(id)
+			_addable.add_icon_item(EditorIcons.named("map-pin"), id)
 	_show_board()
 	if _board.selected >= 0:
 		_mission_list.select(_board.selected)
@@ -269,14 +269,11 @@ func _open_in_scenario_editor() -> void:
 
 
 func _build() -> void:
-	var menu := (%File as MenuButton).get_popup()
-	var items: Array[String] = ["New", "Save", "Save As", "Exit"]
-	for i in items.size():
-		menu.add_item(items[i], i)
-	menu.id_pressed.connect(_on_file)
+	EditorIcons.menu(%File as MenuButton, ["New", "Save", "Save As", "Exit"], _on_file)
 	var left := %Left as VBoxContainer
 	_label(left, "Campaigns")
 	_campaigns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_campaigns.fixed_icon_size = Vector2i(16, 16)
 	_campaigns.item_activated.connect(_open_campaign)
 	left.add_child(_campaigns)
 	_button(left, "New Campaign", _on_file.bind(0))
@@ -290,6 +287,7 @@ func _build() -> void:
 	more.body.add_child(_advanced)
 	_label(middle, "Missions, in order")
 	_mission_list.custom_minimum_size.y = 200
+	_mission_list.fixed_icon_size = Vector2i(16, 16)
 	_mission_list.item_selected.connect(_pick_mission)
 	middle.add_child(_mission_list)
 	var row := HBoxContainer.new()
@@ -375,5 +373,6 @@ static func _label(box: Container, text: String) -> void:
 static func _button(box: Container, text: String, pressed: Callable) -> void:
 	var b := Button.new()
 	b.text = text
+	EditorIcons.decorate(b)
 	b.pressed.connect(pressed)
 	box.add_child(b)

@@ -36,8 +36,8 @@ var _select: SelectTool
 func _ready() -> void:
 	Audio.stop_music()
 	_brushes = Content.all_brushes()
-	_menu(%File as MenuButton, ["New", "Open", "Save", "Save As", "Exit"], _on_file)
-	_menu(%Edit as MenuButton, ["Undo", "Redo"], _on_edit)
+	EditorIcons.menu(%File as MenuButton, ["New", "Open", "Save", "Save As", "Exit"], _on_file)
+	EditorIcons.menu(%Edit as MenuButton, ["Undo", "Redo"], _on_edit)
 	view.map_input.connect(_on_map_input)
 	view.draw_overlay.connect(_draw_overlay)
 	_tree.picked.connect(select)
@@ -47,7 +47,7 @@ func _ready() -> void:
 	_select = SelectTool.new(self, _context)
 	dialogs = ScenarioDialogs.new(self)
 	configure_requested.connect(dialogs.configure)
-	_menu(
+	EditorIcons.menu(
 		%Attributes as MenuButton,
 		[
 			"Scenario Settings",
@@ -59,7 +59,7 @@ func _ready() -> void:
 		],
 		_on_attributes
 	)
-	(%PlayTest as Button).pressed.connect(_playtest)
+	EditorIcons.decorate(%PlayTest as Button).pressed.connect(_playtest)
 	_set_hint()
 	if Session.scenario_document:
 		var back := Session.scenario_document
@@ -327,10 +327,3 @@ func _on_edit(id: int) -> void:
 			doc.history.undo()
 		else:
 			doc.history.redo()
-
-
-static func _menu(button: MenuButton, items: Array[String], pressed: Callable) -> void:
-	var popup := button.get_popup()
-	for i in items.size():
-		popup.add_item(items[i], i)
-	popup.id_pressed.connect(pressed)

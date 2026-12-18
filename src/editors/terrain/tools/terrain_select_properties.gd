@@ -56,7 +56,7 @@ static func _brush(
 		func(a: String, b: String) -> bool: return brushes[a].legend_title < brushes[b].legend_title
 	)
 	for id: String in ids:
-		pick.add_item(brushes[id].legend_title)
+		pick.add_icon_item(TerrainTool.swatch(brushes[id]), brushes[id].legend_title)
 		pick.set_item_metadata(pick.item_count - 1, id)
 		if id == current:
 			pick.selected = pick.item_count - 1

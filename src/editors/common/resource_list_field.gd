@@ -46,6 +46,7 @@ func setup(
 	for text in actions:
 		var button := Button.new()
 		button.text = text
+		EditorIcons.decorate(button)
 		button.pressed.connect(actions[text])
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(button)

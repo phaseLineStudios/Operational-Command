@@ -140,7 +140,7 @@ static func _recruits(box: Container, picked: Array[String], boxes: Dictionary) 
 static func _terrain_choice(current: String) -> OptionButton:
 	var option := OptionButton.new()
 	for id in Content.ids("terrains"):
-		option.add_item(id)
+		option.add_icon_item(EditorIcons.named("map"), id)
 		if id == current:
 			option.select(option.item_count - 1)
 	return option

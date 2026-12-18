@@ -41,6 +41,7 @@ func build_options(box: Container) -> void:
 	if not picked.is_empty():
 		var delete := Button.new()
 		delete.text = "Delete"
+		EditorIcons.decorate(delete)
 		delete.pressed.connect(_delete)
 		box.add_child(delete)
 

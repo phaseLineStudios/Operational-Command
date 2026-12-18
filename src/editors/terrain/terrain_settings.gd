@@ -131,6 +131,7 @@ func _init(p_editor: TerrainEditor) -> void:
 	_shape_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_shape_note)
 	_import.text = "Import a real place instead..."
+	EditorIcons.decorate(_import)
 	_import.tooltip_text = "Heights, roads, rivers, towns and woods from online map data."
 	_import.pressed.connect(
 		func() -> void:
