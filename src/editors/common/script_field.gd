@@ -43,7 +43,7 @@ func setup(source: String, p_host: ScriptHost, p_check: Callable) -> void:
 	var help := Button.new()
 	help.icon = EditorIcons.named("help-circle")
 	help.flat = true
-	help.tooltip_text = "Scripting help: the language and every function"
+	help.tooltip_text = "Scripting help (F1 on a word opens its page)"
 	help.pressed.connect(func() -> void: ScriptHelp.open(self, host))
 	top.add_child(help)
 	add_child(top)
@@ -176,6 +176,15 @@ func _word_before_caret() -> String:
 	return m.get_string() if m else ""
 
 
+# The whole word the caret is in or next to.
+func _word_at_caret() -> String:
+	var line := edit.get_line(edit.get_caret_line())
+	var col := edit.get_caret_column()
+	var left := RegEx.create_from_string("[A-Za-z0-9_]*$").search(line.substr(0, col))
+	var right := RegEx.create_from_string("^[A-Za-z0-9_]*").search(line.substr(col))
+	return (left.get_string() if left else "") + (right.get_string() if right else "")
+
+
 func _after_dot() -> bool:
 	var line := edit.get_line(edit.get_caret_line()).substr(0, edit.get_caret_column())
 	var before := line.substr(0, line.length() - _word_before_caret().length())
@@ -184,6 +193,11 @@ func _after_dot() -> bool:
 
 # Hovering a red line shows its mistake.
 func _on_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key and key.pressed and key.keycode == KEY_F1:
+		ScriptHelp.open(self, host, _word_at_caret())
+		edit.accept_event()
+		return
 	var motion := event as InputEventMouseMotion
 	if motion == null:
 		return

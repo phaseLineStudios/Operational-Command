@@ -1,0 +1,46 @@
+# Unit
+
+*Object*
+
+A unit on the map: a platoon, a tank section, a supply truck. You get one from [unit()](../functions/unit.md),
+[units()](../functions/units.md), [unitsInArea()](../functions/unitsInArea.md), [Trigger.unitsInside()](../methods/Trigger.unitsInside.md) or from events such as
+[onUnitDestroyed](../events/onUnitDestroyed.md).
+
+Read its **fields** to learn about it, and call its **methods** to make it do something:
+
+```
+let alpha = unit("ALPHA")
+if (alpha.strength < 10 && !alpha.isDestroyed) {
+    alpha.say("Alpha here, we are down to " + alpha.strength + " men.")
+}
+```
+
+Fields are read with a dot and no brackets (`alpha.strength`); methods have brackets
+(`alpha.say("...")`).
+
+## Fields
+
+| Field | Kind | What it is |
+|---|---|---|
+| `id` | text | The unit's id in the scenario. |
+| `callsign` | text | Its callsign, e.g. "ALPHA". |
+| `title` | text | What kind of unit it is, e.g. "Rifle Platoon". |
+| `side` | text | "friend" or "enemy". |
+| `playable` | true/false | True for the player's own units. |
+| `role` | text | Its deployment role, e.g. "RECON". |
+| `position` | [Position](../objects/Position.md) | Where it is. |
+| `grid` | text | Its 6-digit grid reference. |
+| `strength` | number | Soldiers or vehicles left. |
+| `isDestroyed` | true/false | True once it is destroyed or has surrendered. |
+| `inCombat` | true/false | True while it sees an enemy. |
+| `morale` | text | "steady", "shaken" or "broken". |
+| `fuel` | number | Fuel left, in percent. |
+
+## Methods
+
+- [Unit.gridRef()](../methods/Unit.gridRef.md): Its grid reference with 6, 8 or 10 digits.
+- [Unit.say()](../methods/Unit.say.md): The unit says the text on the radio, in its own voice.
+- [Unit.setFuel()](../methods/Unit.setFuel.md): Set its fuel, 0 to 100.
+- [Unit.distanceTo()](../methods/Unit.distanceTo.md): Metres to another unit or a position.
+- [Unit.giveToCommander()](../methods/Unit.giveToCommander.md): Hand it to its side's commander now; its remaining tasks are dropped.
+- [Unit.takeFromCommander()](../methods/Unit.takeFromCommander.md): Take it from its side's commander; it holds where it is.

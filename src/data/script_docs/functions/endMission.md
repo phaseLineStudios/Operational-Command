@@ -1,0 +1,41 @@
+## What it does
+
+Ends the mission at once and goes to the debrief. The debrief scores the mission from the
+objectives completed and failed, the losses and the time taken.
+
+## Examples
+
+### Example 1: end after the objective is done
+
+```
+objective("bridge").complete()
+radio("Bridge secured. Mission complete, return to base.")
+sleep(8)       // give the player time to hear the message
+endMission()
+```
+
+### Example 2: end when everything is lost
+
+```
+// mission script
+function onUnitDestroyed(unit) {
+    if (units("player").length == 0) {
+        radio("We have no units left.")
+        endMission()
+    }
+}
+```
+
+- [[units]] with `"player"` gives the player's units still fighting.
+- `.length == 0` asks *are there none left?*
+
+## Notes
+
+- You often do not need it: when **every** objective is completed or failed, the mission
+  ends by itself a moment later.
+- [[onMissionEnd]] still runs after `endMission()`.
+- Lines after `endMission()` in the same script do not run any more.
+
+## See also
+
+[[Objective.complete]], [[Objective.fail]], [[onMissionEnd]]
