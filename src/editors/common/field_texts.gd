@@ -134,13 +134,21 @@ const TEXTS: Dictionary[String, Array] = {
 	"ammo_low_threshold": ["Low ammo at", "Share of ammunition left when it reports low."],
 	"ammo_critical_threshold": ["Critical ammo at", "Share left when it reports critical."],
 	"throughput":
-	["Supplies handed out", "Per second, e.g. fuel=10, SMALL_ARMS=5. Empty for none."],
-	"supply_transfer_rate": ["Resupply speed", "Supplies per second it gives to other units."],
+	[
+		"Supplies carried",
+		(
+			"Stock it hands out: fuel (tank fills x100) and rounds per ammunition type, e.g."
+			+ " TANK_GUN=500. Empty for none."
+		),
+	],
+	"supply_transfer_rate":
+	["Resupply speed", "Per second: kilograms of ammunition, or fuel (percent of a tank)."],
 	"supply_transfer_radius_m": ["Resupply reach (m)", "How close units must be to resupply."],
 	"EquipmentItem.name": ["Name", "e.g. M60A3 or AN/PRC-77."],
 	"category": ["Group", "Weapon, vehicle, radio or other."],
 	"count": ["How many", "Number the unit has."],
 	"ammo": ["Fires", "Ammunition it uses; none for vehicles and radios."],
+	"burst": ["Rounds per shot", "Rounds one fires per shot; 0 is the usual for its ammunition."],
 }
 
 

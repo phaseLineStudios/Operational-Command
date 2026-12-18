@@ -15,8 +15,6 @@ const SHAKEN_CYCLE := 1.5
 const SHAKEN_POWER := 0.8
 ## A defending unit counts as dug in after standing still this long.
 const DUG_IN_AFTER_S := 60.0
-## Most rounds one shot uses.
-const MAX_ROUNDS := 10
 
 
 func tick(world: SimWorld, _dt: float) -> void:
@@ -170,13 +168,17 @@ func _pick_target(world: SimWorld, a: SimUnit) -> SimUnit:
 	return best
 
 
-# x: ammo type to use (NONE = rifles only, -2 = all weapons empty); y: rounds. Prefers anti-vehicle
-# weapons against vehicles, then the type with the most weapons.
+# x: ammo type to use (NONE = rifles only, -2 = all weapons empty); y: rounds, every weapon of
+# that type firing its burst. Prefers anti-vehicle weapons against vehicles, then the type with
+# the most weapons.
 func _pick_ammo(world: SimWorld, a: SimUnit, d: SimUnit) -> Vector2i:
 	var counts: Dictionary[Ammo.Type, int] = {}
+	var rounds: Dictionary[Ammo.Type, int] = {}
 	for item in a.template.equipment_in(EquipmentItem.Category.WEAPON):
 		if item.ammo != Ammo.Type.NONE and not Ammo.is_indirect(item.ammo):
 			counts[item.ammo] = counts.get(item.ammo, 0) + maxi(item.count, 1)
+			var so_far: int = rounds.get(item.ammo, 0)
+			rounds[item.ammo] = so_far + maxi(item.count, 1) * item.rounds_per_shot()
 	if counts.is_empty():
 		return Vector2i(Ammo.Type.NONE, 0)
 	var best := -2
@@ -192,8 +194,8 @@ func _pick_ammo(world: SimWorld, a: SimUnit, d: SimUnit) -> Vector2i:
 		if score > best_score:
 			best = t
 			best_score = score
-	var weapons: int = counts.get(best, 1)
-	return Vector2i(best, clampi(weapons, 1, MAX_ROUNDS))
+	var fired: int = rounds.get(best, 1)
+	return Vector2i(best, maxi(fired, 1))
 
 
 # Armour damage from the ammunition actually fired; rifles (NONE) and soft rounds do none.

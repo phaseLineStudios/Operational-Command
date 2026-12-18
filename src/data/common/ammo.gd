@@ -50,6 +50,47 @@ static func all() -> Array[Type]:
 	return out
 
 
+## Weight of one round, kg (links, fuzes and packing included, roughly): what resupply moves.
+static func round_kg(type: Type) -> float:
+	match type:
+		Type.SMALL_ARMS:
+			return 0.03
+		Type.HEAVY_WEAPONS:
+			return 0.12
+		Type.AUTOCANNON:
+			return 0.35
+		Type.TANK_GUN:
+			return 20.0
+		Type.AT_ROCKET:
+			return 2.5
+		Type.ATGM:
+			return 25.0
+		Type.MORTAR_AP, Type.MORTAR_SMOKE, Type.MORTAR_ILLUM:
+			return 13.0
+		Type.ARTILLERY_AP, Type.ARTILLERY_SMOKE, Type.ARTILLERY_ILLUM:
+			return 45.0
+		Type.ENGINEER_MINE:
+			return 14.0
+		Type.ENGINEER_DEMO:
+			return 1.0
+		Type.ENGINEER_BRIDGE:
+			return 13000.0
+	return 1.0
+
+
+## Rounds one weapon of [param type] usually fires per shot (a 4 s firing cycle): one shell or
+## missile, a burst for machine guns, a few aimed shots for rifles.
+static func default_burst(type: Type) -> int:
+	match type:
+		Type.SMALL_ARMS:
+			return 5
+		Type.HEAVY_WEAPONS:
+			return 10
+		Type.AUTOCANNON:
+			return 5
+	return 1
+
+
 ## Mortar and artillery rounds, fired as fire missions rather than direct fire.
 static func is_indirect(type: Type) -> bool:
 	return type >= Type.MORTAR_AP and type <= Type.ARTILLERY_ILLUM

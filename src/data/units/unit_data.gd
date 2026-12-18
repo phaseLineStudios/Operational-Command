@@ -93,7 +93,7 @@ enum Modifier2 { NONE, SUPPLY, AIR_DEFENCE, DEMOLITION, AIRBORNE, AMPHIBIOUS, RI
 @export_range(0.0, 1.0, 0.01) var ammo_critical_threshold: float = 0.1
 ## Supplies this unit can hand out per second, by resource name ("fuel", "SMALL_ARMS", ...).
 @export var throughput: Dictionary[String, float] = {}
-## Units per second transferred when resupplying others.
+## Per second when resupplying others: kilograms of ammunition, or fuel (percent of a tank).
 @export var supply_transfer_rate: float = 10.0
 ## Range within which this unit resupplies others.
 @export var supply_transfer_radius_m: float = 30.0

@@ -234,3 +234,19 @@ func test_destroyed_guns_stop_firing() -> void:
 	Fixture.run(w, 60.0)
 	assert_array(shots).is_empty()
 	assert_array(w.artillery.missions).is_empty()
+
+
+func test_resupply_moves_ammunition_by_weight_and_type() -> void:
+	var w := fx.world()
+	var t := Fixture.supply()
+	t.throughput = {"TANK_GUN": 100.0, "SMALL_ARMS": 5000.0}
+	t.supply_transfer_rate = 20.0  # kg per second; a 105 mm round is 20 kg
+	var truck := fx.add(w, t, Vector2(500, 1500))
+	var tank := fx.add(w, Fixture.tanks(), Vector2(490, 1500))
+	tank.ammo[Ammo.Type.TANK_GUN] = 120
+	Fixture.run(w, 10.0)
+	assert_int(tank.ammo[Ammo.Type.TANK_GUN]).is_between(129, 130)
+	assert_float(truck.stock["SMALL_ARMS"]).is_equal(5000.0)  # not given as tank rounds
+	truck.stock["TANK_GUN"] = 0.0
+	Fixture.run(w, 10.0)
+	assert_int(tank.ammo[Ammo.Type.TANK_GUN]).is_between(129, 130)

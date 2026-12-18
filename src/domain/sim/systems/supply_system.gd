@@ -3,13 +3,18 @@ extends SimSystem
 ## Resupply: a supply unit standing next to a stationary unit hands over ammunition and fuel at
 ## its transfer rate until the receiver is full, someone moves off, or the stock runs out.
 ##
-## A supplier's "fuel" stock refuels; every other stock entry is ammunition of any type.
+## A supplier's "fuel" stock refuels. A stock entry named after an ammunition type ("TANK_GUN")
+## holds rounds of that type only; any other entry is rounds of any type. Ammunition moves by
+## weight: the transfer rate is kilograms per second ([method Ammo.round_kg]), so a tank's 105 mm
+## rounds take longer than a rifleman's cartridges.
 
 ## Key of the fuel entry in [member UnitData.throughput].
 const FUEL_KEY := "fuel"
 ## Refuelling starts below this fuel fraction (idle burn would otherwise restart it constantly)
 ## and goes on until the tank is full.
 const REFUEL_BELOW := 0.95
+## Most unused ammunition budget (kg) kept between ticks: enough for the heaviest shell.
+const MAX_CARRY_KG := 50.0
 
 
 ## One transfer in progress.
@@ -18,7 +23,7 @@ class Link:
 	var supplier: SimUnit
 	var receiver: SimUnit
 	var fuel: bool
-	## Fractional rounds carried between ticks.
+	## Unused budget (kg, or fuel) carried between ticks.
 	var carry: float = 0.0
 
 
@@ -32,10 +37,8 @@ func tick(world: SimWorld, dt: float) -> void:
 			_finish(world, l)
 			continue
 		var budget := l.supplier.template.supply_transfer_rate * dt + l.carry
-		var given := (
-			_give_fuel(l, budget) if l.fuel else float(_give_ammo(world, l, floori(budget)))
-		)
-		l.carry = budget - given if not l.fuel else 0.0
+		var given := _give_fuel(l, budget) if l.fuel else _give_ammo(world, l, budget)
+		l.carry = minf(budget - given, MAX_CARRY_KG) if not l.fuel else 0.0
 		if not _stock_left(l.supplier, l.fuel):
 			world.events.supplier_exhausted.emit(l.supplier, l.fuel)
 			_finish(world, l)
@@ -134,22 +137,26 @@ static func _give_fuel(l: Link, budget: float) -> float:
 	return n
 
 
-# Rounds come from the stock entry named after the ammo type first, then any other ammo stock.
-static func _give_ammo(world: SimWorld, l: Link, budget: int) -> int:
-	var given := 0
+# Hands over up to [param budget] kg; returns the kg given. Rounds come from the stock entry of
+# their own type first, then from stock of no particular type; never from another type's stock.
+static func _give_ammo(world: SimWorld, l: Link, budget: float) -> float:
+	var given := 0.0
 	var r := l.receiver
+	var any_type: Array[String] = []
+	for k: String in l.supplier.stock:
+		if k != FUEL_KEY and Ammo.from_name(k) == Ammo.Type.NONE:
+			any_type.append(k)
 	for t: Ammo.Type in r.template.ammo_caps:
 		var need: int = r.template.ammo_caps[t] - r.ammo.get(t, 0)
+		var kg := Ammo.round_kg(t)
 		var keys: Array[String] = [Ammo.type_name(t)]
-		keys.append_array(
-			l.supplier.stock.keys().filter(func(k: String) -> bool: return k != FUEL_KEY)
-		)
+		keys.append_array(any_type)
 		for k in keys:
 			var stock: float = l.supplier.stock.get(k, 0.0)
-			var n := mini(mini(need, budget - given), floori(stock))
+			var n := mini(mini(need, floori((budget - given) / kg)), floori(stock))
 			if n > 0:
 				l.supplier.stock[k] -= n
-				given += change_ammo(world, r, t, n)
+				given += change_ammo(world, r, t, n) * kg
 				need -= n
 	return given
 

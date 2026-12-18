@@ -167,7 +167,7 @@ func _build_supplies(u: UnitData, was_open: Dictionary[String, bool]) -> void:
 				else " (%s)" % ScenarioEdits.label(Ammo.Type.keys(), e.ammo + 1)
 			)
 			return "%dx %s%s" % [e.count, e.name, ammo],
-		["name", "category", "count", "ammo"]
+		["name", "category", "count", "ammo", "burst"]
 	)
 	_equipment.changed.connect(_on_equipment)
 	gear.body.add_child(_equipment)

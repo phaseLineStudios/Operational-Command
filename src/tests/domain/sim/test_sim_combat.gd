@@ -191,3 +191,18 @@ func test_rifles_do_not_wreck_tanks() -> void:
 	# Only the casualty share of equipment loss, no armour damage on top.
 	var lost := 16.0 - e.strength
 	assert_float(e.equipment).is_equal_approx(1.0 - Casualties.EQUIPMENT_PER_LOSS * lost, 0.0001)
+
+
+func test_a_shot_spends_every_weapons_burst() -> void:
+	var w := fx.world()
+	var t := Fixture.infantry()
+	var mg := EquipmentItem.new("M60", EquipmentItem.Category.WEAPON, 1, Ammo.Type.SMALL_ARMS)
+	mg.burst = 20
+	t.equipment.append(mg)
+	var a := fx.add(w, t, Vector2(100, 1500))
+	var tank := fx.add(w, Fixture.tanks(), Vector2(150, 1500))
+	var e := fx.add(w, Fixture.infantry(), Vector2(100, 1300), Stance.Side.ENEMY)
+	w.combat.fire(w, a, e)
+	assert_int(a.ammo[Ammo.Type.SMALL_ARMS]).is_equal(900 - (9 * 5 + 20))  # rifles 5, MG 20
+	w.combat.fire(w, tank, e)
+	assert_int(tank.ammo[Ammo.Type.TANK_GUN]).is_equal(160 - 4)  # one round per gun
