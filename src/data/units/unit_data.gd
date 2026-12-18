@@ -93,8 +93,10 @@ enum Modifier2 { NONE, SUPPLY, AIR_DEFENCE, DEMOLITION, AIRBORNE, AMPHIBIOUS, RI
 @export_range(0.0, 1.0, 0.01) var ammo_critical_threshold: float = 0.1
 ## Supplies this unit can hand out per second, by resource name ("fuel", "SMALL_ARMS", ...).
 @export var throughput: Dictionary[String, float] = {}
-## Per second when resupplying others: kilograms of ammunition, or fuel (percent of a tank).
+## Kilograms of ammunition per second it hands to others when resupplying.
 @export var supply_transfer_rate: float = 10.0
+## Fuel per second it hands to others when refuelling, in percent of the receiver's tanks.
+@export var fuel_transfer_rate: float = 10.0
 ## Range within which this unit resupplies others.
 @export var supply_transfer_radius_m: float = 30.0
 
@@ -144,6 +146,7 @@ func to_dict() -> Dictionary:
 			"ammo_critical_threshold": ammo_critical_threshold,
 			"throughput": throughput.duplicate(),
 			"supply_transfer_rate": supply_transfer_rate,
+			"fuel_transfer_rate": fuel_transfer_rate,
 			"supply_transfer_radius_m": supply_transfer_radius_m,
 		},
 	}
@@ -198,5 +201,6 @@ static func from_dict(r: DictReader) -> UnitData:
 	u.ammo_critical_threshold = l.number("ammo_critical_threshold", u.ammo_critical_threshold)
 	u.throughput.assign(l.dictionary("throughput"))
 	u.supply_transfer_rate = l.number("supply_transfer_rate", u.supply_transfer_rate)
+	u.fuel_transfer_rate = l.number("fuel_transfer_rate", u.fuel_transfer_rate)
 	u.supply_transfer_radius_m = l.number("supply_transfer_radius_m", u.supply_transfer_radius_m)
 	return u

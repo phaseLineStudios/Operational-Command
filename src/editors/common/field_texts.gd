@@ -142,7 +142,8 @@ const TEXTS: Dictionary[String, Array] = {
 		),
 	],
 	"supply_transfer_rate":
-	["Resupply speed", "Per second: kilograms of ammunition, or fuel (percent of a tank)."],
+	["Ammo hand-over (kg/s)", "Kilograms of ammunition it gives per second."],
+	"fuel_transfer_rate": ["Refuel speed (%/s)", "Fuel it gives per second, in percent of a tank."],
 	"supply_transfer_radius_m": ["Resupply reach (m)", "How close units must be to resupply."],
 	"EquipmentItem.name": ["Name", "e.g. M60A3 or AN/PRC-77."],
 	"category": ["Group", "Weapon, vehicle, radio or other."],

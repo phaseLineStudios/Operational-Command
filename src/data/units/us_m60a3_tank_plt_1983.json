@@ -1,0 +1,92 @@
+{
+	"schema_version": 1,
+	"id": "us_m60a3_tank_plt_1983",
+	"title": "Tank Platoon (M60A3)",
+	"role": "ARMOR",
+	"allowed_slots": [
+		"ARMOR"
+	],
+	"cost": 80,
+	"mobility": "TRACKED",
+	"size": "PLATOON",
+	"kind": "ARMOR",
+	"modifier_1": "NONE",
+	"modifier_2": "NONE",
+	"strength": 16,
+	"is_engineer": false,
+	"is_medical": false,
+	"equipment": [
+		{
+			"name": "M60A3",
+			"category": "VEHICLE",
+			"count": 4,
+			"ammo": "",
+			"burst": 0
+		},
+		{
+			"name": "M68 105 mm",
+			"category": "WEAPON",
+			"count": 4,
+			"ammo": "TANK_GUN",
+			"burst": 0
+		},
+		{
+			"name": "M85 .50 cal",
+			"category": "WEAPON",
+			"count": 4,
+			"ammo": "HEAVY_WEAPONS",
+			"burst": 0
+		},
+		{
+			"name": "M240 coax 7.62 mm",
+			"category": "WEAPON",
+			"count": 4,
+			"ammo": "SMALL_ARMS",
+			"burst": 20
+		},
+		{
+			"name": "AN/VRC-46",
+			"category": "RADIO",
+			"count": 3,
+			"ammo": "",
+			"burst": 0
+		},
+		{
+			"name": "AN/VRC-47",
+			"category": "RADIO",
+			"count": 1,
+			"ammo": "",
+			"burst": 0
+		}
+	],
+	"base_experience": 0.0,
+	"category_id": "us_army",
+	"doctrine": "nato_inf_1983",
+	"equipment_tags": [
+		"tanks",
+		"M60A3",
+		"MILES"
+	],
+	"stats": {
+		"attack": 0,
+		"defense": 65,
+		"spot_m": 2000,
+		"range_m": 2000,
+		"morale": 0.9,
+		"speed_kph": 48,
+		"understrength_threshold": 0.8
+	},
+	"logistics": {
+		"ammo_caps": {
+			"TANK_GUN": 252,
+			"HEAVY_WEAPONS": 3600,
+			"SMALL_ARMS": 23800
+		},
+		"ammo_low_threshold": 0.25,
+		"ammo_critical_threshold": 0.1,
+		"throughput": {},
+		"supply_transfer_rate": 10.0,
+		"fuel_transfer_rate": 10.0,
+		"supply_transfer_radius_m": 30.0
+	}
+}

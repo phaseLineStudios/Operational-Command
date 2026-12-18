@@ -1,0 +1,84 @@
+{
+	"schema_version": 1,
+	"id": "frg_pz_zug_leopard1_1983",
+	"title": "Panzerzug (Leopard 1A1A1)",
+	"role": "ARMOR",
+	"allowed_slots": [
+		"ARMOR"
+	],
+	"cost": 80,
+	"mobility": "TRACKED",
+	"size": "PLATOON",
+	"kind": "ARMOR",
+	"modifier_1": "NONE",
+	"modifier_2": "NONE",
+	"strength": 16,
+	"is_engineer": false,
+	"is_medical": false,
+	"equipment": [
+		{
+			"name": "Leopard 1A1A1",
+			"category": "VEHICLE",
+			"count": 4,
+			"ammo": "",
+			"burst": 0
+		},
+		{
+			"name": "L7A3 105 mm",
+			"category": "WEAPON",
+			"count": 4,
+			"ammo": "TANK_GUN",
+			"burst": 0
+		},
+		{
+			"name": "MG3 coax",
+			"category": "WEAPON",
+			"count": 4,
+			"ammo": "SMALL_ARMS",
+			"burst": 20
+		},
+		{
+			"name": "MG3 AA",
+			"category": "WEAPON",
+			"count": 4,
+			"ammo": "SMALL_ARMS",
+			"burst": 20
+		},
+		{
+			"name": "SEM 25",
+			"category": "RADIO",
+			"count": 4,
+			"ammo": "",
+			"burst": 0
+		}
+	],
+	"base_experience": 0.0,
+	"category_id": "frg_bw",
+	"doctrine": "nato_inf_1983",
+	"equipment_tags": [
+		"Leopard",
+		"OPFOR",
+		"MILES"
+	],
+	"stats": {
+		"attack": 0,
+		"defense": 50,
+		"spot_m": 2000,
+		"range_m": 2000,
+		"morale": 0.9,
+		"speed_kph": 65,
+		"understrength_threshold": 0.8
+	},
+	"logistics": {
+		"ammo_caps": {
+			"TANK_GUN": 220,
+			"SMALL_ARMS": 22000
+		},
+		"ammo_low_threshold": 0.25,
+		"ammo_critical_threshold": 0.1,
+		"throughput": {},
+		"supply_transfer_rate": 10.0,
+		"fuel_transfer_rate": 10.0,
+		"supply_transfer_radius_m": 30.0
+	}
+}

@@ -27,7 +27,11 @@ const SECTIONS: Array[Array] = [
 		],
 		true
 	],
-	["Logistics", ["supply_transfer_rate", "supply_transfer_radius_m", "throughput"], false],
+	[
+		"Logistics",
+		["supply_transfer_rate", "fuel_transfer_rate", "supply_transfer_radius_m", "throughput"],
+		false
+	],
 	[
 		"Advanced",
 		[

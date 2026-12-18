@@ -106,3 +106,33 @@ func test_every_unit_names_a_known_category() -> void:
 
 func test_engineer_platoon_is_an_engineer() -> void:
 	assert_bool(_load("us_11acr_58engr_pl.json").is_engineer).is_true()
+
+
+## Units written in the current format count real rounds: every weapon that fires ammunition has
+## a stock of it (else it would never run out) and every stock has a weapon or a task using it.
+func test_current_units_carry_ammunition_for_every_weapon() -> void:
+	for file in _json_files(UNITS_DIR):
+		var raw := JsonFile.read("%s/%s" % [UNITS_DIR, file])
+		if not raw.data.has(SchemaMigrator.VERSION_KEY):
+			continue  # an old file, revised unit by unit
+		var unit := _load(file)
+		var fired: Array[Ammo.Type] = []
+		for item in unit.equipment_in(EquipmentItem.Category.WEAPON):
+			if item.ammo != Ammo.Type.NONE:
+				fired.append(item.ammo)
+				(
+					assert_int(unit.ammo_caps.get(item.ammo, 0))
+					. override_failure_message(
+						"%s: %s has no %s" % [file, item.name, Ammo.type_name(item.ammo)]
+					)
+					. is_greater(0)
+				)
+		for t: Ammo.Type in unit.ammo_caps:
+			var used := t in fired or Ammo.is_engineer(t) or Ammo.is_indirect(t)
+			(
+				assert_bool(used)
+				. override_failure_message(
+					"%s carries %s nothing fires" % [file, Ammo.type_name(t)]
+				)
+				. is_true()
+			)

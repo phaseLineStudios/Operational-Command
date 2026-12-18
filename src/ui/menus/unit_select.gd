@@ -138,7 +138,7 @@ func _show_inspected() -> void:
 	var s: UnitState = plan.states[_inspected]
 	var stats: Dictionary[String, String] = {
 		"Veterancy": "Veterancy: %d" % s.experience,
-		"Attack": "Attack: %d" % t.attack,
+		"Attack": "Attack: %d" % CombatSystem.fresh_attack(t, Content.ammo_damage()),
 		"Defence": "Defence: %d" % t.defense,
 		"SpottingDistance": "Spotting Distance: %dm" % t.spot_m,
 		"EngagementRange": "Engagement Range: %dm" % t.range_m,

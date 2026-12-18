@@ -5,8 +5,9 @@ extends SimSystem
 ##
 ## A supplier's "fuel" stock refuels. A stock entry named after an ammunition type ("TANK_GUN")
 ## holds rounds of that type only; any other entry is rounds of any type. Ammunition moves by
-## weight: the transfer rate is kilograms per second ([method Ammo.round_kg]), so a tank's 105 mm
-## rounds take longer than a rifleman's cartridges.
+## weight: [member UnitData.supply_transfer_rate] is kilograms per second
+## ([method Ammo.round_kg]), so a tank's 105 mm rounds take longer than a rifleman's cartridges.
+## Fuel moves at [member UnitData.fuel_transfer_rate].
 
 ## Key of the fuel entry in [member UnitData.throughput].
 const FUEL_KEY := "fuel"
@@ -37,7 +38,8 @@ func tick(world: SimWorld, dt: float) -> void:
 		if not _can_link(l.supplier, l.receiver, l.fuel):
 			_finish(world, l)
 			continue
-		var budget := l.supplier.template.supply_transfer_rate * dt + l.carry
+		var t := l.supplier.template
+		var budget := (t.fuel_transfer_rate if l.fuel else t.supply_transfer_rate) * dt + l.carry
 		var given := _give_fuel(l, budget) if l.fuel else _give_ammo(world, l, budget)
 		l.carry = minf(budget - given, _carry_cap(l.receiver)) if not l.fuel else 0.0
 		if not _stock_left(l.supplier, l.fuel):

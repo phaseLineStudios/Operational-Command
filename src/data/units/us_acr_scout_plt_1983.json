@@ -1,0 +1,122 @@
+{
+	"schema_version": 1,
+	"id": "us_acr_scout_plt_1983",
+	"title": "Scout Platoon (M113A2 / M901 ITV)",
+	"role": "RECON",
+	"allowed_slots": [
+		"RECON"
+	],
+	"cost": 60,
+	"mobility": "TRACKED",
+	"size": "PLATOON",
+	"kind": "RECON",
+	"modifier_1": "NONE",
+	"modifier_2": "NONE",
+	"strength": 28,
+	"is_engineer": false,
+	"is_medical": false,
+	"equipment": [
+		{
+			"name": "M113A2",
+			"category": "VEHICLE",
+			"count": 4,
+			"ammo": "",
+			"burst": 0
+		},
+		{
+			"name": "M901 ITV",
+			"category": "VEHICLE",
+			"count": 2,
+			"ammo": "",
+			"burst": 0
+		},
+		{
+			"name": "M2HB .50 cal",
+			"category": "WEAPON",
+			"count": 4,
+			"ammo": "HEAVY_WEAPONS",
+			"burst": 0
+		},
+		{
+			"name": "M60 7.62 mm",
+			"category": "WEAPON",
+			"count": 6,
+			"ammo": "SMALL_ARMS",
+			"burst": 20
+		},
+		{
+			"name": "M16A1",
+			"category": "WEAPON",
+			"count": 16,
+			"ammo": "SMALL_ARMS",
+			"burst": 0
+		},
+		{
+			"name": "TOW launcher",
+			"category": "WEAPON",
+			"count": 2,
+			"ammo": "ATGM",
+			"burst": 0
+		},
+		{
+			"name": "M72 LAW",
+			"category": "WEAPON",
+			"count": 8,
+			"ammo": "AT_ROCKET",
+			"burst": 0
+		},
+		{
+			"name": "AN/VRC-46",
+			"category": "RADIO",
+			"count": 5,
+			"ammo": "",
+			"burst": 0
+		},
+		{
+			"name": "AN/VRC-47",
+			"category": "RADIO",
+			"count": 1,
+			"ammo": "",
+			"burst": 0
+		},
+		{
+			"name": "AN/PRC-77",
+			"category": "RADIO",
+			"count": 2,
+			"ammo": "",
+			"burst": 0
+		}
+	],
+	"base_experience": 0.0,
+	"category_id": "us_army",
+	"doctrine": "nato_inf_1983",
+	"equipment_tags": [
+		"scouts",
+		"M113",
+		"ITV",
+		"MILES"
+	],
+	"stats": {
+		"attack": 0,
+		"defense": 25,
+		"spot_m": 2500,
+		"range_m": 1500,
+		"morale": 0.9,
+		"speed_kph": 60,
+		"understrength_threshold": 0.8
+	},
+	"logistics": {
+		"ammo_caps": {
+			"HEAVY_WEAPONS": 8000,
+			"SMALL_ARMS": 12360,
+			"ATGM": 24,
+			"AT_ROCKET": 8
+		},
+		"ammo_low_threshold": 0.25,
+		"ammo_critical_threshold": 0.1,
+		"throughput": {},
+		"supply_transfer_rate": 10.0,
+		"fuel_transfer_rate": 10.0,
+		"supply_transfer_radius_m": 30.0
+	}
+}

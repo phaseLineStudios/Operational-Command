@@ -25,8 +25,11 @@ enum Type {
 	ARTILLERY_AP,
 	ARTILLERY_SMOKE,
 	ARTILLERY_ILLUM,
+	## Stores for one minefield (an engineer task), not one mine.
 	ENGINEER_MINE,
+	## Charges for one demolition task.
 	ENGINEER_DEMO,
+	## One bridge (an AVLB's span).
 	ENGINEER_BRIDGE,
 }
 
@@ -69,10 +72,10 @@ static func round_kg(type: Type) -> float:
 			return 13.0
 		Type.ARTILLERY_AP, Type.ARTILLERY_SMOKE, Type.ARTILLERY_ILLUM:
 			return 45.0
-		Type.ENGINEER_MINE:
-			return 14.0
-		Type.ENGINEER_DEMO:
-			return 1.0
+		Type.ENGINEER_MINE:  # one minefield task: about 50 anti-tank mines
+			return 700.0
+		Type.ENGINEER_DEMO:  # one demolition task: charges, detonators, cord
+			return 60.0
 		Type.ENGINEER_BRIDGE:
 			return 13000.0
 	return 1.0

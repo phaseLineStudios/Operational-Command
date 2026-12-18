@@ -1,0 +1,84 @@
+{
+	"schema_version": 1,
+	"id": "us_acr_troop_trains_1983",
+	"title": "Troop Trains (M548 / M49A2C)",
+	"role": "LOGI",
+	"allowed_slots": [
+		"LOGI"
+	],
+	"cost": 30,
+	"mobility": "WHEELED",
+	"size": "SECTION",
+	"kind": "SUPPLY",
+	"modifier_1": "NONE",
+	"modifier_2": "SUPPLY",
+	"strength": 10,
+	"is_engineer": false,
+	"is_medical": false,
+	"equipment": [
+		{
+			"name": "M548 cargo carrier",
+			"category": "VEHICLE",
+			"count": 2,
+			"ammo": "",
+			"burst": 0
+		},
+		{
+			"name": "M49A2C fuel tanker",
+			"category": "VEHICLE",
+			"count": 2,
+			"ammo": "",
+			"burst": 0
+		},
+		{
+			"name": "M16A1",
+			"category": "WEAPON",
+			"count": 10,
+			"ammo": "SMALL_ARMS",
+			"burst": 0
+		},
+		{
+			"name": "AN/VRC-46",
+			"category": "RADIO",
+			"count": 2,
+			"ammo": "",
+			"burst": 0
+		}
+	],
+	"base_experience": 0.0,
+	"category_id": "us_army",
+	"doctrine": "nato_inf_1983",
+	"equipment_tags": [
+		"supply",
+		"MILES"
+	],
+	"stats": {
+		"attack": 0,
+		"defense": 8,
+		"spot_m": 1000,
+		"range_m": 300,
+		"morale": 0.8,
+		"speed_kph": 40,
+		"understrength_threshold": 0.8
+	},
+	"logistics": {
+		"ammo_caps": {
+			"SMALL_ARMS": 2100
+		},
+		"ammo_low_threshold": 0.25,
+		"ammo_critical_threshold": 0.1,
+		"throughput": {
+			"fuel": 160.0,
+			"TANK_GUN": 380.0,
+			"ATGM": 24.0,
+			"HEAVY_WEAPONS": 10000.0,
+			"SMALL_ARMS": 30000.0,
+			"MORTAR_AP": 100.0,
+			"MORTAR_SMOKE": 30.0,
+			"AT_ROCKET": 16.0
+		},
+		"supply_transfer_rate": 5.0,
+		"fuel_transfer_rate": 0.2,
+		"supply_transfer_radius_m": 50.0
+	}
+}
