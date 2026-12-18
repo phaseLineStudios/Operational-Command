@@ -8,6 +8,8 @@ extends Resource
 @export_group("Situation")
 @export_multiline var enemy: String = ""
 @export_multiline var friendly: String = ""
+## Units attached to or detached from the player's force.
+@export_multiline var attachments: String = ""
 @export_multiline var terrain: String = ""
 @export_multiline var weather: String = ""
 ## Start time as written in the order, e.g. "0530 local".
@@ -20,8 +22,15 @@ extends Resource
 @export_group("Execution and admin")
 ## Concept of operations; BBCode.
 @export_multiline var execution: String = ""
+## Tasks to the player's units; BBCode.
+@export_multiline var tasks: String = ""
+## Coordinating instructions: timings, boundaries, rules of engagement; BBCode.
+@export_multiline var coordinating: String = ""
 ## Administration and logistics notes; BBCode.
 @export_multiline var admin_logi: String = ""
+## Command and signal: headquarters, succession, frequencies, call signs, recognition
+## signals; BBCode.
+@export_multiline var command_signal: String = ""
 
 @export_group("Intel board")
 ## Background texture of the intel board; empty uses the default board.
@@ -45,6 +54,7 @@ func to_dict() -> Dictionary:
 		{
 			"enemy": enemy,
 			"friendly": friendly,
+			"attachments": attachments,
 			"terrain": terrain,
 			"weather": weather,
 			"start_time": start_time,
@@ -55,7 +65,10 @@ func to_dict() -> Dictionary:
 			"objectives": objectives.map(func(o: Objective) -> Dictionary: return o.to_dict()),
 		},
 		"execution": execution,
+		"tasks": tasks,
+		"coordinating_instructions": coordinating,
 		"admin_logi": admin_logi,
+		"command_signal": command_signal,
 		"intel_board":
 		{
 			"board_texture_path": board_texture_path,
@@ -71,6 +84,7 @@ static func from_dict(r: DictReader) -> Briefing:
 	var sit := r.child("situation")
 	b.enemy = sit.string("enemy")
 	b.friendly = sit.string("friendly")
+	b.attachments = sit.string("attachments")
 	b.terrain = sit.string("terrain")
 	b.weather = sit.string("weather")
 	b.start_time = sit.string("start_time")
@@ -79,7 +93,10 @@ static func from_dict(r: DictReader) -> Briefing:
 	for o in mis.children("objectives"):
 		b.objectives.append(Objective.from_dict(o))
 	b.execution = r.string("execution")
+	b.tasks = r.string("tasks")
+	b.coordinating = r.string("coordinating_instructions")
 	b.admin_logi = r.string("admin_logi")
+	b.command_signal = r.string("command_signal")
 	var board := r.child("intel_board")
 	b.board_texture_path = board.string("board_texture_path")
 	for i in board.children("items"):

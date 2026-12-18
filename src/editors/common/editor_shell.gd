@@ -21,10 +21,14 @@ const EDITOR_THEME := preload("res://assets/themes/editor.tres")
 const NOTICE_S := 3.0
 ## Allowed ids: lower case letters, digits and underscores.
 const ID_PATTERN := "^[a-z0-9_]+$"
+const TOOLTIP_DELAY := "gui/timers/tooltip_delay_sec"
 
 ## Shells in the tree, oldest first (an editor can open another inside it); the game quits by
 ## itself again once the last one leaves.
 static var _shells: Array[EditorShell] = []
+# What the game had before the first editor opened: tooltip delay, low processor mode.
+static var _game_tooltip_delay := 0.5
+static var _game_low_processor := false
 static var _look: Theme
 
 ## Content kind edited, e.g. "terrains".
@@ -57,6 +61,8 @@ func _ready() -> void:
 	var editor := get_parent() as Control
 	if editor:
 		editor.theme = look()
+	if _shells.is_empty():
+		_enter_editing()
 	_shells.append(self)
 	get_tree().set_auto_accept_quit(false)
 	_list = CONTENT_LOAD.instantiate()
@@ -152,6 +158,17 @@ func _exit_tree() -> void:
 	_shells.erase(self)
 	if _shells.is_empty():
 		get_tree().set_auto_accept_quit(true)
+		ProjectSettings.set_setting(TOOLTIP_DELAY, _game_tooltip_delay)
+		OS.low_processor_usage_mode = _game_low_processor
+
+
+# Editors show help on hover at once, and redraw only when something changes (an editor sits
+# still most of the time; a full 4K redraw every frame cost half the frame rate).
+static func _enter_editing() -> void:
+	_game_tooltip_delay = ProjectSettings.get_setting(TOOLTIP_DELAY, 0.5)
+	_game_low_processor = OS.low_processor_usage_mode
+	ProjectSettings.set_setting(TOOLTIP_DELAY, 0.0)
+	OS.low_processor_usage_mode = true
 
 
 ## Make [param doc] the open document.
@@ -269,7 +286,11 @@ func _show_list() -> void:
 	var icon := EditorIcons.for_text(kind)
 	list.fixed_icon_size = Vector2i(16, 16)
 	for id in Content.ids(kind):
-		list.add_item(id, icon)
+		var flag: Texture2D = null  # units show their faction's flag
+		if kind == "units":
+			var faction := Content.unit_category(Content.unit(id).category_id)
+			flag = Paths.texture(faction.editor_icon_path) if faction else null
+		list.add_item(id, flag if flag else icon)
 	_list.popup_centered_ratio(0.5)
 
 

@@ -140,14 +140,72 @@ func test_weather_dialog_sets_the_start_and_undoes() -> void:
 	assert_str(_data.start_time).is_equal(ScenarioData.new().start_time)
 
 
-func test_settings_offer_the_ticked_units() -> void:
+func test_settings_save_unit_offer_supplies_and_later_sections() -> void:
+	_data.deployment.recruit_ids.assign(["missing_unit"])
 	ScenarioSettings.open(_editor)
-	var picked := ""
-	for c: Node in _windows()[-1].find_children("*", "CheckBox", true, false):
-		var check := c as CheckBox
-		if check.tooltip_text.begins_with("infantry_plt_1 "):
-			check.button_pressed = true
-			picked = "infantry_plt_1"
-	assert_str(picked).is_not_empty()
-	_windows()[-1].ok_pressed.emit()
-	assert_array(_data.deployment.recruit_ids).contains(["infantry_plt_1"])
+	var window := _windows()[-1]
+	var offer := window.find_children("*", "UnitOffer", true, false)[0] as UnitOffer
+	offer.set_offered("infantry_plt_1", true)
+	offer.set_offered("missing_unit", false)
+	_spin(window, "Small Arms rounds").value = 1200
+	_spin(window, FieldTexts.label(_data.deployment, "replacement_pool")).value = 40
+	_spin(window, FieldTexts.label(_data.deployment, "unit_points")).value = 777
+	_spin(window, FieldTexts.label(_data, "order")).value = 9
+	window.ok_pressed.emit()
+	assert_array(_data.deployment.recruit_ids).is_equal(["infantry_plt_1"])
+	assert_int(_data.deployment.ammo_pools.get(Ammo.Type.SMALL_ARMS, 0)).is_equal(1200)
+	assert_int(_data.deployment.replacement_pool).is_equal(40)
+	assert_int(_data.deployment.unit_points).is_equal(777)  # a later section
+	assert_int(_data.order).is_equal(9)  # the folded Advanced section
+
+
+# The number box in the row labelled [param text].
+func _spin(window: Control, text: String) -> SpinBox:
+	for node: Node in window.find_children("*", "Label", true, false):
+		var label := node as Label
+		if label.text != text:
+			continue
+		var row := label.get_parent()
+		for i in range(label.get_index() + 1, row.get_child_count()):
+			var spin := row.get_child(i) as SpinBox
+			if spin:
+				return spin
+	fail("no number box labelled " + text)
+	return SpinBox.new()
+
+
+func test_offer_moves_units_across() -> void:
+	var offer: UnitOffer = auto_free(UnitOffer.new())
+	offer.setup([])
+	var lists := offer.find_children("*", "ItemList", true, false)
+	var available := lists[0] as ItemList
+	var shown := available.item_count
+	assert_int(shown).is_greater(0)
+	available.select(0)
+	var id: String = available.get_item_metadata(0)
+	available.item_activated.emit(0)
+	assert_array(offer.offered()).is_equal([id])
+	assert_int(available.item_count).is_equal(shown - 1)
+	assert_int((lists[1] as ItemList).item_count).is_equal(1)
+
+
+func test_briefing_has_every_smeac_paragraph() -> void:
+	var b := Briefing.new()
+	b.attachments = "B Coy attached"
+	b.tasks = "1 Plt: seize the bridge"
+	b.coordinating = "Report phase lines"
+	b.command_signal = "HQ at the farm"
+	var back := Briefing.from_dict(DictReader.new(b.to_dict()))
+	assert_str(back.attachments + back.tasks + back.coordinating + back.command_signal).is_equal(
+		b.attachments + b.tasks + b.coordinating + b.command_signal
+	)
+	var text := ""
+	for page in TableDocuments.briefing_pages(back, null):
+		text += "\n".join(page)
+	for part: String in ["Attachments", "b. Tasks", "Coordinating", "5. COMMAND & SIGNAL"]:
+		assert_str(text).contains(part)
+
+
+func test_a_new_faction_gets_a_free_id() -> void:
+	assert_str(FactionDialog.id_for("Polish Army!")).is_equal("polish_army")
+	assert_str(FactionDialog.id_for("US Army")).is_equal("us_army_2")

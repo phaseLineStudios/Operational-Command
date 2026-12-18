@@ -8,6 +8,8 @@ signal changed
 
 ## The edited copies.
 var items: Array[Resource] = []
+## Optional picture beside each item: takes the item, returns a [Texture2D] or null.
+var icon_of := Callable()
 var _host: Control
 var _make: Callable
 var _title_of: Callable
@@ -37,6 +39,7 @@ func setup(
 	_scripts = scripts
 	_completions = completions
 	_list.custom_minimum_size.y = 120
+	_list.fixed_icon_size = Vector2i(24, 16)
 	_list.item_activated.connect(_edit)
 	add_child(_list)
 	var row := HBoxContainer.new()
@@ -57,7 +60,8 @@ func setup(
 func _refresh() -> void:
 	_list.clear()
 	for r in items:
-		_list.add_item(str(_title_of.call(r)))
+		var icon: Texture2D = icon_of.call(r) if icon_of.is_valid() else null
+		_list.add_item(str(_title_of.call(r)), icon)
 
 
 func _add() -> void:

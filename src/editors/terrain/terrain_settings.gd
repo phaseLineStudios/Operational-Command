@@ -113,9 +113,13 @@ func _init(p_editor: TerrainEditor) -> void:
 	window = WINDOW.instantiate()
 	window.visible = false
 	editor.add_child(window)
-	var slot := window.get_node("%Slot") as Control
+	var scroll := ScrollContainer.new()  # the standard dialog size; longer forms scroll
+	scroll.custom_minimum_size = FormDialog.SIZE
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	(window.get_node("%Slot") as Control).add_child(scroll)
 	var box := VBoxContainer.new()
-	slot.add_child(box)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
 	for section: Array in SECTIONS:
 		var heading: String = section[0]
 		var rows: Array = section[1]

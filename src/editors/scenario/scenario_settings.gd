@@ -7,6 +7,28 @@ extends RefCounted
 const ABOUT: Array[String] = ["title", "description", "preview_path", "difficulty", "video_path"]
 const ADVANCED: Array[String] = ["order", "map_position"]
 const TERRAIN_HELP := "The map the mission is played on. Make terrains in the terrain editor."
+## Supply sliders of the soldier and repair pools: icon, slider end, step.
+const POOL_LOOK: Dictionary[String, Array] = {
+	"replacement_pool": ["user-plus", 300, 5], "equipment_pool": ["tool", 500, 10]
+}
+## Supply sliders per ammunition: icon, slider end, step.
+const AMMO_LOOK: Dictionary[String, Array] = {
+	"SMALL_ARMS": ["crosshair", 20000, 100],
+	"HEAVY_WEAPONS": ["stack-2", 5000, 50],
+	"AUTOCANNON": ["bolt", 2000, 10],
+	"TANK_GUN": ["target", 500, 5],
+	"AT_ROCKET": ["rocket", 200, 1],
+	"ATGM": ["target-arrow", 100, 1],
+	"MORTAR_AP": ["bomb", 500, 5],
+	"MORTAR_SMOKE": ["cloud", 200, 5],
+	"MORTAR_ILLUM": ["sun-high", 200, 5],
+	"ARTILLERY_AP": ["bomb", 500, 5],
+	"ARTILLERY_SMOKE": ["cloud", 200, 5],
+	"ARTILLERY_ILLUM": ["sun-high", 200, 5],
+	"ENGINEER_MINE": ["flame", 200, 5],
+	"ENGINEER_DEMO": ["flare", 200, 5],
+	"ENGINEER_BRIDGE": ["building-bridge", 10, 1],
+}
 
 
 ## Ask for a title and terrain and open a new scenario in [param editor].
@@ -42,21 +64,18 @@ static func create(editor: ScenarioEditor) -> void:
 static func open(editor: ScenarioEditor) -> void:
 	var data := editor.doc_data()
 	var terrain := _terrain_choice(data.terrain_id)
-	var recruits: Dictionary[String, CheckBox] = {}
-	var ammo: Dictionary[Ammo.Type, SpinBox] = {}
+	var offer := UnitOffer.new()
+	var supplies: Dictionary[String, Range] = {}  # a pool's field or an ammunition name
 	var forms: Array[PropertyForm] = []  # filled below; the callback reads them on OK
 	var dialog := FormDialog.new(
 		editor,
 		"Scenario Settings",
 		func(_form: PropertyForm) -> bool:
-			var ids: Array[String] = []
-			for id in recruits:
-				if recruits[id].button_pressed:
-					ids.append(id)
 			var pools: Dictionary[Ammo.Type, int] = {}
-			for type in ammo:
-				if ammo[type].value > 0:
-					pools[type] = int(ammo[type].value)
+			for type: Ammo.Type in Ammo.Type.values():
+				var name := Ammo.type_name(type)
+				if supplies.has(name) and supplies[name].value > 0:
+					pools[type] = int(supplies[name].value)
 			var terrain_id := (
 				terrain.get_item_text(terrain.selected)
 				if terrain.selected >= 0
@@ -67,9 +86,10 @@ static func open(editor: ScenarioEditor) -> void:
 				func() -> void:
 					forms[0].apply(data)
 					forms[1].apply(data.deployment)
-					forms[2].apply(data.deployment)
-					forms[3].apply(data)
-					data.deployment.recruit_ids = ids
+					forms[2].apply(data)
+					data.deployment.recruit_ids = offer.offered()
+					data.deployment.replacement_pool = int(supplies["replacement_pool"].value)
+					data.deployment.equipment_pool = int(supplies["equipment_pool"].value)
 					data.deployment.ammo_pools = pools
 					data.terrain_id = terrain_id
 			)
@@ -79,62 +99,73 @@ static func open(editor: ScenarioEditor) -> void:
 	dialog.form.build(data, ABOUT)
 	dialog.form.add_field("Terrain", TERRAIN_HELP, terrain)
 	var deployment := dialog.add_section("Unit selection", data.deployment, ["unit_points"])
-	_recruits(deployment.get_parent() as Container, data.deployment.recruit_ids, recruits)
-	var supplies := dialog.add_section(
-		"Supplies before the mission",
-		data.deployment,
-		["replacement_pool", "equipment_pool"],
-		false
-	)
+	offer.setup(data.deployment.recruit_ids)
+	deployment.get_parent().add_child(offer)
+	var stock := FoldSection.add(dialog.box, "Supplies before the mission", false).body
+	var d := data.deployment
+	for prop: String in POOL_LOOK:
+		var value: float = d.get(prop)
+		supplies[prop] = _supply(
+			stock, POOL_LOOK[prop], FieldTexts.label(d, prop), FieldTexts.help(d, prop), value
+		)
 	for type: Ammo.Type in Ammo.Type.values():
 		if type == Ammo.Type.NONE:
 			continue
-		var spin := SpinBox.new()
-		spin.max_value = 100000
-		spin.value = data.deployment.ammo_pools.get(type, 0)
-		var name := ScenarioEdits.label(Ammo.Type.keys(), type + 1)
-		supplies.add_field("%s rounds" % name, "Ammunition of this kind for resupply.", spin)
-		ammo[type] = spin
+		var name := Ammo.type_name(type)
+		var have: float = d.ammo_pools.get(type, 0)
+		var look: Array = AMMO_LOOK.get(name, ["package", 500, 10])
+		supplies[name] = _supply(
+			stock,
+			look,
+			"%s rounds" % name.capitalize(),
+			"Ammunition of this kind for resupply before the mission.",
+			have
+		)
 	dialog.add_section(ScenarioDialogs.ADVANCED, data, ADVANCED, false)
 	forms.append(dialog.form)
 	forms.append_array(dialog.sections)
 	dialog.show()
 
 
-# The units the player may pick, as a box per unit under [param box]; [param boxes] gets them
-# by unit id.
-static func _recruits(box: Container, picked: Array[String], boxes: Dictionary) -> void:
-	var title := Label.new()
-	title.text = "Units the player may pick"
-	title.tooltip_text = "Ticked units are offered at unit selection."
-	title.mouse_filter = Control.MOUSE_FILTER_PASS
-	box.add_child(title)
-	var filter := LineEdit.new()
-	filter.placeholder_text = "Filter by name"
-	filter.clear_button_enabled = true
-	box.add_child(filter)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = 200
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
-	box.add_child(scroll)
-	var units := Content.all_units()
-	units.sort_custom(func(a: UnitData, b: UnitData) -> bool: return a.title < b.title)
-	for u in units:
-		var check := CheckBox.new()
-		check.text = u.title
-		check.tooltip_text = "%s (%s, %d points)" % [u.id, u.role, u.cost]
-		check.button_pressed = u.id in picked
-		list.add_child(check)
-		boxes[u.id] = check
-	filter.text_changed.connect(
-		func(text: String) -> void:
-			for c: Node in list.get_children():
-				var check := c as CheckBox
-				check.visible = text == "" or check.text.containsn(text)
-	)
+# A supply row in [param box]: icon, name, slider and number; [param look] is the icon, the
+# slider's end (typing more is fine) and its step. Returns the value's range.
+static func _supply(
+	box: Container, look: Array, title: String, help: String, value: float
+) -> Range:
+	var icon: String = look[0]
+	var most: float = look[1]
+	var step: float = look[2]
+	var row := HBoxContainer.new()
+	row.tooltip_text = help
+	var picture := TextureRect.new()
+	picture.texture = EditorIcons.named(icon)
+	picture.custom_minimum_size = Vector2(16, 16)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(picture)
+	var label := Label.new()
+	label.text = title
+	label.theme_type_variation = &"DimLabel"
+	label.custom_minimum_size.x = PropertyForm.LABEL_WIDTH
+	label.tooltip_text = help
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.tooltip_text = help
+	row.add_child(slider)
+	var spin := SpinBox.new()
+	spin.custom_minimum_size.x = 120
+	slider.share(spin)  # one value, two faces; the slider's limits win, so set them after
+	spin.max_value = most
+	spin.step = step
+	spin.allow_greater = true
+	spin.value = value
+	row.add_child(spin)
+	box.add_child(row)
+	return spin
 
 
 static func _terrain_choice(current: String) -> OptionButton:

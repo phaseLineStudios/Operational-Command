@@ -90,7 +90,7 @@ func _build_units() -> void:
 	_category = OptionButton.new()
 	_categories = Content.all_unit_categories()
 	for c in _categories:
-		_category.add_item(c.title)
+		_category.add_icon_item(Paths.texture(c.editor_icon_path), c.title)
 	_category.item_selected.connect(refresh.unbind(1))
 	box.add_child(_category)
 	_search = LineEdit.new()

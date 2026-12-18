@@ -14,3 +14,10 @@ func test_brush_swatches_show_the_brush() -> void:
 	var middle := img.get_pixel(TerrainTool.SWATCH.x / 2, TerrainTool.SWATCH.y / 2)
 	assert_bool(middle.is_equal_approx(TerrainTool.PAPER)).is_false()
 	assert_object(TerrainTool.swatch(road)).is_same(TerrainTool.swatch(road))
+
+
+func test_a_menu_has_a_backdrop_so_its_hover_text_shows() -> void:
+	var button: MenuButton = auto_free(MenuButton.new())
+	EditorIcons.menu(button, ["Open"], func(_i: int) -> void: pass)
+	assert_bool(button.flat).is_false()
+	assert_object(button.get_popup().get_item_icon(0)).is_not_null()

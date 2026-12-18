@@ -47,12 +47,21 @@ const TEXTS: Dictionary[String, Array] = {
 	"Briefing.title": ["Operation name", "Heading of the briefing, e.g. OPERATION IRON BRIDGE."],
 	"enemy": ["Enemy forces", "What is known about the enemy: strength, positions, intent."],
 	"friendly": ["Friendly forces", "Who else is around and what they are doing."],
+	"attachments":
+	["Attachments", "Units attached to the player's force or taken away from it, and when."],
 	"terrain": ["Terrain", "The ground: rivers, woods, high ground, roads."],
 	"weather": ["Weather", "Weather as the briefing officer tells it."],
 	"Briefing.start_time": ["H-hour", "Start time as written in the order, e.g. 0530 local."],
 	"mission": ["Mission", "The task in one or two sentences: who, what, where, why."],
-	"execution": ["Execution", "How the mission should be carried out. BBCode allowed."],
-	"admin_logi": ["Supply and admin", "Ammunition, fuel, medical and other notes."],
+	"execution": ["Concept", "The plan in outline: how the mission will be carried out."],
+	"tasks": ["Tasks", "What each of the player's units is to do."],
+	"coordinating": ["Coordinating", "Timings, boundaries, rules of engagement, reports to send."],
+	"admin_logi": ["Admin and logistics", "Ammunition, fuel, medical, prisoners, transport."],
+	"command_signal":
+	[
+		"Command and signal",
+		"Where the headquarters is, who takes over, frequencies, call signs, recognition signals."
+	],
 	"board_texture_path": ["Board picture", "Background of the intel board; none for the default."],
 	"success": ["Success when", "What counts as done, as the player reads it."],
 	"score": ["Points", "Score awarded when the objective is completed."],

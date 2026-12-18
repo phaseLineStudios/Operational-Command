@@ -11,6 +11,7 @@ const FOR_TEXT: Dictionary[String, String] = {
 	"ADD": "plus",
 	"NEW": "file-plus",
 	"EDIT": "pencil",
+	"FACTIONS": "flag",
 	"DELETE": "trash",
 	"REMOVE": "trash",
 	"CHOOSE": "folder-open",
@@ -70,7 +71,9 @@ const FOR_TEXT: Dictionary[String, String] = {
 	"SITUATION": "binoculars",
 	"MISSION": "target",
 	"OBJECTIVES": "flag",
-	"EXECUTION AND SUPPLY": "route",
+	"EXECUTION": "route",
+	"ADMIN AND LOGISTICS": "truck",
+	"COMMAND AND SIGNAL": "microphone",
 	"INTEL BOARD": "pin",
 	"AREA": "shape",
 	"SCRIPTS": "code",
@@ -111,6 +114,7 @@ static func decorate(button: Button) -> Button:
 ## Fill the menu of [param button] with [param items] (with their icons); [param pressed] gets
 ## the item's index.
 static func menu(button: MenuButton, items: Array[String], pressed: Callable) -> void:
+	button.flat = false  # flat: no hover backdrop, so the dark hover text would vanish
 	var popup := button.get_popup()
 	for i in items.size():
 		var icon := for_text(items[i])

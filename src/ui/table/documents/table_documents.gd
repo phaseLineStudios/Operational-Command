@@ -90,8 +90,9 @@ func add_transcript(speaker: String, text: String) -> void:
 	_draw_transcript()
 
 
-## The briefing as FRAGO pages: situation, mission with objective states (all pending when
-## [param objectives] is null, before the mission), execution and admin.
+## The briefing as FRAGO pages in the five paragraphs (SMEAC): situation, mission with
+## objective states (all pending when [param objectives] is null, before the mission),
+## execution, admin and logistics, command and signal.
 static func briefing_pages(b: Briefing, objectives: MissionObjectives) -> Array[PackedStringArray]:
 	if b == null:
 		return [PackedStringArray(["[center][b]NO BRIEFING AVAILABLE[/b][/center]"])]
@@ -102,8 +103,9 @@ static func briefing_pages(b: Briefing, objectives: MissionObjectives) -> Array[
 	for part: Array in [
 		["a. Enemy Forces", b.enemy],
 		["b. Friendly Forces", b.friendly],
-		["c. Terrain", b.terrain],
-		["d. Weather", b.weather]
+		["c. Attachments and Detachments", b.attachments],
+		["d. Terrain", b.terrain],
+		["e. Weather", b.weather]
 	]:
 		if part[1] != "":
 			situation.append("[b]%s:[/b]\n%s\n" % part)
@@ -116,8 +118,13 @@ static func briefing_pages(b: Briefing, objectives: MissionObjectives) -> Array[
 			var state := objectives.state(o.id) if objectives else MissionObjectives.State.PENDING
 			mission.append("%s %s" % [OBJECTIVE_MARKS[state], o.title])
 	var execution := PackedStringArray(["[b]3. EXECUTION[/b]\n"])
-	if b.execution != "":
-		execution.append(b.execution + "\n")
+	for part: Array in [
+		["a. Concept of Operations", b.execution],
+		["b. Tasks", b.tasks],
+		["c. Coordinating Instructions", b.coordinating]
+	]:
+		if part[1] != "":
+			execution.append("[b]%s:[/b]\n%s\n" % part)
 	var pages: Array[PackedStringArray] = [situation, mission, execution]
 	var h_hour := "[b]H-Hour:[/b] %s" % b.start_time if b.start_time != "" else ""
 	if b.admin_logi != "":
@@ -129,6 +136,8 @@ static func briefing_pages(b: Briefing, objectives: MissionObjectives) -> Array[
 		pages.append(admin)
 	elif h_hour != "":
 		execution.append(h_hour)
+	if b.command_signal != "":
+		pages.append(PackedStringArray(["[b]5. COMMAND & SIGNAL[/b]\n", b.command_signal + "\n"]))
 	return pages
 
 

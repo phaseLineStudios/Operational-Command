@@ -147,7 +147,9 @@ func briefing() -> void:
 			return true
 	)
 	dialog.form.build(brief, ["title", "start_time"])
-	dialog.add_section("Situation", brief, ["enemy", "friendly", "terrain", "weather"])
+	dialog.add_section(
+		"Situation", brief, ["enemy", "friendly", "attachments", "terrain", "weather"]
+	)
 	var mission := dialog.add_section("Mission", brief, ["mission"])
 	EditorShell.section(mission.get_parent() as Container, "Objectives")
 	objectives.setup(
@@ -158,7 +160,9 @@ func briefing() -> void:
 		["id", "title", "success", "score"]
 	)
 	mission.get_parent().add_child(objectives)
-	dialog.add_section("Execution and supply", brief, ["execution", "admin_logi"])
+	dialog.add_section("Execution", brief, ["execution", "tasks", "coordinating"])
+	dialog.add_section("Admin and logistics", brief, ["admin_logi"])
+	dialog.add_section("Command and signal", brief, ["command_signal"])
 	var board := dialog.add_section("Intel board", brief, ["board_texture_path"], false)
 	intel.setup(
 		editor,

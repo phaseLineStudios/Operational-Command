@@ -52,7 +52,6 @@ var _forms: Array[PropertyForm] = []
 var _equipment: ResourceListField
 var _ammo: Dictionary[Ammo.Type, SpinBox] = {}
 var _category: OptionButton
-var _categories: Array[UnitCategory] = []
 var _rebuilding := false
 
 @onready var shell: EditorShell = $Shell
@@ -65,7 +64,6 @@ func _ready() -> void:
 	if not embedded:
 		Audio.stop_music()
 	EditorIcons.menu(%File as MenuButton, ["New", "Open", "Save", "Save As", "Exit"], _on_file)
-	_categories = Content.all_unit_categories()
 	shell.opened.connect(_on_opened)
 	shell.open_document(doc if doc else EditorDocument.new("units", new_unit()))
 
@@ -131,9 +129,16 @@ func _build() -> void:
 	_forms.clear()
 	var u := unit()
 	var top := _form(_fields, u, ["title"])
-	_category = _category_choice(u.category_id)
+	_category = FactionDialog.choice(u.category_id)
 	_category.item_selected.connect(_on_category)
-	top.add_field("Faction", "The army it belongs to; groups units in lists.", _category)
+	var faction := HBoxContainer.new()
+	faction.add_child(_category)
+	var factions := Button.new()
+	factions.text = "Factions..."
+	factions.tooltip_text = "Add, rename or delete factions and change their flags."
+	factions.pressed.connect(FactionDialog.open.bind(self, _build))
+	faction.add_child(EditorIcons.decorate(factions))
+	top.add_field("Faction", "The army it belongs to; groups units in lists.", faction)
 	for section: Array in SECTIONS:
 		var heading: String = section[0]
 		var open: bool = was_open.get(heading.to_upper(), section[2])
@@ -183,26 +188,17 @@ func _build_supplies(u: UnitData, was_open: Dictionary[String, bool]) -> void:
 	carried.body.add_child(grid)
 
 
-func _category_choice(current: String) -> OptionButton:
-	var option := OptionButton.new()
-	for c in _categories:
-		option.add_item(c.title)
-		if c.id == current:
-			option.select(option.item_count - 1)
-	return option
-
-
 ## Ask for the essentials of a new unit (name, type, echelon, movement) and open it.
 func ask_new() -> void:
 	var u := new_unit()
-	var category := _category_choice(u.category_id)
+	var category := FactionDialog.choice(u.category_id)
 	var dialog := FormDialog.new(
 		self,
 		"New Unit",
 		func(form: PropertyForm) -> bool:
 			form.apply(u)
 			if category.selected >= 0:
-				u.category_id = _categories[category.selected].id
+				u.category_id = category.get_item_metadata(category.selected)
 			shell.open_document(EditorDocument.new("units", u))
 			return true
 	)
@@ -240,7 +236,7 @@ func _on_field(prop: String, form: PropertyForm) -> void:
 
 
 func _on_category(i: int) -> void:
-	var id := _categories[i].id
+	var id: String = _category.get_item_metadata(i)
 	_change("Edit Category", func(u: UnitData) -> void: u.category_id = id, false)
 
 
