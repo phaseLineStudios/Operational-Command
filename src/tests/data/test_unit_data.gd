@@ -3,8 +3,8 @@ extends GdUnitTestSuite
 const UNITS_DIR := "res://data/units"
 
 
-func _load(file: String) -> UnitData:
-	var result := DataFile.read("%s/%s" % [UNITS_DIR, file], UnitData.migrator())
+func _load(file: String, dir := UNITS_DIR) -> UnitData:
+	var result := DataFile.read("%s/%s" % [dir, file], UnitData.migrator())
 	assert_str(result.error).is_empty()
 	var unit := UnitData.from_dict(result.reader)
 	assert_array(result.reader.issues).is_empty()
@@ -60,7 +60,7 @@ func test_legacy_equipment_maps_count_and_ammo() -> void:
 
 
 func test_flat_equipment_keys_are_dropped_like_the_old_loader() -> void:
-	var hw := _load("heavy_weapons_plt_1.json")
+	var hw := _load("heavy_weapons_plt_1.json", "res://tests/data/legacy")
 	assert_array(hw.equipment).is_empty()
 
 

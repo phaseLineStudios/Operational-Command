@@ -1,10 +1,12 @@
 extends GdUnitTestSuite
 
 const DIR := "res://data/scenarios"
+## Old-format scenarios kept only to test loading them.
+const LEGACY := "res://tests/data/legacy"
 
 
-func _load(file: String) -> ScenarioData:
-	var result := DataFile.read("%s/%s" % [DIR, file], ScenarioData.migrator())
+func _load(file: String, dir := DIR) -> ScenarioData:
+	var result := DataFile.read("%s/%s" % [dir, file], ScenarioData.migrator())
 	assert_str(result.error).is_empty()
 	var scenario := ScenarioData.from_dict(result.reader)
 	assert_array(result.reader.issues).is_empty()
@@ -65,7 +67,7 @@ func test_crested_cap_details() -> void:
 
 
 func test_rhine_bridge_tasks_keep_params() -> void:
-	var s := _load("Rhine_Bridge.json")
+	var s := _load("Rhine_Bridge.json", LEGACY)
 	var defend: Array = s.tasks.filter(func(t: ScenarioTask) -> bool: return t is DefendTask)
 	assert_int(defend.size()).is_greater(0)
 	assert_float((defend[0] as DefendTask).radius_m).is_equal(100.0)
@@ -73,7 +75,7 @@ func test_rhine_bridge_tasks_keep_params() -> void:
 
 
 func test_terrain_path_becomes_terrain_id() -> void:
-	assert_str(_load("us_border_probe.json").terrain_id).is_equal("fulda_gap")
+	assert_str(_load("us_border_probe.json", LEGACY).terrain_id).is_equal("fulda_gap")
 
 
 func test_flat_layout_keeps_slots() -> void:

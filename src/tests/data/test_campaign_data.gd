@@ -21,9 +21,7 @@ func test_every_campaign_file_loads_and_round_trips() -> void:
 func test_scenarios_key_is_renamed() -> void:
 	var result := DataFile.read(DIR + "/nato_1985_west_ger.json", CampaignData.migrator())
 	var campaign := CampaignData.from_dict(result.reader)
-	assert_array(campaign.scenario_ids).is_equal(
-		["us_crested_cap", "Rhine_Bridge", "us_border_probe"]
-	)
+	assert_array(campaign.scenario_ids).is_equal(["us_crested_cap"])
 	assert_int(campaign.order).is_equal(0)
 
 

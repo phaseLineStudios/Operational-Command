@@ -41,7 +41,8 @@ func test_campaign_select_offers_saves_only_when_there_are_some() -> void:
 
 
 func test_mission_select_pins_the_open_missions() -> void:
-	var nato := Content.campaign("nato_1985_west_ger")
+	var nato := Content.campaign("nato_1985_west_ger").duplicate() as CampaignData
+	nato.scenario_ids = ["us_crested_cap", "berlin_airlift"]  # two missions, the second locked
 	Session.campaign = nato
 	Session.save = CampaignSave.new()
 	var pins := await _pins()

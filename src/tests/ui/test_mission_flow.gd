@@ -128,5 +128,5 @@ func test_the_unit_selection_is_kept_until_a_mission_ends() -> void:
 	var plan := Session.plan()
 	plan.replacement_pool = 0
 	assert_object(Session.plan()).is_same(plan)
-	Session.scenario = Content.scenario("Rhine_Bridge")
+	Session.scenario = Content.scenario("berlin_airlift")
 	assert_object(Session.plan()).is_not_same(plan)

@@ -26,16 +26,16 @@ func after_test() -> void:
 
 func test_missions_are_added_ordered_and_removed_with_undo() -> void:
 	_editor.add_mission("us_crested_cap")
-	_editor.add_mission("us_border_probe")
+	_editor.add_mission("berlin_airlift")
 	_editor.add_mission("us_crested_cap")
-	assert_array(_editor.campaign().scenario_ids).is_equal(["us_crested_cap", "us_border_probe"])
+	assert_array(_editor.campaign().scenario_ids).is_equal(["us_crested_cap", "berlin_airlift"])
 	_editor.move_mission(1, -1)
-	assert_array(_editor.campaign().scenario_ids).is_equal(["us_border_probe", "us_crested_cap"])
+	assert_array(_editor.campaign().scenario_ids).is_equal(["berlin_airlift", "us_crested_cap"])
 	_editor.remove_mission(0)
 	assert_array(_editor.campaign().scenario_ids).is_equal(["us_crested_cap"])
 	_editor.doc.history.undo()
 	_editor.doc.history.undo()
-	assert_array(_editor.campaign().scenario_ids).is_equal(["us_crested_cap", "us_border_probe"])
+	assert_array(_editor.campaign().scenario_ids).is_equal(["us_crested_cap", "berlin_airlift"])
 
 
 func test_pins_and_subtitles_are_saved_into_the_missions() -> void:

@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 
 ## Scenarios still scripted in the old language; they are being rewritten. Take a scenario
 ## off this list once its scripts are in the new language.
-const AWAITING_REWRITE: Array[String] = ["Rhine_Bridge", "us_border_probe", "us_crested_cap"]
+const AWAITING_REWRITE: Array[String] = ["us_crested_cap"]
 
 
 func test_every_scenario_script_loads() -> void:
