@@ -1,0 +1,122 @@
+extends GdUnitTestSuite
+
+var _area := TerrainImport.new(Vector2(10.0, 50.0), Vector2i(2000, 2000))
+
+
+func test_utm_matches_known_grid_references() -> void:
+	# the Washington Monument: MGRS 18S UJ 23487 06483
+	var monument := TerrainImport.utm(Vector2(-77.0352, 38.8895))
+	assert_str(monument["zone"]).is_equal("18S")
+	assert_str(monument["square"]).is_equal("UJ")
+	assert_float(monument["easting"]).is_equal_approx(323487.0, 5.0)
+	assert_float(monument["northing"]).is_equal_approx(4306483.0, 5.0)
+	var fulda := TerrainImport.utm(Vector2(9.70, 50.55))
+	assert_str(fulda["zone"] + fulda["square"]).is_equal("32UNB")
+
+
+func test_tile_positions_round_trip() -> void:
+	assert_vector(TerrainImport.tile_at(Vector2.ZERO, 1)).is_equal_approx(
+		Vector2.ONE, Vector2.ONE * 1e-5
+	)
+	var geo := Vector2(9.7, 50.55)
+	var back := TerrainImport.geo_at(TerrainImport.tile_at(geo, 13), 13)
+	assert_vector(back).is_equal_approx(geo, Vector2.ONE * 1e-4)
+	assert_vector(_area.to_map(_area.to_geo(Vector2(1234, 567)))).is_equal_approx(
+		Vector2(1234, 567), Vector2.ONE * 0.5
+	)
+
+
+func test_heights_come_from_the_tiles() -> void:
+	var tile := Image.create_empty(256, 256, false, Image.FORMAT_RGB8)
+	tile.fill(Color8(129, 244, 0))  # 129 * 256 + 244 - 32768 = 500 m
+	var tiles: Dictionary[Vector2i, Image] = {}
+	for key in _area.height_tiles():
+		tiles[key] = tile
+	var data := _area.build("Test", tiles, {})
+	assert_vector(Vector2(data.elevation.get_size())).is_equal(Vector2(data.elevation_size()))
+	assert_float(data.elevation.get_pixel(50, 50).r).is_equal_approx(500.0, 0.01)
+	assert_int(data.contour_interval_m).is_equal(10)
+	assert_str(data.grid_zone).is_equal("32U")
+
+
+func test_osm_features_become_clipped_terrain_features() -> void:
+	var data := TerrainData.new()
+	var osm := {
+		"elements":
+		[
+			_way(
+				{"highway": "primary"},
+				[Vector2(-500, 1000), Vector2(1000, 1000), Vector2(1000, 1500)]
+			),
+			_way({"highway": "footway"}, [Vector2(100, 100), Vector2(200, 200)]),
+			_way({"waterway": "stream"}, [Vector2(3000, 3000), Vector2(4000, 3000)]),
+			{
+				"type": "relation",
+				"tags": {"type": "multipolygon", "landuse": "forest"},
+				"members":
+				[
+					_member([Vector2(200, 200), Vector2(600, 200), Vector2(600, 600)]),
+					_member([Vector2(200, 200), Vector2(200, 600), Vector2(600, 600)]),
+				],
+			},
+			_node({"place": "village", "name": "Testdorf"}, Vector2(1000, 300)),
+			_node({"amenity": "school"}, Vector2(100, 100)),
+		]
+	}
+	OsmFeatures.add_to(data, osm, _area)
+	assert_int(data.lines.size()).is_equal(1)
+	var road := data.lines[0]
+	assert_str(road.brush_id).is_equal("primary_road")
+	assert_float(road.width_px).is_equal(10.0)
+	assert_float(road.points[0].x).is_equal_approx(0.0, 0.5)
+	assert_int(data.surfaces.size()).is_equal(1)
+	assert_str(data.surfaces[0].brush_id).is_equal("woodland")
+	assert_float(_polygon_area(data.surfaces[0].points)).is_equal_approx(160000.0, 200.0)
+	assert_int(data.labels.size()).is_equal(1)
+	assert_str(data.labels[0].text).is_equal("Testdorf")
+	assert_int(data.labels[0].size).is_equal(24)
+	assert_int(data.points.size()).is_equal(1)
+	assert_str(data.points[0].brush_id).is_equal("school")
+
+
+func test_simplify_drops_points_on_a_straight_run() -> void:
+	var line := PackedVector2Array(
+		[Vector2(0, 0), Vector2(50, 0.5), Vector2(100, 0), Vector2(100, 80)]
+	)
+	assert_array(Array(OsmFeatures.simplify(line, 2.0))).is_equal(
+		[Vector2(0, 0), Vector2(100, 0), Vector2(100, 80)]
+	)
+
+
+func test_query_asks_for_the_tables_in_the_box() -> void:
+	var q := OsmFeatures.query(Vector2(9.5, 50.4), Vector2(9.8, 50.6))
+	assert_str(q).contains('way["highway"~"^(motorway|trunk|')
+	assert_str(q).contains("(50.400002,9.500000,50.599998,9.800000)")  # south, west, north, east
+	assert_str(q).ends_with("out geom;")
+
+
+func _geo(map_m: Vector2) -> Dictionary:
+	var g := _area.to_geo(map_m)
+	return {"lat": g.y, "lon": g.x}
+
+
+func _way(tags: Dictionary, points: Array[Vector2]) -> Dictionary:
+	return {"type": "way", "tags": tags, "geometry": points.map(_geo)}
+
+
+func _member(points: Array[Vector2]) -> Dictionary:
+	return {"type": "way", "role": "outer", "geometry": points.map(_geo)}
+
+
+func _node(tags: Dictionary, at: Vector2) -> Dictionary:
+	var e := _geo(at)
+	e["type"] = "node"
+	e["tags"] = tags
+	return e
+
+
+static func _polygon_area(points: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in points.size():
+		sum += points[i].cross(points[(i + 1) % points.size()])
+	return absf(sum) * 0.5

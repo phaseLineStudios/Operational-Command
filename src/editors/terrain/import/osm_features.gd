@@ -1,0 +1,254 @@
+class_name OsmFeatures
+extends RefCounted
+## OpenStreetMap features for an imported terrain: the Overpass query ([method query]) and the
+## answer turned into terrain lines, areas, symbols and place names ([method add_to]), clipped to
+## the sheet. The tables below (OSM key -> value -> brush id) drive both.
+
+## Linear features (ways).
+const LINES := {
+	"highway":
+	{
+		"motorway": "divided_highway",
+		"trunk": "divided_highway",
+		"primary": "primary_road",
+		"secondary": "primary_road",
+		"tertiary": "secondary_road",
+		"unclassified": "secondary_road",
+		"track": "trail",
+	},
+	"railway": {"rail": "railway"},
+	"power": {"line": "powerline"},
+	"waterway":
+	{
+		"river": "perennial_stream",
+		"canal": "perennial_stream",
+		"stream": "creek",
+		"ditch": "intermittent_stream",
+		"drain": "intermittent_stream",
+	},
+	"aeroway": {"runway": "runway"},
+}
+## Area features (closed ways and multipolygons).
+const AREAS := {
+	"natural": {"wood": "woodland", "scrub": "brushland", "wetland": "marsh", "water": "water"},
+	"landuse":
+	{
+		"forest": "woodland",
+		"reservoir": "water",
+		"residential": "populated_sparse",
+		"commercial": "populated_area",
+		"industrial": "populated_area",
+		"retail": "populated_area",
+		"orchard": "orchard",
+		"vineyard": "vineyard",
+		"cemetery": "cemetery",
+	},
+}
+## Map symbols (nodes, or the middle of a way or multipolygon).
+const POINTS := {
+	"amenity": {"place_of_worship": "church", "hospital": "hospital", "school": "school"},
+	"man_made": {"tower": "tower", "mast": "tower"},
+	"landuse": {"quarry": "quarry"},
+	"power": {"substation": "substation"},
+}
+## Place names printed, by OSM place kind: label size in pixels.
+const PLACES := {"city": 48, "town": 36, "village": 24, "hamlet": 16}
+## Drawn width of road lines (others use their brush's width).
+const LINE_WIDTH_PX := {
+	"divided_highway": 14.0,
+	"primary_road": 10.0,
+	"secondary_road": 4.0,
+	"loose_surface_road": 3.0,
+	"trail": 1.5,
+}
+## Points closer to a straight run than this are dropped, in metres.
+const SIMPLIFY_M := 2.0
+
+
+## The Overpass query for everything the tables name between [param south_west] and
+## [param north_east] (longitude, latitude).
+static func query(south_west: Vector2, north_east: Vector2) -> String:
+	var bbox := "(%.6f,%.6f,%.6f,%.6f)" % [south_west.y, south_west.x, north_east.y, north_east.x]
+	var parts := PackedStringArray()
+	for pair: Array in [
+		[LINES, "way"], [AREAS, "nwr"], [POINTS, "nwr"], [{"place": PLACES}, "node"]
+	]:
+		var table: Dictionary = pair[0]
+		for key: String in table:
+			var values: Dictionary = table[key]
+			parts.append('%s["%s"~"^(%s)$"]%s;' % [pair[1], key, "|".join(values.keys()), bbox])
+	return "[out:json][timeout:180];(%s);out geom;" % "".join(parts)
+
+
+## Add the features of [param osm] (Overpass JSON) inside [param area] to [param data].
+static func add_to(data: TerrainData, osm: Dictionary, area: TerrainImport) -> void:
+	var sheet := PackedVector2Array(
+		[Vector2.ZERO, Vector2(area.size_m.x, 0), Vector2(area.size_m), Vector2(0, area.size_m.y)]
+	)
+	var bounds := Rect2(Vector2.ZERO, Vector2(area.size_m))
+	var elements: Array = osm.get("elements", [])
+	for e: Dictionary in elements:
+		var tags: Dictionary = e.get("tags", {})
+		var kind: String = e.get("type", "")
+		var shapes := _shapes(e, area)
+		if shapes.is_empty() or shapes[0].is_empty():
+			continue
+		var place: String = tags.get("place", "")
+		if kind == "node" and PLACES.has(place) and tags.has("name"):
+			if bounds.has_point(shapes[0][0]):
+				var label := TerrainLabel.new()
+				label.id = data.labels.size() + 1
+				label.text = tags["name"]
+				label.pos = shapes[0][0]
+				label.size = PLACES[place]
+				data.labels.append(label)
+			continue
+		var brush := _brush(POINTS, tags)
+		if brush != "":
+			var at := _middle(shapes[0])
+			if bounds.has_point(at):
+				var point := TerrainPoint.new()
+				point.id = data.points.size() + 1
+				point.brush_id = brush
+				point.pos = at
+				data.points.append(point)
+			continue
+		brush = _brush(AREAS, tags)
+		if brush != "" and kind != "node":
+			for ring in shapes:
+				if ring.size() < 4 or ring[0] != ring[-1]:
+					continue
+				for part in Geometry2D.intersect_polygons(simplify(ring, SIMPLIFY_M), sheet):
+					var surface := TerrainSurface.new()
+					surface.id = data.surfaces.size() + 1
+					surface.brush_id = brush
+					surface.points = part
+					data.surfaces.append(surface)
+			continue
+		brush = _line_brush(tags)
+		if brush != "" and kind == "way":
+			for part in Geometry2D.intersect_polyline_with_polygon(
+				simplify(shapes[0], SIMPLIFY_M), sheet
+			):
+				var line := TerrainLine.new()
+				line.id = data.lines.size() + 1
+				line.brush_id = brush
+				line.points = part
+				line.width_px = LINE_WIDTH_PX.get(brush, 0.0)
+				data.lines.append(line)
+
+
+## Join open [param parts] end to end into closed rings (a multipolygon's outline is often
+## split over several ways). A ring that cannot be closed is closed straight.
+static func rings(parts: Array[PackedVector2Array]) -> Array[PackedVector2Array]:
+	var open := parts.duplicate()
+	var out: Array[PackedVector2Array] = []
+	while not open.is_empty():
+		var ring: PackedVector2Array = open.pop_back()
+		var grew := true
+		while grew and ring[0] != ring[-1]:
+			grew = false
+			for i in open.size():
+				var part: PackedVector2Array = open[i]
+				if part[-1] == ring[-1]:
+					part = part.duplicate()
+					part.reverse()
+				elif part[0] != ring[-1]:
+					continue
+				ring.append_array(part.slice(1))
+				open.remove_at(i)
+				grew = true
+				break
+		if ring[0] != ring[-1]:
+			ring.append(ring[0])
+		if ring.size() >= 4:
+			out.append(ring)
+	return out
+
+
+## [param points] with every point dropped that lies within [param tolerance] of the straight
+## run past it (Douglas-Peucker).
+static func simplify(points: PackedVector2Array, tolerance: float) -> PackedVector2Array:
+	if points.size() < 3:
+		return points
+	var keep := PackedByteArray()
+	keep.resize(points.size())
+	keep[0] = 1
+	keep[-1] = 1
+	var spans: Array[Vector2i] = [Vector2i(0, points.size() - 1)]
+	while not spans.is_empty():
+		var span: Vector2i = spans.pop_back()
+		var far := -1
+		var most := tolerance
+		for i in range(span.x + 1, span.y):
+			var on := Geometry2D.get_closest_point_to_segment(
+				points[i], points[span.x], points[span.y]
+			)
+			if on.distance_to(points[i]) > most:
+				most = on.distance_to(points[i])
+				far = i
+		if far >= 0:
+			keep[far] = 1
+			spans.append(Vector2i(span.x, far))
+			spans.append(Vector2i(far, span.y))
+	var out := PackedVector2Array()
+	for i in points.size():
+		if keep[i] == 1:
+			out.append(points[i])
+	return out
+
+
+## The outlines of element [param e] in map metres: one point for a node, the way's line, or a
+## multipolygon's outer rings.
+static func _shapes(e: Dictionary, area: TerrainImport) -> Array[PackedVector2Array]:
+	if e.get("type") == "node":
+		return [PackedVector2Array([area.to_map(_geo(e))])]
+	if e.get("type") == "way":
+		return [_line(e.get("geometry", []), area)]
+	var outer: Array[PackedVector2Array] = []
+	var members: Array = e.get("members", [])
+	for m: Dictionary in members:
+		if m.get("type") == "way" and m.get("role", "outer") in ["outer", ""]:
+			var part := _line(m.get("geometry", []), area)
+			if part.size() >= 2:
+				outer.append(part)
+	# shortcut: holes (inner rings) are dropped, so clearings in a forest stay forest; cut them
+	# with the area tool for now, or teach TerrainSurface about holes
+	return rings(outer)
+
+
+static func _line(geometry: Variant, area: TerrainImport) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for g: Dictionary in geometry as Array:
+		out.append(area.to_map(_geo(g)))
+	return out
+
+
+static func _geo(e: Dictionary) -> Vector2:
+	var lon: float = e.get("lon", 0.0)
+	var lat: float = e.get("lat", 0.0)
+	return Vector2(lon, lat)
+
+
+static func _middle(points: PackedVector2Array) -> Vector2:
+	var sum := Vector2.ZERO
+	for p in points:
+		sum += p
+	return sum / maxf(points.size(), 1.0)
+
+
+static func _brush(table: Dictionary, tags: Dictionary) -> String:
+	for key: String in table:
+		var values: Dictionary = table[key]
+		if values.has(tags.get(key, "")):
+			return values[tags[key]]
+	return ""
+
+
+static func _line_brush(tags: Dictionary) -> String:
+	var brush := _brush(LINES, tags)
+	if brush == "trail" and tags.get("tracktype", "") in ["grade1", "grade2"]:
+		return "loose_surface_road"
+	if brush == "railway" and tags.get("tracks", "") == "2":
+		return "railway_double"
+	return brush

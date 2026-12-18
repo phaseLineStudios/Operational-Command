@@ -77,7 +77,11 @@ func _ready() -> void:
 		b.button_group = group
 		b.toggled.connect(func(on: bool) -> void: select(t if on else null))
 		_tool_buttons.add_child(b)
-	_menu(%File as MenuButton, ["New", "Open", "Save", "Save As", "Exit"], _on_file)
+	_menu(
+		%File as MenuButton,
+		["New", "Import Real Terrain...", "Open", "Save", "Save As", "Exit"],
+		_on_file
+	)
 	_menu(%Edit as MenuButton, ["Terrain Settings", "Undo", "Redo"], _on_edit)
 	view.map_input.connect(_on_map_input)
 	view.draw_overlay.connect(_draw_tool)
@@ -227,12 +231,14 @@ func _on_file(id: int) -> void:
 		0:
 			shell.guard(_open_settings.bind(true))
 		1:
-			shell.request_open()
+			shell.guard(TerrainImportDialog.open.bind(self))
 		2:
-			shell.save()
+			shell.request_open()
 		3:
-			shell.save_as()
+			shell.save()
 		4:
+			shell.save_as()
+		5:
 			shell.request_exit()
 
 
