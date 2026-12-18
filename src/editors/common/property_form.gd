@@ -11,8 +11,9 @@ signal changed(prop: String)
 ## Width of the label column, so forms stacked in one panel line up.
 const LABEL_WIDTH := 220
 
-## Names of the script functions offered while typing in script fields.
-var completions := PackedStringArray()
+## Sets up each script field: func(field: ScriptField, prop: String, text: String) calling
+## [method ScriptField.setup] with the scripts' host and checker.
+var script_setup := Callable()
 ## Hover text per property, over the help in [FieldTexts].
 var tooltips: Dictionary[String, String] = {}
 var _read: Dictionary[String, Callable] = {}
@@ -50,7 +51,8 @@ func build(target: Object, props: Array[String], scripts: Array[String] = []) ->
 			label.tooltip_text = help
 			field.tooltip_text = help
 			for c: Node in field.get_children():
-				(c as Control).tooltip_text = help
+				if c is Control:
+					(c as Control).tooltip_text = help
 
 
 ## Add a row of [param field] named [param title], with [param help] on hover, for a field no
@@ -132,12 +134,12 @@ func _field(info: Dictionary, current: Variant, is_script: bool) -> Control:
 			return _pairs(prop, current)
 	var text: String = str(current)
 	if is_script or hint == PROPERTY_HINT_MULTILINE_TEXT:
-		var edit := CodeEdit.new() if is_script else TextEdit.new()
-		edit.text = text
-		edit.custom_minimum_size = Vector2(420, 140 if is_script else 90)
-		edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 		if is_script:
-			_complete(edit as CodeEdit)
+			return _script(prop, text)
+		var edit := TextEdit.new()
+		edit.text = text
+		edit.custom_minimum_size = Vector2(420, 90)
+		edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 		_notify(edit.focus_exited, prop)
 		_read[prop] = func() -> String: return edit.text
 		return edit
@@ -277,23 +279,12 @@ func _file(line: LineEdit, filters: String) -> HBoxContainer:
 	return box
 
 
-func _complete(edit: CodeEdit) -> void:
-	edit.code_completion_enabled = true
-	edit.code_completion_prefixes = ["."]
-	var names := completions
-	edit.text_changed.connect(
-		func() -> void:
-			var word := _word_before_caret(edit)
-			if word.length() < 2:
-				return
-			for n in names:
-				if n.begins_with(word):
-					edit.add_code_completion_option(CodeEdit.KIND_FUNCTION, n, n + "(")
-			edit.update_code_completion_options(false)
-	)
-
-
-static func _word_before_caret(edit: CodeEdit) -> String:
-	var line := edit.get_line(edit.get_caret_line()).substr(0, edit.get_caret_column())
-	var m := RegEx.create_from_string("[A-Za-z0-9_]+$").search(line)
-	return m.get_string() if m else ""
+func _script(prop: String, text: String) -> ScriptField:
+	var field := ScriptField.new()
+	if script_setup.is_valid():
+		script_setup.call(field, prop, text)
+	else:
+		field.setup(text, null, Callable())
+	_notify(field.edit.focus_exited, prop)
+	_read[prop] = func() -> String: return field.text()
+	return field

@@ -1,6 +1,6 @@
 class_name ScenarioTrigger
 extends Resource
-## A map area plus a condition that runs script expressions when it changes state.
+## A map area plus a condition; its scripts run when it changes state.
 ##
 ## The trigger is active while its presence test and [member condition_expr] both
 ## hold for [member require_duration_s]. Runtime state lives in the trigger system,
@@ -33,8 +33,8 @@ enum Shape { CIRCLE, RECT }
 @export var require_duration_s: float = 0.0
 ## Activate at most once per mission.
 @export var run_once: bool = false
-## Expression that must be true for the trigger to activate.
-@export_multiline var condition_expr: String = "true"
+## Script that returns true while the trigger may activate; empty counts as true.
+@export_multiline var condition_expr: String = "return true"
 ## Script run when the trigger activates.
 @export_multiline var on_activate_expr: String = ""
 ## Script run when the trigger deactivates.
@@ -74,6 +74,8 @@ static func from_dict(r: DictReader) -> ScenarioTrigger:
 	t.require_duration_s = r.number("require_duration_s")
 	t.run_once = r.boolean("run_once")
 	t.condition_expr = r.string("condition_expr", t.condition_expr)
+	if t.condition_expr.strip_edges() == "true":  # the old default, an expression; empty is true
+		t.condition_expr = ""
 	t.on_activate_expr = r.string("on_activate_expr")
 	t.on_deactivate_expr = r.string("on_deactivate_expr")
 	t.synced_units = _indices(r, "synced_units")

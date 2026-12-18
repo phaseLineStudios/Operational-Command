@@ -55,6 +55,7 @@ func _ready() -> void:
 			"Briefing",
 			"Custom Commands",
 			"Commanders",
+			"Mission Script",
 			"Check Scripts"
 		],
 		_on_attributes
@@ -303,6 +304,8 @@ func _on_attributes(id: int) -> void:
 		4:
 			dialogs.commanders()
 		5:
+			dialogs.mission_script()
+		6:
 			var problems := ScenarioDialogs.script_problems(doc_data())
 			shell.notify("Scripts look fine" if problems.is_empty() else "\n".join(problems))
 

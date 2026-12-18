@@ -87,7 +87,8 @@ func test_tasks_held_by_a_trigger_wait_for_it() -> void:
 	_task(mode)
 	var t := ScenarioTrigger.new()
 	t.id = "go"
-	t.condition_expr = 'get_global("go", false)'
+	t.condition_expr = "return go"
+	scenario.mission_script = "let go = false"
 	t.synced_tasks = [0]
 	scenario.triggers.append(t)
 	var m := _mission()

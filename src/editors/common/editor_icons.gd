@@ -32,6 +32,8 @@ const FOR_TEXT: Dictionary[String, String] = {
 	"BRIEFING": "file-text",
 	"CUSTOM COMMANDS": "microphone",
 	"COMMANDERS": "chess-king",
+	"MISSION SCRIPT": "code",
+	"CHECK SCRIPTS": "check",
 	"PLAY TEST": "player-play",
 	"NEW CAMPAIGN": "plus",
 	"DELETE CAMPAIGN": "trash",

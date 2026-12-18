@@ -143,11 +143,11 @@ func test_control_modes_and_trigger_functions() -> void:
 	scenario.tasks.append(move)
 	var t := ScenarioTrigger.new()
 	t.id = "go"
-	t.condition_expr = "time_s() > 20"
+	t.condition_expr = "return time() > 20"
 	t.on_activate_expr = (
-		'set_posture("enemy", "attack")\n'
-		+ 'add_commander_area("ENEMY", "take", vec2(1500, 1500), 150)\n'
-		+ "give_to_commander(%s)" % JSON.stringify(tasks_only.id)
+		'setPosture("enemy", "attack")\n'
+		+ 'addCommanderArea("ENEMY", "take", pos(1500, 1500), 150)\n'
+		+ "unit(%s).giveToCommander()" % JSON.stringify(tasks_only.id)
 	)
 	scenario.triggers.append(t)
 	var m := _mission()
@@ -161,7 +161,8 @@ func test_control_modes_and_trigger_functions() -> void:
 	assert_int(c.intent.posture).is_equal(CommanderIntent.Posture.ATTACK)
 	assert_bool(c.runs(tasks_only)).is_true()
 	assert_bool(tasks_only.mover.has_destination()).is_true()
-	assert_bool(m.triggers.api.take_from_commander(tasks_only.id)).is_true()
+	var as_script := m.triggers.host.unit_object(tasks_only)
+	assert_bool(as_script.method(null, "takeFromCommander", [])).is_true()
 	Fixture.run(w, 10.0)
 	assert_bool(c.runs(tasks_only)).is_false()
 	assert_bool(tasks_only.mover.has_destination()).is_false()

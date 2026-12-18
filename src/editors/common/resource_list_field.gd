@@ -15,7 +15,7 @@ var _make: Callable
 var _title_of: Callable
 var _props: Array[String] = []
 var _scripts: Array[String] = []
-var _completions := PackedStringArray()
+var _script_setup := Callable()
 var _list := ItemList.new()
 
 
@@ -28,7 +28,7 @@ func setup(
 	title_of: Callable,
 	props: Array[String],
 	scripts: Array[String] = [],
-	completions := PackedStringArray()
+	script_setup := Callable()
 ) -> void:
 	_host = host
 	for r: Resource in p_items:
@@ -37,7 +37,7 @@ func setup(
 	_title_of = title_of
 	_props = props
 	_scripts = scripts
-	_completions = completions
+	_script_setup = script_setup
 	_list.custom_minimum_size.y = 120
 	_list.fixed_icon_size = Vector2i(24, 16)
 	_list.item_activated.connect(_edit)
@@ -91,7 +91,7 @@ func _open(r: Resource, is_new: bool) -> void:
 			changed.emit()
 			return true
 	)
-	dialog.form.completions = _completions
+	dialog.form.script_setup = _script_setup
 	dialog.form.build(r, _props, _scripts)
 	dialog.show()
 

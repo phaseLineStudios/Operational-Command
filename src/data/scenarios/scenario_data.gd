@@ -34,6 +34,9 @@ enum Difficulty { EASY, NORMAL, HARD }
 @export var deployment: Deployment = Deployment.new()
 @export var units: Array[PlacedUnit] = []
 @export var triggers: Array[ScenarioTrigger] = []
+## Shared script code: functions and variables every trigger can use, setup that runs when
+## the mission loads, and event handlers (functions named after events, e.g. onUnitDestroyed).
+@export_multiline var mission_script: String = ""
 @export var tasks: Array[ScenarioTask] = []
 @export var drawings: Array[ScenarioDrawing] = []
 @export var custom_commands: Array[CustomCommand] = []
@@ -74,6 +77,7 @@ func to_dict() -> Dictionary:
 		"deployment": deployment.to_dict(),
 		"units": units.map(func(u: PlacedUnit) -> Dictionary: return u.to_dict()),
 		"triggers": triggers.map(func(t: ScenarioTrigger) -> Dictionary: return t.to_dict()),
+		"mission_script": mission_script,
 		"tasks": tasks.map(func(t: ScenarioTask) -> Dictionary: return t.to_dict()),
 		"drawings": drawings.map(func(d: ScenarioDrawing) -> Dictionary: return d.to_dict()),
 		"custom_commands":
@@ -105,6 +109,7 @@ static func from_dict(r: DictReader) -> ScenarioData:
 		s.units.append(PlacedUnit.from_dict(u))
 	for t in r.children("triggers"):
 		s.triggers.append(ScenarioTrigger.from_dict(t))
+	s.mission_script = r.string("mission_script")
 	for t in r.children("tasks"):
 		s.tasks.append(ScenarioTask.from_dict(t))
 	for d in r.children("drawings"):

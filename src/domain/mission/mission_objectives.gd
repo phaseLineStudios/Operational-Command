@@ -11,16 +11,23 @@ enum State { PENDING, SUCCESS, FAILED }
 enum Outcome { UNDECIDED, SUCCESS, PARTIAL, FAILED }
 
 var _states: Dictionary[String, State] = {}
+var _titles: Dictionary[String, String] = {}
 
 
 func _init(objectives: Array[Objective]) -> void:
 	for o in objectives:
 		_states[o.id] = State.PENDING
+		_titles[o.id] = o.title
 
 
 ## Every objective id, in briefing order.
 func ids() -> Array[String]:
 	return _states.keys()
+
+
+## The objective's text in the briefing; "" for an unknown id.
+func title(id: String) -> String:
+	return _titles.get(id, "")
 
 
 func has(id: String) -> bool:

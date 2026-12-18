@@ -4,7 +4,7 @@ extends RefCounted
 ## the scripted tasks, moved on together by [method update] every frame.
 ##
 ## The mission ends when every objective is decided and no script is still running (after
-## [constant END_GRACE_S] mission seconds), when a script calls end_mission(), or when the
+## [constant END_GRACE_S] mission seconds), when a script calls endMission(), or when the
 ## player ends it ([method end]).
 
 ## The mission is over.
@@ -64,6 +64,7 @@ func end() -> void:
 	if world.state == SimWorld.State.COMPLETED:
 		return
 	world.complete()
+	triggers.mission_ended()
 	ended.emit(objectives.outcome())
 
 

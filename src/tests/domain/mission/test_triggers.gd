@@ -28,7 +28,7 @@ func _player(pos: Vector2, callsign := "ALPHA") -> SimUnit:
 
 
 func _trigger(
-	id: String, condition := "true", on_activate := "", on_deactivate := ""
+	id: String, condition := "return true", on_activate := "", on_deactivate := ""
 ) -> ScenarioTrigger:
 	var t := ScenarioTrigger.new()
 	t.id = id
@@ -57,9 +57,8 @@ func _play(m: Mission, seconds: float, dt := 0.1) -> void:
 
 func test_area_presence_activates_and_deactivates() -> void:
 	var alpha := _player(Vector2(100, 100))
-	var t := _trigger(
-		"zone", "true", 'set_global("hits", get_global("hits", 0) + 1)', 'set_global("left", true)'
-	)
+	scenario.mission_script = "let hits = 0\nlet left = false"
+	var t := _trigger("zone", "return true", "hits++", "left = true")
 	t.presence = ScenarioTrigger.Presence.PLAYER_INSIDE
 	t.center_m = Vector2(500, 100)
 	t.size_m = Vector2(100, 100)
@@ -78,21 +77,42 @@ func test_area_presence_activates_and_deactivates() -> void:
 
 
 func test_run_once_and_required_duration() -> void:
-	var t := _trigger("late", "time_s() > 1", 'set_global("n", get_global("n", 0) + 1)')
+	scenario.mission_script = "let n = 0"
+	var t := _trigger("late", "return time() > 1", "n++")
 	t.require_duration_s = 3.0
 	t.run_once = true
 	var m := _mission()
 	_play(m, 3.5)
-	assert_bool(m.triggers.globals.has("n")).is_false()
+	assert_int(m.triggers.globals["n"]).is_equal(0)
 	_play(m, 2.0)
 	assert_int(m.triggers.globals["n"]).is_equal(1)
 	_play(m, 5.0)
 	assert_int(m.triggers.globals["n"]).is_equal(1)
 
 
+func test_a_condition_is_a_block_that_returns() -> void:
+	scenario.mission_script = "let checks = 0"
+	var condition := """
+	checks++
+	if (time() < 1) {
+		return false
+	}
+	let late = time() > 2
+	return late
+	"""
+	_trigger("c", condition, "")
+	var m := _mission()
+	_play(m, 1.5)
+	assert_bool(m.triggers.is_active("c")).is_false()
+	_play(m, 1.0)
+	assert_bool(m.triggers.is_active("c")).is_true()
+	assert_int(m.triggers.globals["checks"]).is_greater(10)
+
+
 func test_objectives_fail_and_complete_and_the_mission_ends() -> void:
-	_trigger("a", "time_s() > 1", 'complete_objective("take")')
-	_trigger("b", "time_s() > 2", 'fail_objective("hold")\nsleep(5)\nset_global("done", true)')
+	scenario.mission_script = "let done = false"
+	_trigger("a", "return time() > 1", 'objective("take").complete()')
+	_trigger("b", "return time() > 2", 'objective("hold").fail()\nsleep(5)\ndone = true')
 	var m := _mission()
 	var outcome: Array = []
 	m.ended.connect(func(o: MissionObjectives.Outcome) -> void: outcome.append(o))
@@ -106,22 +126,30 @@ func test_objectives_fail_and_complete_and_the_mission_ends() -> void:
 
 
 func test_sleeps_wait_on_mission_or_real_time() -> void:
-	_trigger("s", "true", 'sleep(2)\nset_global("game", true)')
-	_trigger("u", "true", 'sleep_ui(2)\nset_global("ui", true)')
+	scenario.mission_script = "let game = false\nlet ui = false"
+	_trigger("s", "", "sleep(2)\ngame = true")
+	_trigger("u", "", "sleepReal(2)\nui = true")
 	w.pause()
 	var m := _mission()
 	_play(m, 3.0)
-	assert_bool(m.triggers.globals.get("ui", false)).is_true()
-	assert_bool(m.triggers.globals.get("game", false)).is_false()
+	assert_bool(m.triggers.globals["ui"]).is_true()
+	assert_bool(m.triggers.globals["game"]).is_false()
 	w.resume()
 	_play(m, 3.0)
-	assert_bool(m.triggers.globals.get("game", false)).is_true()
+	assert_bool(m.triggers.globals["game"]).is_true()
 
 
 func test_blocking_dialogs_hold_the_script_and_pause_the_mission() -> void:
-	var src := 'var who = "ALPHA"\nif true:\n\ttutorial_dialog("one " + who, "%Radio")\n'
-	src += '\tshow_dialog("two", false, vec2(10, 20), true)\nset_global("after", true)'
-	_trigger("d", "true", src)
+	scenario.mission_script = "let after = false"
+	var src := """
+	let who = "ALPHA"
+	if (true) {
+		showDialog("one " + who, {pause: true, wait: true, pointAt: "%Radio"})
+		showDialog("two", {at: pos(10, 20), wait: true})
+	}
+	after = true
+	"""
+	_trigger("d", "", src)
 	var m := _mission()
 	var shown: Array[ScriptDialog] = []
 	m.triggers.dialog_opened.connect(func(d: ScriptDialog) -> void: shown.append(d))
@@ -134,15 +162,15 @@ func test_blocking_dialogs_hold_the_script_and_pause_the_mission() -> void:
 	assert_int(w.state).is_equal(SimWorld.State.RUNNING)
 	assert_int(shown.size()).is_equal(2)
 	assert_vector(shown[1].position_m).is_equal(Vector2(10, 20))
-	assert_bool(m.triggers.globals.has("after")).is_false()
+	assert_bool(m.triggers.globals["after"]).is_false()
 	m.triggers.close_dialog()
 	assert_bool(m.triggers.globals["after"]).is_true()
 
 
 func test_radio_commands_custom_commands_and_messages() -> void:
 	_player(Vector2(100, 100))
-	_trigger("heard", 'last_radio_command().contains("sitrep")', 'radio("HQ copies")')
-	var check := _trigger("check", "false", 'radio("Read you five by five", "info", "ALPHA")')
+	_trigger("heard", 'return lastRadio().includes("sitrep")', 'radio("HQ copies")')
+	var check := _trigger("check", "return false", 'unit("ALPHA").say("Read you five by five")')
 	check.run_once = true
 	var c := CustomCommand.new()
 	c.keyword = "radio check"
@@ -158,37 +186,76 @@ func test_radio_commands_custom_commands_and_messages() -> void:
 	assert_str(m.triggers.last_radio_command).is_empty()
 
 
-func test_triggering_units_and_unit_queries() -> void:
+func test_this_trigger_and_unit_objects() -> void:
 	var alpha := _player(Vector2(500, 100))
 	var enemy := fx.add(w, Fixture.infantry(), Vector2(520, 100), Stance.Side.ENEMY)
+	scenario.mission_script = "let seen = {}"
 	var t := _trigger(
 		"q",
-		"count_enemy > 0",
-		(
-			'set_global("in", is_unit_in_trigger_area("ALPHA"))\n'
-			+ 'set_global("first", triggering_unit_enemy())\n'
-			+ 'set_global("grid", get_unit_grid("ALPHA"))\n'
-			+ 'set_unit_fuel("ALPHA", 18)\n'
-			+ 'set_global("near", count_in_area("enemy", vec2(500, 100), vec2(200, 200)))'
-		)
+		'return thisTrigger.countInside("enemy") > 0',
+		"""
+		let a = unit("ALPHA")
+		seen.inside = thisTrigger.contains(a)
+		seen.first = thisTrigger.unitsInside("enemy")[0].id
+		seen.grid = a.grid
+		a.setFuel(18)
+		seen.near = unitsInArea("enemy", pos(500, 100), pos(200, 200)).length
+		seen.all = units("any").length
+		seen.same = unit("ALPHA") == a
+		"""
 	)
 	t.center_m = Vector2(500, 100)
 	t.size_m = Vector2(200, 200)
 	var m := _mission()
 	_play(m, 0.5)
-	assert_bool(m.triggers.globals["in"]).is_true()
-	assert_str(m.triggers.globals["first"]).is_equal(enemy.id)
-	assert_str(m.triggers.globals["grid"]).is_equal(
-		MapGrid.to_reference(alpha.position_m, w.terrain_data)
-	)
+	var seen: Dictionary = m.triggers.globals["seen"]
+	assert_bool(seen["inside"]).is_true()
+	assert_str(seen["first"]).is_equal(enemy.id)
+	assert_str(seen["grid"]).is_equal(MapGrid.to_reference(alpha.position_m, w.terrain_data))
 	assert_float(alpha.fuel).is_equal_approx(18.0, 0.01)
-	assert_int(m.triggers.globals["near"]).is_equal(1)
+	assert_int(seen["near"]).is_equal(1)
+	assert_int(seen["all"]).is_equal(2)
+	assert_bool(seen["same"]).is_true()
+
+
+func test_mission_script_events_and_timers() -> void:
+	var alpha := _player(Vector2(100, 100))
+	scenario.mission_script = """
+	let log = []
+	setTimer("tick", 2, true)
+	function onMissionStart() { log.push("start") }
+	function onTimer(name) { log.push(name) }
+	function onUnitDestroyed(unit) { log.push("lost " + unit.callsign) }
+	function onObjectiveCompleted(o) { log.push("done " + o.id) }
+	function onTriggerActivated(t) { log.push("trigger " + t.id) }
+	"""
+	_trigger("t", "return time() > 1", 'objective("take").complete()')
+	var m := _mission()
+	w.start()
+	_play(m, 2.5)
+	Casualties.apply(w, alpha, 999, SimEvents.Cause.DIRECT_FIRE, null)
+	_play(m, 2.0)
+	var got: Array = m.triggers.globals["log"]
+	assert_array(got).contains_exactly(
+		["start", "done take", "trigger t", "tick", "lost ALPHA", "tick"]
+	)
 
 
 func test_script_problems_are_listed() -> void:
-	_trigger("bad", "true", 'complete_objective("nope")\nradio(unknown_thing)')
+	scenario.mission_script = "function onNothing() {}"
+	_trigger("bad", "return true", 'objective("nope").complete()\nradio(unknownThing)')
 	var m := Mission.new(w, scenario, Content.voice_lines(), 3)
-	assert_array(Array(m.triggers.problems)).has_size(2)
+	assert_array(Array(m.triggers.problems)).has_size(3)
+
+
+func test_a_mistake_while_running_is_reported() -> void:
+	var failed: Array[String] = []
+	_trigger("oops", "", 'let u = unit("NOBODY")\nu.say("hi")')
+	scenario.units.clear()
+	var m := Mission.new(w, scenario, Content.voice_lines(), 3)
+	m.triggers.script_failed.connect(func(_l: String, msg: String) -> void: failed.append(msg))
+	_play(m, 0.5)
+	assert_str(failed[0]).contains("line 2: cannot call .say() on null")
 
 
 func test_mission_is_freed_when_dropped() -> void:

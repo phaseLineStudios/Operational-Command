@@ -43,24 +43,44 @@ func _init(p_editor: ScenarioEditor) -> void:
 	editor = p_editor
 
 
-## The functions trigger scripts can call.
-static func script_functions() -> PackedStringArray:
-	var out := PackedStringArray()
-	for m: Dictionary in (TriggerApi as Script).get_script_method_list():
-		var n: String = m["name"]
-		if not n.begins_with("_") and n != "function_names" and not n in out:
-			out.append(n)
-	return out
-
-
-## Problems in [param data]'s trigger scripts, as a mission would find them.
+## Problems in [param data]'s scripts, as a mission would find them.
 static func script_problems(data: ScenarioData) -> PackedStringArray:
-	var ids: Array[String] = []
-	if data.briefing:
-		for o in data.briefing.objectives:
-			ids.append(o.id)
-	var compiled := TriggerSystem.compile(data, script_functions(), ids)
-	return compiled["problems"]
+	return TriggerSystem.compile(data, MissionHost.new(data))["problems"]
+
+
+## Sets up the script boxes of [param data]: suggestions, help and live checks. A trigger's
+## boxes are checked with the mission script as it is now; the mission script on its own.
+static func script_setup(data: ScenarioData) -> Callable:
+	var host := MissionHost.new(data)
+	return func(field: ScriptField, prop: String, text: String) -> void:
+		var is_mission := prop == "mission_script"
+		if is_mission:
+			field.edit.custom_minimum_size.y = 420
+		field.setup(
+			text,
+			host,
+			func(source: String) -> ScriptCode:
+				if is_mission:
+					return ScriptCompiler.compile(source, host, null, true)
+				var library := ScriptCompiler.compile(data.mission_script, host, null, true)
+				return ScriptCompiler.compile(source, host, library)
+		)
+
+
+## Edit the mission script: shared functions and variables, setup and event handlers.
+func mission_script() -> void:
+	var data := editor.doc_data()
+	var dialog := FormDialog.new(
+		editor,
+		"Mission Script",
+		func(form: PropertyForm) -> bool:
+			editor.edit("Mission script", func() -> void: form.apply(data))
+			_report_scripts()
+			return true
+	)
+	dialog.form.script_setup = script_setup(data)
+	dialog.form.build(data, ["mission_script"], ["mission_script"])
+	dialog.show()
 
 
 ## Edit the settings of [param pick].
@@ -90,7 +110,7 @@ func configure(pick: ScenarioPick) -> void:
 			_report_scripts()
 			return true
 	)
-	dialog.form.completions = script_functions()
+	dialog.form.script_setup = script_setup(data)
 	dialog.form.build(res, props, SCRIPTS)
 	for section: Array in sections.slice(1):
 		var heading: String = section[0]

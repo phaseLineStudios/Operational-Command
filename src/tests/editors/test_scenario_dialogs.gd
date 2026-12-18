@@ -81,10 +81,42 @@ func test_briefing_objectives_are_one_undo_step() -> void:
 
 func test_script_problems_are_found_in_the_editor() -> void:
 	_editor.place_trigger(Vector2(100, 100))
-	_data.triggers[0].on_activate_expr = 'complete_objective("nope")'
+	_data.triggers[0].on_activate_expr = 'objective("nope").complete()'
 	assert_array(Array(ScenarioDialogs.script_problems(_data))).has_size(1)
 	_data.triggers[0].on_activate_expr = 'radio("hello")'
 	assert_array(Array(ScenarioDialogs.script_problems(_data))).is_empty()
+
+
+func test_script_boxes_mark_mistakes_while_typing_and_open_the_help() -> void:
+	_editor.place_trigger(Vector2(100, 100))
+	_data.mission_script = "function greet(who) { radio(who) }"
+	_editor.dialogs.configure(ScenarioPick.new(ScenarioPick.Kind.TRIGGER, 0))
+	var window := _windows()[-1]
+	var fields := window.find_children("*", "ScriptField", true, false)
+	assert_int(fields.size()).is_equal(3)
+	var field := fields[1] as ScriptField
+	field.edit.text = 'greet("A")\nnope()'
+	var code := field.run_check()
+	assert_array(Array(code.problems)).is_equal(["line 2: unknown function 'nope'"])
+	assert_object(field.edit.get_line_background_color(1)).is_equal(ScriptField.ERROR_LINE)
+	field.edit.text = 'greet("A")'
+	assert_array(Array(field.run_check().problems)).is_empty()  # the mission script's function
+	var help := field.find_children("*", "Button", true, false)[0] as Button
+	help.pressed.emit()
+	var helps := _editor.find_children("*", "OCMenuWindow", true, false).filter(
+		func(w: Node) -> bool: return (w as OCMenuWindow).window_title == "Scripting Help"
+	)
+	assert_int(helps.size()).is_equal(1)
+
+
+func test_the_mission_script_is_edited_with_undo() -> void:
+	_editor.dialogs.mission_script()
+	var field := _windows()[-1].find_children("*", "ScriptField", true, false)[0] as ScriptField
+	field.edit.text = "let kills = 0"
+	_windows()[-1].ok_pressed.emit()
+	assert_str(_data.mission_script).is_equal("let kills = 0")
+	_editor.doc.history.undo()
+	assert_str(_data.mission_script).is_empty()
 
 
 func test_areas_and_minefields_are_placed_dragged_and_deleted() -> void:

@@ -48,7 +48,7 @@ func add_section(
 ) -> PropertyForm:
 	var section := FoldSection.add(box, title, open)
 	var more := PropertyForm.new()
-	more.completions = form.completions
+	more.script_setup = form.script_setup
 	more.build(target, props, scripts)
 	section.body.add_child(more)
 	sections.append(more)

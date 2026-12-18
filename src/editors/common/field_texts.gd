@@ -90,9 +90,15 @@ const TEXTS: Dictionary[String, Array] = {
 	"presence": ["Fires when", "Who must be inside the area, if anyone."],
 	"require_duration_s": ["After (s)", "Seconds the condition must hold before it fires."],
 	"run_once": ["Only once", "Fire at most once per mission."],
-	"condition_expr": ["Also requires", "A script test that must be true; true for none."],
+	"condition_expr":
+	["Condition", "Script that must return true for the trigger to fire; empty for none."],
 	"on_activate_expr": ["When it fires", "Script run when the trigger fires."],
 	"on_deactivate_expr": ["When it stops", "Script run when the condition stops holding."],
+	"mission_script":
+	[
+		"Mission script",
+		"Shared functions and variables, setup run at load, and event handlers (onUnitDestroyed...)."
+	],
 	"IntentArea.name": ["Name", "Shown on the editor map, e.g. OBJ BRIDGE."],
 	"IntentArea.kind": ["Order", "Hold it, take it, or fall back to it."],
 	"posture": ["Posture", "What the commander does overall: defend, attack, delay, screen."],

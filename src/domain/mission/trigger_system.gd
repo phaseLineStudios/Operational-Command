@@ -1,11 +1,13 @@
 class_name TriggerSystem
 extends RefCounted
-## Runs a scenario's triggers: checks each one's area and condition, runs its scripts when it
-## activates or deactivates, and keeps what scripts share (globals, dialogs, counts).
+## Runs a scenario's scripts: the mission script (loaded first; its top level runs at once,
+## its event handlers whenever their event happens) and each trigger's three boxes (the
+## condition is checked with the trigger's area; on activate / on deactivate run when it
+## changes state). Also keeps what scripts share: globals, dialogs, timers, table counts.
 ##
-## Every script is checked when the mission loads; [member problems] lists what is wrong.
-## [method evaluate] runs once per mission tick, and every frame while the clock stands
-## (so the briefing and tutorial work before the player starts the clock).
+## Every script is compiled when the mission loads; [member problems] lists what is wrong,
+## and a box with problems does not run. [method evaluate] runs once per mission tick, and
+## every frame while the clock stands (so the briefing and tutorial work before the start).
 
 ## [param trigger] activated.
 signal trigger_activated(trigger: ScenarioTrigger)
@@ -15,46 +17,37 @@ signal trigger_deactivated(trigger: ScenarioTrigger)
 signal dialog_opened(dialog: ScriptDialog)
 ## A script asked to end the mission.
 signal end_requested
-
-## Names a trigger's scripts can read besides their locals and the globals.
-const CONTEXT_NAMES: Array[String] = [
-	"trigger_id",
-	"title",
-	"center",
-	"size",
-	"presence_ok",
-	"count_friend",
-	"count_enemy",
-	"count_player",
-	"units_friend",
-	"units_enemy",
-	"units_player",
-]
+## A script stopped on a mistake while running.
+signal script_failed(label: String, message: String)
 
 var objectives: MissionObjectives
 var radio: RadioNet
 ## Set by the mission, for the commander functions.
 var tasks: TaskSystem
 var commanders: Dictionary[Stance.Side, Commander] = {}
-var api: TriggerApi
-## Values scripts share, by name.
+var host: MissionHost
+## The mission script's globals by name; shared by every script.
 var globals: Dictionary = {}
-## Real seconds since the mission loaded; drives sleep_ui.
+## Real seconds since the mission loaded; drives sleepReal.
 var real_clock_s: float = 0.0
 ## Lower-case text of the last transmission; triggers are checked as soon as it is heard,
 ## then it is cleared.
 var last_radio_command: String = ""
 ## Strokes on the map and counters on the table; set by the HQ table.
-var drawings: int = 0
-var counters: int = 0
+var drawings: int = 0:
+	set(v):
+		drawings = v
+		fire_event("onDrawing", [v])
+var counters: int = 0:
+	set(v):
+		counters = v
+		fire_event("onCounterPlaced", [v])
 var bridges_built: int = 0
 var artillery_calls: int = 0
-## "trigger <id> <script>: line N: ..." for everything wrong in the scenario's scripts.
+## "mission script: line N: ..." / "trigger <id> <box>: line N: ..." for every mistake.
 var problems: PackedStringArray = []
-## The run executing right now, for sleep and dialogs; null between runs.
-var current_run: ScriptRun = null
-## The trigger context while a condition is checked.
-var condition_context: Dictionary = {}
+## True once the clock first ran (onMissionStart went off).
+var started := false
 var world: SimWorld:
 	get:
 		var w: SimWorld = _world_ref.get_ref()
@@ -62,15 +55,18 @@ var world: SimWorld:
 
 var _world_ref: WeakRef
 var _triggers: Array[ScenarioTrigger] = []
-var _conditions: Array[ScriptProgram] = []
-var _on_activate: Array[ScriptProgram] = []
-var _on_deactivate: Array[ScriptProgram] = []
+var _mission: ScriptCode
+var _conditions: Array[ScriptCode] = []
+var _on_activate: Array[ScriptCode] = []
+var _on_deactivate: Array[ScriptCode] = []
 var _active: Array[bool] = []
 var _has_run: Array[bool] = []
 var _true_for_s: Array[float] = []
 var _runs: Array[ScriptRun] = []
 var _dialogs: Array[ScriptDialog] = []
 var _paused_world := false
+# name -> [mission time it goes off, repeat interval (0: once)]
+var _timers: Dictionary[String, Array] = {}
 
 
 func _init(
@@ -79,35 +75,47 @@ func _init(
 	_world_ref = weakref(p_world)
 	objectives = p_objectives
 	radio = p_radio
-	api = TriggerApi.new(self)
+	host = MissionHost.new(scenario, self)
+	host.rng = p_world.rng
 	_triggers = scenario.triggers
 	_load(scenario)
+	MissionEvents.connect_all(self, p_world)
 	p_world.events.engineer_task_completed.connect(_on_engineer_done)
 	p_world.events.fire_mission_confirmed.connect(_on_fire_mission)
 	radio.transmission_heard.connect(_on_transmission)
 	radio.custom_command_heard.connect(_on_custom_command)
+	_start(ScriptRun.new(_mission, host, "mission script", globals))
+	if p_world.state == SimWorld.State.RUNNING:  # a world that is already running
+		started = true
+		fire_event("onMissionStart", [])
 
 
-## Check every trigger. [param dt] is the mission time passed since the last check
+## Check every trigger and timer. [param dt] is the mission time passed since the last check
 ## (0 while the clock stands); conditions must hold that long to pass a trigger's duration.
 func evaluate(dt: float) -> void:
 	for i in _triggers.size():
 		var t := _triggers[i]
 		if t.run_once and _has_run[i]:
 			continue
-		var ctx := _context(t)
-		var ok: bool = ctx["presence_ok"]
-		if ok:
-			condition_context = ctx
-			ok = ScriptRun.check(_conditions[i], api, ctx)
-			condition_context = {}
+		var ok := _presence(t) and _condition(i)
 		_true_for_s[i] = _true_for_s[i] + dt if ok else 0.0
 		if not _active[i] and ok and _true_for_s[i] >= t.require_duration_s:
-			_activate(i, ctx)
+			_activate(i)
 		elif _active[i] and not ok:
 			_active[i] = false
-			_start(_on_deactivate[i], "trigger %s (on_deactivate)" % t.id, ctx)
+			_start_box(_on_deactivate[i], i, "on deactivate")
 			trigger_deactivated.emit(t)
+			fire_event("onTriggerDeactivated", [host.trigger_object(t.id)])
+	for name: String in _timers.keys():
+		var timer: Array = _timers[name]
+		var due: float = timer[0]
+		var every: float = timer[1]
+		if world.time_s >= due:
+			if every > 0.0:
+				timer[0] = due + every
+			else:
+				_timers.erase(name)
+			fire_event("onTimer", [name])
 	last_radio_command = ""
 	resume_ready()
 
@@ -119,9 +127,34 @@ func activate(trigger_id: String) -> bool:
 		if _triggers[i].id == trigger_id and not _active[i]:
 			if _triggers[i].run_once and _has_run[i]:
 				return false
-			_activate(i, _context(_triggers[i]))
+			_activate(i)
 			return true
 	return false
+
+
+## Run the mission script's handler of [param event] (if it has one) with [param args].
+func fire_event(event: String, args: Array) -> void:
+	var fn: ScriptFunction = _mission.functions.get(event) if _mission else null
+	if fn == null:
+		return
+	var take := args.slice(0, fn.params.size())
+	_start(ScriptRun.new(_mission, host, "mission script %s" % event, globals, fn, take))
+
+
+## Go off in [param seconds] mission seconds (again every [param seconds] with
+## [param repeat]), calling onTimer([param name]).
+func set_timer(name: String, seconds: float, repeat: bool) -> void:
+	_timers[name] = [world.time_s + maxf(seconds, 0.0), maxf(seconds, 0.1) if repeat else 0.0]
+
+
+func clear_timer(name: String) -> void:
+	_timers.erase(name)
+
+
+## The mission ended: its handler runs, and no script goes on.
+func mission_ended() -> void:
+	fire_event("onMissionEnd", [])
+	_runs.clear()
 
 
 ## Move the real clock on and continue scripts whose wait is over.
@@ -134,7 +167,7 @@ func update(real_dt: float) -> void:
 func resume_ready() -> void:
 	for run: ScriptRun in _runs.duplicate():
 		if _ready(run):
-			_step(run)
+			_resume(run)
 	_runs = _runs.filter(func(r: ScriptRun) -> bool: return not r.is_done())
 
 
@@ -166,6 +199,7 @@ func close_dialog() -> void:
 		world.resume()
 	if not _dialogs.is_empty():
 		_show(_dialogs[0])
+	fire_event("onDialogClosed", [d.text])
 	resume_ready()
 
 
@@ -177,6 +211,20 @@ func is_active(trigger_id: String) -> bool:
 	return false
 
 
+## The trigger [param trigger_id]; null if there is none.
+func find_trigger(trigger_id: String) -> ScenarioTrigger:
+	for t in _triggers:
+		if t.id == trigger_id:
+			return t
+	return null
+
+
+## The unit with callsign or id [param name]; null if there is none.
+func find_unit(name: String) -> SimUnit:
+	var u := world.unit(name)
+	return u if u else world.unit_by_callsign(name)
+
+
 ## True if [param p] is inside the area at [param center_m] with [param size_m]; a circle's
 ## diameter is the larger side.
 static func inside(p: Vector2, center_m: Vector2, size_m: Vector2, circle: bool) -> bool:
@@ -186,31 +234,105 @@ static func inside(p: Vector2, center_m: Vector2, size_m: Vector2, circle: bool)
 	return absf(p.x - center_m.x) <= half.x and absf(p.y - center_m.y) <= half.y
 
 
-func _activate(i: int, ctx: Dictionary) -> void:
+## Compile every script of [param scenario] once against [param p_host]: [code]{"mission",
+## "conditions", "on_activate", "on_deactivate"}[/code] ([ScriptCode]s, the last three one
+## per trigger) and [code]"problems"[/code]. The scenario editor checks with this.
+static func compile(scenario: ScenarioData, p_host: ScriptHost) -> Dictionary:
+	var found := PackedStringArray()
+	var mission := ScriptCompiler.compile(scenario.mission_script, p_host, null, true)
+	for p in mission.problems:
+		found.append("mission script: %s" % p)
+	var out := {"mission": mission, "conditions": [], "on_activate": [], "on_deactivate": []}
+	for t in scenario.triggers:
+		for part: Array in [
+			["conditions", t.condition_expr, "condition"],
+			["on_activate", t.on_activate_expr, "on activate"],
+			["on_deactivate", t.on_deactivate_expr, "on deactivate"],
+		]:
+			var source: String = part[1]
+			var code := ScriptCompiler.compile(source, p_host, mission)
+			(out[part[0]] as Array).append(code)
+			for p in code.problems:
+				found.append("trigger %s %s: %s" % [t.id, part[2], p])
+	for c in scenario.custom_commands:
+		if c.trigger_id != "" and scenario.find_trigger(c.trigger_id) == null:
+			found.append("custom command '%s': no trigger '%s'" % [c.keyword, c.trigger_id])
+	out["problems"] = found
+	return out
+
+
+func _load(scenario: ScenarioData) -> void:
+	var compiled := compile(scenario, host)
+	problems = compiled["problems"]
+	_mission = compiled["mission"]
+	var conditions: Array = compiled["conditions"]
+	var on_activate: Array = compiled["on_activate"]
+	var on_deactivate: Array = compiled["on_deactivate"]
+	_conditions.assign(conditions)
+	_on_activate.assign(on_activate)
+	_on_deactivate.assign(on_deactivate)
+	for t in _triggers:
+		_active.append(false)
+		_has_run.append(false)
+		_true_for_s.append(0.0)
+	for p in problems:
+		Log.warn("triggers", "%s: %s" % [scenario.id, p])
+
+
+func _condition(i: int) -> bool:
+	var code := _conditions[i]
+	if not code.problems.is_empty():  # reported when the mission loaded
+		return false
+	if code.is_empty():
+		return true
+	var label := "trigger %s condition" % _triggers[i].id
+	var run := ScriptRun.evaluate(code, host, label, globals, _box_context(i))
+	if run.error != "":
+		_report(run)
+		return false
+	return ScriptValues.truthy(run.result)
+
+
+func _activate(i: int) -> void:
 	var t := _triggers[i]
 	_active[i] = true
 	if t.run_once:
 		_has_run[i] = true
-	_start(_on_activate[i], "trigger %s (on_activate)" % t.id, ctx)
+	_start_box(_on_activate[i], i, "on activate")
 	trigger_activated.emit(t)
+	fire_event("onTriggerActivated", [host.trigger_object(t.id)])
 
 
-func _start(program: ScriptProgram, label: String, ctx: Dictionary) -> void:
-	if program.is_empty():
+func _start_box(code: ScriptCode, i: int, box: String) -> void:
+	if code.is_empty() or not code.problems.is_empty():
 		return
-	var run := ScriptRun.new(program, label, ctx)
-	_step(run)
+	var run := ScriptRun.new(code, host, "trigger %s %s" % [_triggers[i].id, box], globals)
+	run.context = _box_context(i)
+	_start(run)
+
+
+func _box_context(i: int) -> Dictionary:
+	return {"thisTrigger": host.trigger_object(_triggers[i].id)}
+
+
+func _start(run: ScriptRun) -> void:
+	if run.error != "":
+		_report(run)
+		return
+	_resume(run)
 	if not run.is_done():
 		_runs.append(run)
 
 
-func _step(run: ScriptRun) -> void:
-	for k: String in globals:
-		if not CONTEXT_NAMES.has(k):
-			run.context[k] = globals[k]
-	current_run = run
-	run.resume(api)
-	current_run = null
+func _resume(run: ScriptRun) -> void:
+	run.resume()
+	if run.error != "":
+		_report(run)
+
+
+func _report(run: ScriptRun) -> void:
+	Log.warn("triggers", "%s: %s" % [run.label, run.error])
+	script_failed.emit(run.label, run.error)
 
 
 func _ready(run: ScriptRun) -> bool:
@@ -231,121 +353,29 @@ func _show(d: ScriptDialog) -> void:
 	dialog_opened.emit(d)
 
 
-func _context(t: ScenarioTrigger) -> Dictionary:
-	var friend: Array[String] = []
-	var enemy: Array[String] = []
-	var player: Array[String] = []
+func _presence(t: ScenarioTrigger) -> bool:
+	if t.presence == ScenarioTrigger.Presence.NONE:
+		return true
 	var circle := t.shape == ScenarioTrigger.Shape.CIRCLE
+	var counts := {"friend": 0, "enemy": 0, "player": 0}
 	for u in world.units:
-		if (
-			not u.is_active()
-			or not TriggerSystem.inside(u.position_m, t.center_m, t.size_m, circle)
-		):
-			continue
-		(friend if u.side == Stance.Side.FRIEND else enemy).append(u.id)
-		if u.playable:
-			player.append(u.id)
-	var ctx := {
-		"trigger_id": t.id,
-		"title": t.title,
-		"center": t.center_m,
-		"size": t.size_m,
-		"count_friend": friend.size(),
-		"count_enemy": enemy.size(),
-		"count_player": player.size(),
-		"units_friend": friend,
-		"units_enemy": enemy,
-		"units_player": player,
-	}
-	ctx["presence_ok"] = _presence(t.presence, ctx)
-	for k: String in globals:
-		if not ctx.has(k):
-			ctx[k] = globals[k]
-	return ctx
-
-
-static func _presence(p: ScenarioTrigger.Presence, ctx: Dictionary) -> bool:
-	var friend: int = ctx["count_friend"]
-	var enemy: int = ctx["count_enemy"]
-	var player: int = ctx["count_player"]
-	match p:
+		if u.is_active() and TriggerSystem.inside(u.position_m, t.center_m, t.size_m, circle):
+			counts["friend" if u.side == Stance.Side.FRIEND else "enemy"] += 1
+			counts["player"] += int(u.playable)
+	match t.presence:
 		ScenarioTrigger.Presence.PLAYER_INSIDE:
-			return player > 0
+			return counts["player"] > 0
 		ScenarioTrigger.Presence.FRIEND_INSIDE:
-			return friend > 0
+			return counts["friend"] > 0
 		ScenarioTrigger.Presence.ENEMY_INSIDE:
-			return enemy > 0
+			return counts["enemy"] > 0
 		ScenarioTrigger.Presence.PLAYER_NOT_INSIDE:
-			return player == 0
+			return counts["player"] == 0
 		ScenarioTrigger.Presence.FRIEND_NOT_INSIDE:
-			return friend == 0
+			return counts["friend"] == 0
 		ScenarioTrigger.Presence.ENEMY_NOT_INSIDE:
-			return enemy == 0
+			return counts["enemy"] == 0
 	return true
-
-
-func _load(scenario: ScenarioData) -> void:
-	var compiled := compile(scenario, api.function_names(), objectives.ids())
-	problems = compiled["problems"]
-	var conditions: Array = compiled["conditions"]
-	var on_activate: Array = compiled["on_activate"]
-	var on_deactivate: Array = compiled["on_deactivate"]
-	_conditions.assign(conditions)
-	_on_activate.assign(on_activate)
-	_on_deactivate.assign(on_deactivate)
-	for t in _triggers:
-		_active.append(false)
-		_has_run.append(false)
-		_true_for_s.append(0.0)
-	for p in problems:
-		Log.warn("triggers", "%s: %s" % [scenario.id, p])
-
-
-## Parse every trigger script of [param scenario] once: [code]{"conditions",
-## "on_activate", "on_deactivate"}[/code] (a [ScriptProgram] per trigger) and
-## [code]"problems"[/code]. [param functions] are the script functions there are,
-## [param objective_ids] the objectives scripts may name. The scenario editor checks with this.
-static func compile(
-	scenario: ScenarioData, functions: PackedStringArray, objective_ids: Array[String]
-) -> Dictionary:
-	var names := PackedStringArray(CONTEXT_NAMES)
-	var all_source := ""
-	for t in scenario.triggers:
-		all_source += "\n".join([t.condition_expr, t.on_activate_expr, t.on_deactivate_expr])
-	var keys := RegEx.create_from_string('set_global\\(\\s*"(\\w+)"')
-	for m in keys.search_all(all_source):
-		if m.get_string(1) not in names:
-			names.append(m.get_string(1))
-	var out := {
-		"conditions": [], "on_activate": [], "on_deactivate": [], "problems": PackedStringArray()
-	}
-	var found := PackedStringArray()
-	for t in scenario.triggers:
-		var parts := {
-			"conditions": t.condition_expr,
-			"on_activate": t.on_activate_expr,
-			"on_deactivate": t.on_deactivate_expr,
-		}
-		for part: String in parts:
-			var src: String = parts[part]
-			var p := ScriptProgram.new(src, functions, names)
-			(out[part] as Array).append(p)
-			var label := "condition" if part == "conditions" else part
-			for issue in p.problems:
-				found.append("trigger %s %s: %s" % [t.id, label, issue])
-		var condition: ScriptProgram = (out["conditions"] as Array)[-1]
-		for s in condition.statements:
-			if s.kind != ScriptProgram.Kind.EXPRESSION:
-				found.append("trigger %s condition: line %d: only expressions" % [t.id, s.line])
-	var ids := RegEx.create_from_string('(?:complete|fail|set)_objective\\(\\s*"(\\w+)"')
-	for m in ids.search_all(all_source):
-		if not m.get_string(1) in objective_ids:
-			found.append("no objective '%s'" % m.get_string(1))
-	for c in scenario.custom_commands:
-		if c.trigger_id != "" and scenario.find_trigger(c.trigger_id) == null:
-			found.append("custom command '%s': no trigger '%s'" % [c.keyword, c.trigger_id])
-	out["problems"] = found
-	return out
 
 
 func _on_engineer_done(task: EngineerTask) -> void:
@@ -360,6 +390,7 @@ func _on_fire_mission(m: FireMission) -> void:
 
 func _on_transmission(text: String, _orders: Array[RadioOrder]) -> void:
 	last_radio_command = text.to_lower().strip_edges()
+	fire_event("onRadio", [last_radio_command])
 	evaluate(0.0)  # at once, so a second transmission in the same frame cannot hide it
 
 
