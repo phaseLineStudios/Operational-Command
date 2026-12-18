@@ -7,7 +7,7 @@
 		{"id": "video/monitor", "category": "DISPLAY", "type": "monitor", "label": "Monitor", "default": -1, "confirm": true,
 			"help": "The screen the game runs on."},
 		{"id": "video/resolution", "category": "DISPLAY", "type": "resolution", "label": "Resolution", "default": "1920x1080", "confirm": true,
-			"help": "The size the game draws at. Native matches the monitor. In a window it is also the window's size."},
+			"help": "The size the 3D table draws at; the interface is always sharp at the screen's own size. Native matches the monitor. In a window it is also the window's size."},
 		{"id": "video/vsync", "category": "DISPLAY", "type": "toggle", "label": "Vertical sync", "default": true,
 			"help": "Waits for the monitor before showing each frame, so the picture does not tear. Adds a little input delay."},
 		{"id": "video/fps_cap", "category": "DISPLAY", "type": "choice", "label": "Frame rate limit", "default": 0,

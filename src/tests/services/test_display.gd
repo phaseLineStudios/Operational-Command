@@ -21,6 +21,11 @@ func test_msaa_drops_with_pixel_count() -> void:
 
 func test_the_interface_keeps_its_size_at_any_resolution() -> void:
 	assert_float(DisplayService.ui_factor(Vector2i(1920, 1080), 1.0)).is_equal(1.0)
+	# 3D follows the render size: 1080p on a 4K window draws a quarter of the pixels
+	var uhd := Vector2i(3840, 2160)
+	var hd := Vector2i(1920, 1080)
+	assert_float(DisplayService.render_scale(uhd, hd, 1.0)).is_equal(0.5)
+	assert_float(DisplayService.render_scale(uhd, uhd, 0.75)).is_equal(0.75)
 	assert_float(DisplayService.ui_factor(Vector2i(3840, 2160), 1.0)).is_equal(2.0)
 	assert_float(DisplayService.ui_factor(Vector2i(1280, 720), 1.0)).is_equal_approx(0.667, 0.001)
 	assert_float(DisplayService.ui_factor(Vector2i(3440, 1440), 1.25)).is_equal_approx(1.667, 0.001)

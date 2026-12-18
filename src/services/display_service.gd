@@ -1,10 +1,12 @@
 class_name DisplayService
 extends Node
 ## The player's display and graphics settings (autoload [code]Display[/code]): window mode,
-## monitor, resolution, vsync and frame cap; rendering at the chosen resolution and render scale
-## whatever the window size; anti-aliasing (Auto lowers MSAA when that is many pixels), shadows,
-## texture filtering, interface scale, brightness and gamma, the frame-rate counter and film grain.
-## Applied at start and from the settings screen; the render size again when the window resizes.
+## monitor, resolution, vsync and frame cap; the interface drawn sharp at the window's own
+## pixels, laid out as at [constant UI_BASE]; 3D rendered at the chosen resolution and render
+## scale whatever the window size; anti-aliasing (Auto lowers MSAA when that is many
+## pixels), shadows, texture filtering, interface scale, brightness and gamma, the frame-rate
+## counter and film grain. Applied at start and from the settings screen; the render size
+## again when the window resizes.
 ## Environment effects (SSAO, reflections, GI, fog, glow) are applied by the table's PostProcess.
 
 ## Resolutions offered besides the monitor's own, when they fit on it.
@@ -104,6 +106,15 @@ static func content_size(window: Vector2i, target: Vector2i) -> Vector2i:
 	return (Vector2(target) * s).round().max(Vector2.ONE) as Vector2i
 
 
+## How much of the window's pixels 3D renders at, for render size [param content] (fitted in
+## [param window], see [method content_size]) and the player's render [param scale].
+static func render_scale(window: Vector2i, content: Vector2i, scale: float) -> float:
+	if content.x <= 0 or content.y <= 0:
+		return scale
+	var fit := minf(float(window.x) / content.x, float(window.y) / content.y)
+	return scale / maxf(fit, 1.0)
+
+
 ## The interface's scale at render size [param content]: laid out as at [constant UI_BASE]
 ## (by the shorter fit, so wide screens keep the height), times the player's [param ui_scale].
 static func ui_factor(content: Vector2i, ui_scale: float) -> float:
@@ -157,7 +168,8 @@ func _apply_render() -> void:
 	if target == Vector2i.ZERO:
 		target = DisplayServer.screen_get_size(window.current_screen)
 	var content := content_size(window.size, target)
-	window.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	# canvas items: 2D (text above all) draws at the window's pixels; only 3D follows content
+	window.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	window.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	window.content_scale_size = content
 	var ui_scale: float = SettingsFile.value(_cfg, "video/ui_scale")
@@ -165,10 +177,11 @@ func _apply_render() -> void:
 	var scale_pct: float = SettingsFile.value(_cfg, "video/scale_pct")
 	var scale := clampf(scale_pct / 100.0, 0.1, 2.0)
 	var root := get_tree().root
+	var scale_3d := render_scale(window.size, content, scale)
 	root.scaling_3d_mode = (
-		Viewport.SCALING_3D_MODE_FSR if scale < 0.999 else Viewport.SCALING_3D_MODE_BILINEAR
+		Viewport.SCALING_3D_MODE_FSR if scale_3d < 0.999 else Viewport.SCALING_3D_MODE_BILINEAR
 	)
-	root.scaling_3d_scale = scale
+	root.scaling_3d_scale = scale_3d
 	var pixels := float(content.x) * content.y * scale * scale
 	var aa: int = SettingsFile.value(_cfg, "video/aa")
 	root.msaa_3d = Viewport.MSAA_DISABLED

@@ -133,15 +133,8 @@ func _apply() -> void:
 
 
 func _save_video() -> void:
-	var window := get_window()
 	var root := get_tree().root
-	_saved_video = {
-		"size": window.content_scale_size,
-		"mode": root.scaling_3d_mode,
-		"scale": root.scaling_3d_scale,
-	}
-	if window.size.x > 0 and window.size.y > 0:
-		window.content_scale_size = window.size
+	_saved_video = {"mode": root.scaling_3d_mode, "scale": root.scaling_3d_scale}
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	root.scaling_3d_scale = 1.0
 
@@ -150,7 +143,6 @@ func _restore_video() -> void:
 	if _saved_video.is_empty():
 		return
 	var root := get_tree().root
-	get_window().content_scale_size = _saved_video["size"]
 	root.scaling_3d_mode = _saved_video["mode"]
 	root.scaling_3d_scale = _saved_video["scale"]
 	_saved_video.clear()
