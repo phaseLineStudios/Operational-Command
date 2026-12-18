@@ -151,8 +151,9 @@ func export_files() -> Dictionary[String, String]:
 		index.append("## " + str(section[1]))
 		var group := ""
 		for p in in_section(folder):
-			if p.group != group:
-				group = p.group
+			var heading := p.name if p.folder == "objects" else p.group  # methods follow their object
+			if heading != group:
+				group = heading
 				index.append("")
 				index.append("### " + group)
 				index.append("")
@@ -196,7 +197,7 @@ func _add(folder: String, name: String, source: String) -> void:
 			var heading := lines[0].begins_with("# ")
 			p.title = lines[0].trim_prefix("# ").strip_edges() if heading else p.name
 			var rest := "\n".join(lines.slice(1)).strip_edges()
-			p.summary = rest.split("\n")[0]
+			p.summary = _first_paragraph(rest)
 			p.text = body
 	if pages.has(p.name):
 		problems.append("two pages are called '%s'" % p.name)
@@ -239,7 +240,7 @@ func _type_page(p: Page, body: String) -> void:
 		problems.append("objects/%s.md: there is no object type '%s'" % [p.name, p.name])
 	var lines := body.split("\n")
 	var intro := "\n".join(lines.slice(1)) if lines[0].begins_with("# ") else body
-	p.summary = intro.strip_edges().split("\n")[0]
+	p.summary = _first_paragraph(intro)
 	var out := PackedStringArray(["# " + p.title, "", "*Object*", "", intro.strip_edges()])
 	var fields := docs.filter(func(d: ScriptDoc) -> bool: return not d.is_function)
 	var methods := docs.filter(func(d: ScriptDoc) -> bool: return d.is_function)
@@ -277,6 +278,16 @@ static func _header(
 		out.append("**Gives back:** %s" % _kind(gives))
 		out.append("")
 	return "\n".join(out) + "\n"
+
+
+# The first paragraph of [param md] as one line of plain words: links become their words.
+static func _first_paragraph(md: String) -> String:
+	var para := md.strip_edges().split("\n\n")[0].replace("\n", " ")
+	var re := RegEx.create_from_string("\\[\\[([^\\]|]+)(?:\\|([^\\]]*))?\\]\\]")
+	for m in re.search_all(para):
+		var words := m.get_string(2) if m.get_string(2) != "" else m.get_string(1)
+		para = para.replace(m.get_string(0), words)
+	return para
 
 
 # A kind of value, linked to its object page when it is one ("Unit or null" -> [[Unit]]...).
@@ -317,7 +328,9 @@ func _order(p: Page) -> String:
 		"functions":
 			group_at = GROUPS.find(p.group)
 		"objects":
-			group_at = TYPES.find(p.group if p.group != "" else p.name)
+			group_at = TYPES.find(p.name)
+		"methods":
+			group_at = TYPES.find(p.group)
 		"events":
 			group_at = EVENT_GROUPS.find(p.group)
 		"lessons":

@@ -1,7 +1,7 @@
 class_name ScriptDoc
 extends RefCounted
 ## The documentation of one function, value, field, method or event scripts can use. The
-## docs dialog and docs/scripting.md are made from these, and the compiler checks argument
+## help pages and docs/scripting/ are made from these, and the compiler checks argument
 ## counts with them.
 
 var name := ""

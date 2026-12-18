@@ -62,6 +62,7 @@ func _init(host: ScriptHost) -> void:
 	search.text_changed.connect(func(_t: String) -> void: _fill_tree())
 	side.add_child(search)
 	tree.hide_root = true
+	tree.allow_reselect = true  # a second click on a heading closes it again
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tree.item_selected.connect(_on_tree_selected)
 	side.add_child(tree)

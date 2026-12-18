@@ -5,17 +5,17 @@ Made from src/data/script_docs; edit those files, not these.
 Start here: [Start here](start.md)
 
 ## Getting started
-- [What is a script?](lessons/01_what_is_a_script.md): A script is a list of instructions for the game, written as text. The game reads the
+- [What is a script?](lessons/01_what_is_a_script.md): A script is a list of instructions for the game, written as text. The game reads the instructions from top to bottom and does what they say.
 - [Your first trigger](lessons/02_first_trigger.md): Let us make HQ call the player when one of their units reaches a crossroads.
 - [Values and variables](lessons/03_values_and_variables.md): Scripts work with **values**. There are only a few kinds:
-- [Conditions: asking yes-or-no questions](lessons/04_conditions.md): Many things in a script depend on a question: *has ten minutes passed? is Alpha still alive?
+- [Conditions: asking yes-or-no questions](lessons/04_conditions.md): Many things in a script depend on a question: *has ten minutes passed? is Alpha still alive? are there enemies in the town?* The answer is always `true` or `false`.
 - [Making decisions: if and else](lessons/05_if_else.md): `if` runs some lines only when a condition is true:
-- [The mission script](lessons/06_mission_script.md): Every scenario has one **mission script** (in the scenario editor: Attributes ▸ Mission
-- [Functions](lessons/07_functions.md): A **function** is a named instruction. You have already used many: [[radio]], [[sleep]],
-- [Units, objectives and triggers: objects](lessons/08_objects.md): Some functions give back not a number or a text but a whole **thing** from the game: a unit,
+- [The mission script](lessons/06_mission_script.md): Every scenario has one **mission script** (in the scenario editor: Attributes ▸ Mission Script). It is a script for the whole mission, and it is special in three ways.
+- [Functions](lessons/07_functions.md): A **function** is a named instruction. You have already used many: radio, sleep, time. This lesson shows how they work, and how to make your own.
+- [Units, objectives and triggers: objects](lessons/08_objects.md): Some functions give back not a number or a text but a whole **thing** from the game: a unit, an objective, a trigger. These are called **objects**. An object has **fields** (facts you can read) and **methods** (things you can tell it to do). You reach both with a dot `.`.
 - [Lists and loops](lessons/09_lists_and_loops.md): ## Lists
 - [Waiting and timing](lessons/10_waiting.md): Missions are about timing. There are three ways to make something happen later.
-- [Reacting to the game: events](lessons/11_events.md): Things happen in a battle: units are destroyed, objectives are taken, the player calls on
+- [Reacting to the game: events](lessons/11_events.md): Things happen in a battle: units are destroyed, objectives are taken, the player calls on the radio. Your script can react to each of them with an **event handler**: a function in the mission script whose name is the event's name.
 - [When something is wrong](lessons/12_mistakes.md): Everyone makes mistakes when writing scripts. The game helps you find them.
 - [Cheat sheet](lessons/13_cheat_sheet.md): Everything about the language on one page.
 
@@ -23,13 +23,13 @@ Start here: [Start here](start.md)
 - [A step-by-step tutorial](recipes/tutorial_steps.md): Show messages one after another, and wait for the player to do each step.
 - [Enemy reinforcements after a while](recipes/reinforcements_after_time.md): After fifteen minutes the enemy commander goes over to the attack and heads for the town.
 - [Fail after too many losses](recipes/count_losses.md): Count how many of the player's units are lost; after three, the mission fails.
-- [Fail an objective when a unit is lost](recipes/fail_if_unit_lost.md): The convoy must survive. If the unit with the callsign CONVOY is destroyed or surrenders, the
+- [Fail an objective when a unit is lost](recipes/fail_if_unit_lost.md): The convoy must survive. If the unit with the callsign CONVOY is destroyed or surrenders, the objective fails.
 - [Hold an area for some time](recipes/hold_for_time.md): The objective is done once the player has held the town for ten minutes without a break.
 - [Radio message when the player reaches a place](recipes/radio_when_area_entered.md): HQ speaks the moment one of the player's units enters an area.
 - [React to something the player says](recipes/radio_keyword.md): Answer when the player asks for something on the radio.
 - [Report the first enemy contact](recipes/first_contact.md): The first time any player unit spots the enemy, HQ reacts, but only once.
 - [Warn when a unit runs low on ammunition](recipes/low_ammo_warning.md): A player unit calls for resupply when one of its ammunition types is nearly gone.
-- [Win when the enemy is driven out](recipes/win_when_area_cleared.md): The mission ends in victory once the player's units are in the town and no enemy is left
+- [Win when the enemy is driven out](recipes/win_when_area_cleared.md): The mission ends in victory once the player's units are in the town and no enemy is left there.
 
 ## Functions
 
@@ -86,17 +86,40 @@ Start here: [Start here](start.md)
 - [String()](functions/String.md): The value as text.
 
 ## Objects
-- [Unit](objects/Unit.md): A unit on the map: a platoon, a tank section, a supply truck. You get one from [[unit]],
-- [Objective](objects/Objective.md): An objective from the scenario's briefing. You get one from [[objective]] (by its id) or
-- [Trigger](objects/Trigger.md): A trigger from the scenario: an area on the map with a condition and scripts. You get one
-- [Position](objects/Position.md): A point on the map, in metres: `x` from the map's left edge, `y` from its top edge. Make one
-- [List](objects/List.md): A list holds values in order. Write one with square brackets; many functions give lists
-- [Text](objects/Text.md): Any text value, like `"ALPHA"` or what the player said on the radio. Write text between
-- [Math](objects/Math.md): `Math` holds number functions: rounding, the smallest or largest of several numbers, random
-- [Object](objects/Object.md): Objects you make yourself with curly brackets hold named values:
+
+### Unit
+
+- [Unit](objects/Unit.md): A unit on the map: a platoon, a tank section, a supply truck. You get one from unit, units, unitsInArea, Trigger.unitsInside or from events such as onUnitDestroyed.
+- [Unit.distanceTo()](methods/Unit.distanceTo.md): Metres to another unit or a position.
+- [Unit.giveToCommander()](methods/Unit.giveToCommander.md): Hand it to its side's commander now; its remaining tasks are dropped.
+- [Unit.gridRef()](methods/Unit.gridRef.md): Its grid reference with 6, 8 or 10 digits.
+- [Unit.say()](methods/Unit.say.md): The unit says the text on the radio, in its own voice.
+- [Unit.setFuel()](methods/Unit.setFuel.md): Set its fuel, 0 to 100.
+- [Unit.takeFromCommander()](methods/Unit.takeFromCommander.md): Take it from its side's commander; it holds where it is.
+
+### Objective
+
+- [Objective](objects/Objective.md): An objective from the scenario's briefing. You get one from objective (by its id) or objectives (all of them), and from the events onObjectiveCompleted and onObjectiveFailed.
+- [Objective.complete()](methods/Objective.complete.md): Mark it completed.
+- [Objective.fail()](methods/Objective.fail.md): Mark it failed.
+- [Objective.reset()](methods/Objective.reset.md): Mark it pending again.
+
+### Trigger
+
+- [Trigger](objects/Trigger.md): A trigger from the scenario: an area on the map with a condition and scripts. You get one from trigger (by its id), from `thisTrigger` inside its own boxes (see thisTrigger), and from the events onTriggerActivated and onTriggerDeactivated.
+- [Trigger.activate()](methods/Trigger.activate.md): Activate it now, whatever its condition (once, if it runs once).
+- [Trigger.contains()](methods/Trigger.contains.md): True if the unit or position is in its area.
+- [Trigger.countInside()](methods/Trigger.countInside.md): How many units of a side are in its area.
+- [Trigger.unitsInside()](methods/Trigger.unitsInside.md): Units of a side ("any" by default) in its area.
+
+### Position
+
+- [Position](objects/Position.md): A point on the map, in metres: `x` from the map's left edge, `y` from its top edge. Make one with pos; units, triggers and fire missions give them too (`unit("ALPHA").position`, `thisTrigger.center`).
+- [Position.distanceTo()](methods/Position.distanceTo.md): Metres to the other position.
 
 ### List
 
+- [List](objects/List.md): A list holds values in order. Write one with square brackets; many functions give lists back, like units and objectives.
 - [List.concat()](methods/List.concat.md): A new list: this one, then the other.
 - [List.includes()](methods/List.includes.md): True if the list holds the item.
 - [List.indexOf()](methods/List.indexOf.md): Where the item is, -1 if it is not there.
@@ -110,8 +133,23 @@ Start here: [Start here](start.md)
 - [List.splice()](methods/List.splice.md): Take count items (all to the end) out from start.
 - [List.unshift()](methods/List.unshift.md): Add an item at the start.
 
+### Text
+
+- [Text](objects/Text.md): Any text value, like `"ALPHA"` or what the player said on the radio. Write text between double `"..."` or single `'...'` quote marks. `+` joins texts.
+- [Text.endsWith()](methods/Text.endsWith.md): True if the text ends with the part.
+- [Text.includes()](methods/Text.includes.md): True if the text holds the part.
+- [Text.indexOf()](methods/Text.indexOf.md): Where the part starts, -1 if it is not there.
+- [Text.replace()](methods/Text.replace.md): The text with every part replaced.
+- [Text.slice()](methods/Text.slice.md): The letters from start up to (not with) end.
+- [Text.split()](methods/Text.split.md): The pieces between the separators.
+- [Text.startsWith()](methods/Text.startsWith.md): True if the text starts with the part.
+- [Text.toLowerCase()](methods/Text.toLowerCase.md): The text in small letters.
+- [Text.toUpperCase()](methods/Text.toUpperCase.md): The text in capitals.
+- [Text.trim()](methods/Text.trim.md): The text without spaces at either end.
+
 ### Math
 
+- [Math](objects/Math.md): `Math` holds number functions: rounding, the smallest or largest of several numbers, random numbers. Write `Math.` and the function's name:
 - [Math.abs()](methods/Math.abs.md): x without its sign.
 - [Math.ceil()](methods/Math.ceil.md): The whole number at or above x.
 - [Math.clamp()](methods/Math.clamp.md): x kept between low and high.
@@ -126,47 +164,9 @@ Start here: [Start here](start.md)
 
 ### Object
 
+- [Object](objects/Object.md): Objects you make yourself with curly brackets hold named values:
 - [Object.keys()](methods/Object.keys.md): The object's keys.
 - [Object.values()](methods/Object.values.md): The object's values.
-
-### Objective
-
-- [Objective.complete()](methods/Objective.complete.md): Mark it completed.
-- [Objective.fail()](methods/Objective.fail.md): Mark it failed.
-- [Objective.reset()](methods/Objective.reset.md): Mark it pending again.
-
-### Position
-
-- [Position.distanceTo()](methods/Position.distanceTo.md): Metres to the other position.
-
-### Text
-
-- [Text.endsWith()](methods/Text.endsWith.md): True if the text ends with the part.
-- [Text.includes()](methods/Text.includes.md): True if the text holds the part.
-- [Text.indexOf()](methods/Text.indexOf.md): Where the part starts, -1 if it is not there.
-- [Text.replace()](methods/Text.replace.md): The text with every part replaced.
-- [Text.slice()](methods/Text.slice.md): The letters from start up to (not with) end.
-- [Text.split()](methods/Text.split.md): The pieces between the separators.
-- [Text.startsWith()](methods/Text.startsWith.md): True if the text starts with the part.
-- [Text.toLowerCase()](methods/Text.toLowerCase.md): The text in small letters.
-- [Text.toUpperCase()](methods/Text.toUpperCase.md): The text in capitals.
-- [Text.trim()](methods/Text.trim.md): The text without spaces at either end.
-
-### Trigger
-
-- [Trigger.activate()](methods/Trigger.activate.md): Activate it now, whatever its condition (once, if it runs once).
-- [Trigger.contains()](methods/Trigger.contains.md): True if the unit or position is in its area.
-- [Trigger.countInside()](methods/Trigger.countInside.md): How many units of a side are in its area.
-- [Trigger.unitsInside()](methods/Trigger.unitsInside.md): Units of a side ("any" by default) in its area.
-
-### Unit
-
-- [Unit.distanceTo()](methods/Unit.distanceTo.md): Metres to another unit or a position.
-- [Unit.giveToCommander()](methods/Unit.giveToCommander.md): Hand it to its side's commander now; its remaining tasks are dropped.
-- [Unit.gridRef()](methods/Unit.gridRef.md): Its grid reference with 6, 8 or 10 digits.
-- [Unit.say()](methods/Unit.say.md): The unit says the text on the radio, in its own voice.
-- [Unit.setFuel()](methods/Unit.setFuel.md): Set its fuel, 0 to 100.
-- [Unit.takeFromCommander()](methods/Unit.takeFromCommander.md): Take it from its side's commander; it holds where it is.
 
 ## Events
 
