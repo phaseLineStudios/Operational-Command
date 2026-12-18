@@ -303,7 +303,7 @@ Old features that did not work, rebuilt as decided with the user:
 - Environmental behaviour (getting lost, bogging down) is enabled, with risks as rates per minute.
 
 Bugs fixed on purpose:
-- Fuel: every unit had 100 fuel, so foot infantry stopped dead after 5 km; foot units now use none.
+- Fuel: every unit had 100 fuel, so foot infantry stopped dead after 5 km; foot units now use none, and vehicles burn a tenth as much (50 km on a full tank).
 - Ammo resupply never moved any rounds (supply stock is stored as "equipment", which matched no ammo type); stock is now a general ammo pool. Every supply truck of one type drew from one shared stock on the template; each now has its own.
 - Retreat always went south (a 1/d² weight was compared against 0.01); units hit while moving stopped for good; rate of fire used the real clock, so it ignored game speed; mortars' ammo caps were overwritten with their weapon counts (30 rounds became 2); out-of-ammo units kept firing; enemies only saw friends when friends saw them (contacts are now per observer).
 - Spotting now also depends on night, fog and rain (needed for illumination to mean anything); morale weather drains are a tenth of the old (never-run) values so a storm does not break a unit in 20 minutes.

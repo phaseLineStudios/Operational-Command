@@ -59,7 +59,7 @@ func test_vehicles_burn_fuel_and_stop_when_empty() -> void:
 	var w := fx.world()
 	var tank := fx.add(w, Fixture.tanks(), Vector2(100, 1500))
 	var inf := fx.add(w, Fixture.infantry(), Vector2(100, 1600))
-	tank.fuel = 1.0
+	tank.fuel = 0.1
 	var levels: Array[SimUnit.Level] = []
 	w.events.fuel_level_changed.connect(
 		func(_u: SimUnit, l: SimUnit.Level) -> void: levels.append(l)

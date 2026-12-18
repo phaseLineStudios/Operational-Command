@@ -4,8 +4,8 @@ extends SimSystem
 
 ## Fuel burnt per second with the engine running.
 const IDLE_BURN_PER_S := 0.001
-## Fuel burnt per metre driven on the flat.
-const MOVE_BURN_PER_M := 0.02
+## Fuel burnt per metre driven on the flat: a full tank lasts 50 km.
+const MOVE_BURN_PER_M := 0.002
 ## Extra burn at full climb: 1 + SLOPE_K.
 const SLOPE_K := 0.25
 ## Grade (rise over run) that counts as a full climb.
