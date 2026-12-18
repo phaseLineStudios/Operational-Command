@@ -66,8 +66,6 @@ const PLACES := {
 const FEATURE_NAME_SIZE := 30
 ## Lakes smaller than this (square metres) go unnamed.
 const NAMED_LAKE_M2 := 20000.0
-## Built-up area brushes: buildings inside them are left to the area's tint, as on the sheets.
-const BUILT_UP: Array[String] = ["populated_area", "populated_sparse"]
 ## Footprint the building symbol stands for at scale 1, in metres; and the scales allowed.
 const BUILDING_M := 10.0
 const BUILDING_SCALE := Vector2(0.8, 4.0)
@@ -107,7 +105,6 @@ static func add_to(data: TerrainData, osm: Dictionary, area: TerrainImport) -> v
 	)
 	var bounds := Rect2(Vector2.ZERO, Vector2(area.size_m))
 	var elements: Array = osm.get("elements", [])
-	var buildings: Array[TerrainPoint] = []
 	for e: Dictionary in elements:
 		var tags: Dictionary = e.get("tags", {})
 		var kind: String = e.get("type", "")
@@ -136,7 +133,8 @@ static func add_to(data: TerrainData, osm: Dictionary, area: TerrainImport) -> v
 		if tags.has("building") and kind == "way":
 			var house := _building(shapes[0])
 			if bounds.has_point(house.pos):
-				buildings.append(house)
+				house.id = data.points.size() + 1
+				data.points.append(house)
 			continue
 		brush = _brush(AREAS, tags)
 		if brush == "water" and tags.has("name") and tags.get("water", "") != "river":
@@ -165,20 +163,6 @@ static func add_to(data: TerrainData, osm: Dictionary, area: TerrainImport) -> v
 				line.points = part
 				line.width_px = LINE_WIDTH_PX.get(brush, 0.0)
 				data.lines.append(line)
-	_add_buildings(data, buildings)
-
-
-## Add [param buildings] that stand outside built-up areas (the areas must be in [param data]).
-static func _add_buildings(data: TerrainData, buildings: Array[TerrainPoint]) -> void:
-	if buildings.is_empty():
-		return
-	var model := TerrainModel.new(data, Content.all_brushes())
-	for house in buildings:
-		var under := model.area_at(house.pos)
-		if under and under.surface.brush_id in BUILT_UP:
-			continue
-		house.id = data.points.size() + 1
-		data.points.append(house)
 
 
 ## A building symbol for the footprint [param outline]: in its middle, turned along its longest

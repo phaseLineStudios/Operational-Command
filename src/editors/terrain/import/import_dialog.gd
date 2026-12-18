@@ -20,6 +20,8 @@ var _name := LineEdit.new()
 var _width := SpinBox.new()
 var _height := SpinBox.new()
 var _status := Label.new()
+var _progress := ProgressBar.new()
+var _ticker := Timer.new()
 var _ok: Button
 var _busy := false
 
@@ -77,8 +79,15 @@ func _init(editor: TerrainEditor) -> void:
 		spin.value = 10.0
 		spin.value_changed.connect(_resize.unbind(1))
 	box.add_child(form)
+	_progress.visible = false
+	_progress.show_percentage = false
+	_progress.custom_minimum_size.y = 14
+	box.add_child(_progress)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_status)
+	_ticker.wait_time = 0.25
+	_ticker.timeout.connect(_show_received)
+	_window.add_child(_ticker)
 	var credits := Label.new()
 	credits.text = CREDITS
 	credits.theme_type_variation = &"DimLabel"
@@ -149,7 +158,13 @@ func _import() -> void:
 	var urls := PackedStringArray()
 	for k in keys:
 		urls.append(TerrainImport.tile_url(TerrainImport.HEIGHT_ZOOM, k.x, k.y))
+	_progress.visible = true
+	_progress.indeterminate = false
+	_progress.max_value = urls.size()
+	_progress.value = 0
+	_status.text = "Downloading heights..."
 	var count := func(done: int, total: int) -> void:
+		_progress.value = done
 		_status.text = "Downloading heights: %d of %d tiles..." % [done, total]
 	_fetch.fetched.connect(count)
 	var bodies := await _fetch.many(urls)
@@ -163,13 +178,17 @@ func _import() -> void:
 			_fail("Heights could not be downloaded: %s" % _fetch.last_error)
 			return
 		tiles[keys[i]] = img
-	_status.text = "Downloading roads, rivers, forests and towns (this can take a minute)..."
+	# the map server does not say how much is coming: a moving bar and the megabytes so far
+	_progress.indeterminate = true
+	_show_received()
+	_ticker.start()
 	var south_west := area.to_geo(Vector2(0, area.size_m.y))
 	var north_east := area.to_geo(Vector2(area.size_m.x, 0))
 	var query := OsmFeatures.query(south_west, north_east)
 	var osm := await _fetch.overpass(query)
 	if not is_instance_valid(_window):
 		return
+	_ticker.stop()
 	if osm.is_empty():
 		_fail(
 			"Map features could not be downloaded (%s). Try again in a minute." % _fetch.last_error
@@ -182,7 +201,15 @@ func _import() -> void:
 	_close()
 
 
+func _show_received() -> void:
+	_status.text = (
+		"Downloading roads, rivers, forests, towns and buildings (this can take a minute): %.1f MB"
+		% (_fetch.received_bytes() / 1048576.0)
+	)
+
+
 func _fail(message: String) -> void:
 	_busy = false
+	_progress.visible = false
 	_check()  # the size may have changed meanwhile
 	_status.text = message

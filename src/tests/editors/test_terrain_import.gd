@@ -79,25 +79,26 @@ func test_osm_features_become_clipped_terrain_features() -> void:
 	assert_str(data.points[0].brush_id).is_equal("school")
 
 
-func test_buildings_outside_built_up_areas_become_symbols() -> void:
+func test_buildings_become_symbols_along_their_longest_wall() -> void:
 	var data := TerrainData.new()
-	var town: Array[Vector2] = [
-		Vector2(0, 0), Vector2(500, 0), Vector2(500, 500), Vector2(0, 500), Vector2(0, 0)
-	]
 	var osm := {
 		"elements":
 		[
-			_way({"landuse": "residential"}, town),
 			_way({"building": "house"}, _box(Vector2(200, 200), Vector2(20, 10))),
 			_way({"building": "barn"}, _box(Vector2(1500, 1500), Vector2(10, 30))),
+			_way({"building": "shed"}, _box(Vector2(2500, 500), Vector2(10, 10))),
 			_node({"natural": "peak", "name": "Wasserkuppe"}, Vector2(1200, 400)),
 			_node({"place": "hamlet", "name": "Weiler"}, Vector2(800, 900)),
 		]
 	}
 	OsmFeatures.add_to(data, osm, _area)
-	assert_int(data.points.size()).is_equal(1)
-	var barn := data.points[0]
-	assert_str(barn.brush_id).is_equal("building")
+	assert_int(data.points.size()).is_equal(2)  # the shed is off the sheet
+	var house := data.points[0]
+	assert_str(house.brush_id).is_equal("building")
+	assert_vector(house.pos).is_equal_approx(Vector2(210, 205), Vector2.ONE)
+	assert_float(house.scale).is_equal_approx(2.0, 0.05)
+	assert_float(house.rot).is_equal_approx(0.0, 0.5)
+	var barn := data.points[1]
 	assert_vector(barn.pos).is_equal_approx(Vector2(1505, 1515), Vector2.ONE)
 	assert_float(barn.scale).is_equal_approx(3.0, 0.05)
 	assert_float(barn.rot).is_equal_approx(90.0, 0.5)

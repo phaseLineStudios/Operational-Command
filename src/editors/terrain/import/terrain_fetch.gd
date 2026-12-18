@@ -32,6 +32,14 @@ var last_error := ""
 var _running := 0
 
 
+## Bytes received so far by the downloads running now.
+func received_bytes() -> int:
+	var total := 0
+	for http: HTTPRequest in find_children("*", "HTTPRequest", false, false):
+		total += http.get_downloaded_bytes()
+	return total
+
+
 ## The body at [param url] (sent [param post] as a form when given), or empty when it failed.
 func download(url: String, post := "") -> PackedByteArray:
 	while _running >= PARALLEL:
