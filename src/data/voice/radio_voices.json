@@ -1,9 +1,5 @@
 [
 	{
-		"id": "ryan",
-		"model": "high-en-us/ryan/en_US-ryan-high.onnx"
-	},
-	{
 		"id": "norman",
 		"model": "medium-en-us/norman/en_US-norman-medium.onnx"
 	},

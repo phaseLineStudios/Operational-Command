@@ -6,7 +6,7 @@ extends RefCounted
 
 const PATH := "res://data/voice/radio_voices.json"
 ## The voice of HQ: scripted messages from no unit and no station.
-const HQ := "ryan"
+const HQ := "norman"
 
 static var _all: Array[Dictionary] = []
 

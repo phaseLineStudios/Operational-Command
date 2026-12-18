@@ -10,7 +10,7 @@ has, unless you choose one.
 | Name | Kind | What to put there |
 |---|---|---|
 | text | text | what HQ says |
-| options | object, optional | `{from: "RANGE CONTROL"}`: who speaks, shown in the transcript; `{voice: "norman"}`: the voice, one of those in the editor's Radio voice list (`"ryan"` is HQ's) |
+| options | object, optional | `{from: "RANGE CONTROL"}`: who speaks, shown in the transcript; `{voice: "deep3"}`: the voice, one of those in the editor's Radio voice list (`"norman"` is HQ's) |
 
 ## Examples
 
@@ -39,7 +39,7 @@ radio("Shot, over.")
 ### Example 4: another station, in another voice
 
 ```
-radio("Sabre 6, this is Range Control, radio check, over.", {from: "RANGE CONTROL", voice: "norman"})
+radio("Sabre 6, this is Range Control, radio check, over.", {from: "RANGE CONTROL", voice: "deep3"})
 ```
 
 ## Notes

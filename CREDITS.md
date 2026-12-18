@@ -17,9 +17,10 @@ them anyway so we know where things came from.
   **NumPy** (BSD).
 - **LibriTTS-R** voices (`en_US-libritts_r-medium`, unit voices), CC BY 4.0: Koizumi et al.,
   "LibriTTS-R", http://www.openslr.org/141/, from LibriVox recordings (public domain).
-- **Ryan** voice (`en_US-ryan-high`, HQ's voice), trained on RyanSpeech, **CC BY-NC-SA 4.0
-  (no commercial use)**: https://www.kaggle.com/datasets/roholazandie/ryanspeech
-- **Norman** voice (`en_US-norman-medium`), MIT, from LibriVox recordings (public domain).
+- **Norman** voice (`en_US-norman-medium`, HQ's voice), MIT, from LibriVox recordings (public
+  domain).
+- Not usable: voices trained on non-commercial data, e.g. Ryan (RyanSpeech, CC BY-NC-SA); the
+  game is to be sold.
 - **Vosk** speech recognition, Apache 2.0, Alpha Cephei Inc.: https://alphacephei.com/vosk/;
   model `vosk-model-small-en-us`, Apache 2.0.
 - `piper_gd`, `vosk_gd`: our own Godot extensions (`dependencies/`).

@@ -14,7 +14,7 @@ func _units(n: int) -> Array[SimUnit]:
 func test_units_and_stations_get_voices_no_one_else_has() -> void:
 	var units := _units(3)
 	units[2].voice = "a"
-	var cast := VoiceCast.new(units, ["ryan", "a", "b", "c", "d"])
+	var cast := VoiceCast.new(units, [RadioVoices.HQ, "a", "b", "c", "d"])
 	assert_str(cast.voice_for(units[0])).is_equal("b")
 	assert_str(cast.voice_for(units[1])).is_equal("c")
 	assert_str(cast.voice_for(units[2])).is_equal("a")
@@ -25,7 +25,7 @@ func test_units_and_stations_get_voices_no_one_else_has() -> void:
 
 func test_voices_are_used_again_once_all_are_taken() -> void:
 	var units := _units(5)
-	var cast := VoiceCast.new(units, ["ryan", "a", "b"])
+	var cast := VoiceCast.new(units, [RadioVoices.HQ, "a", "b"])
 	var got: Array[String] = []
 	for u in units:
 		got.append(cast.voice_for(u))
