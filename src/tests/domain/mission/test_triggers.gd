@@ -241,6 +241,15 @@ func test_mission_script_events_and_timers() -> void:
 	)
 
 
+func test_drawing_events_fire_only_when_the_player_adds() -> void:
+	scenario.mission_script = "let seen = []\nfunction onDrawing(n) { seen.push(n) }"
+	var m := _mission()
+	m.triggers.drawings = 2
+	m.triggers.drawings = 1  # erased one
+	m.triggers.drawings = 2
+	assert_array(m.triggers.globals["seen"] as Array).contains_exactly([2, 2])
+
+
 func test_script_problems_are_listed() -> void:
 	scenario.mission_script = "function onNothing() {}"
 	_trigger("bad", "return true", 'objective("nope").complete()\nradio(unknownThing)')

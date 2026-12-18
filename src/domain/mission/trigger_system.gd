@@ -1,13 +1,9 @@
 class_name TriggerSystem
 extends RefCounted
-## Runs a scenario's scripts: the mission script (loaded first; its top level runs at once,
-## its event handlers whenever their event happens) and each trigger's three boxes (the
-## condition is checked with the trigger's area; on activate / on deactivate run when it
-## changes state). Also keeps what scripts share: globals, dialogs, timers, table counts.
-##
-## Every script is compiled when the mission loads; [member problems] lists what is wrong,
-## and a box with problems does not run. [method evaluate] runs once per mission tick, and
-## every frame while the clock stands (so the briefing and tutorial work before the start).
+## Runs a scenario's scripts: the mission script (top level at load, event handlers when
+## their event happens) and each trigger's three boxes; keeps globals, dialogs, timers and
+## table counts. Scripts compile at load ([member problems]; a box with problems does not
+## run). [method evaluate] runs every mission tick, and every frame while the clock stands.
 
 ## [param trigger] activated.
 signal trigger_activated(trigger: ScenarioTrigger)
@@ -34,14 +30,19 @@ var real_clock_s: float = 0.0
 ## then it is cleared.
 var last_radio_command: String = ""
 ## Strokes on the map and counters on the table; set by the HQ table.
+## onDrawing / onCounterPlaced fire only when a count goes up (erasing is not drawing).
 var drawings: int = 0:
 	set(v):
+		var more := v > drawings
 		drawings = v
-		fire_event("onDrawing", [v])
+		if more:
+			fire_event("onDrawing", [v])
 var counters: int = 0:
 	set(v):
+		var more := v > counters
 		counters = v
-		fire_event("onCounterPlaced", [v])
+		if more:
+			fire_event("onCounterPlaced", [v])
 var bridges_built: int = 0
 var artillery_calls: int = 0
 ## "mission script: line N: ..." / "trigger <id> <box>: line N: ..." for every mistake.

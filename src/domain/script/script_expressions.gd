@@ -100,6 +100,9 @@ func _store_name(node: ScriptNode) -> void:
 			_problem(node, "'%s' is a const and cannot change" % node.name)
 		_emit(ScriptCode.Op.STORE_LOCAL, slot)
 	elif _is_global(node.name):
+		var lib := code.library
+		if node.name in code.global_consts or (lib != null and node.name in lib.global_consts):
+			_problem(node, "'%s' is a const and cannot change" % node.name)
 		_emit(ScriptCode.Op.STORE_GLOBAL, code.constant(node.name))
 	else:
 		var hint := " (declare it first: let %s = ...)" % node.name

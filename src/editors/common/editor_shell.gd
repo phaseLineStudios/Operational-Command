@@ -167,7 +167,7 @@ func _exit_tree() -> void:
 static func _enter_editing() -> void:
 	_game_tooltip_delay = ProjectSettings.get_setting(TOOLTIP_DELAY, 0.5)
 	_game_low_processor = OS.low_processor_usage_mode
-	ProjectSettings.set_setting(TOOLTIP_DELAY, 0.0)
+	ProjectSettings.set_setting(TOOLTIP_DELAY, 0.01)  # CodeEdit's timers refuse 0
 	OS.low_processor_usage_mode = true
 
 

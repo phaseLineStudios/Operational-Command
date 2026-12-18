@@ -44,6 +44,8 @@ var main := ScriptFunction.new()
 var functions: Dictionary[String, ScriptFunction] = {}
 ## Names the top level declares with let / const when they are globals (the mission script).
 var globals: Array[String] = []
+## The [member globals] declared with const.
+var global_consts: Array[String] = []
 ## Everything wrong, "line N: message"; a script with problems does not run.
 var problems: PackedStringArray = []
 ## Where each problem is: [line, column, message].

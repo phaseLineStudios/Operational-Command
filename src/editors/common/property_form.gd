@@ -284,7 +284,7 @@ func _script(prop: String, text: String) -> ScriptField:
 	if script_setup.is_valid():
 		script_setup.call(field, prop, text)
 	else:
-		field.setup(text, null, Callable())
+		field.setup(text, MissionHost.new(), Callable())
 	_notify(field.edit.focus_exited, prop)
 	_read[prop] = func() -> String: return field.text()
 	return field

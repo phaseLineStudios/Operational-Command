@@ -40,6 +40,8 @@ func _compile(program: ScriptNode, is_library: bool) -> void:
 			if s.name in code.globals:
 				_problem(s, "'%s' is already declared" % s.name)
 			code.globals.append(s.name)
+			if s.flag:
+				code.global_consts.append(s.name)
 	_function = code.main
 	_function.name = ""
 	_function.code = code
