@@ -120,12 +120,16 @@ var equipment: Array[EquipmentItem] = []
 var defense: float = 0.0
 ## Vehicle or weapon ids [method resolve] could not find.
 var problems: PackedStringArray = []
+var _vehicle_types: Dictionary[String, VehicleData] = {}
+var _weapon_types: Dictionary[String, WeaponData] = {}
 
 
 ## Work out strength, movement, reach, spotting and ammunition from the vehicles and teams,
 ## looking types up in [param library].
 func resolve(library: EquipmentLibrary) -> void:
 	problems.clear()
+	_vehicle_types.clear()
+	_weapon_types.clear()
 	equipment.clear()
 	ammo_caps = stores.duplicate()
 	strength = 0
@@ -141,6 +145,7 @@ func resolve(library: EquipmentLibrary) -> void:
 		if v == null:
 			problems.append("unknown vehicle '%s'" % uv.vehicle_id)
 			continue
+		_vehicle_types[uv.vehicle_id] = v
 		strength += v.crew * uv.count
 		seats[uv.vehicle_id] = seats.get(uv.vehicle_id, 0) + v.seats * uv.count
 		count += uv.count
@@ -174,6 +179,7 @@ func _add_weapons(library: EquipmentLibrary, mounts: Array[WeaponMount], times: 
 		if w == null:
 			problems.append("unknown weapon '%s'" % m.weapon_id)
 			continue
+		_weapon_types[m.weapon_id] = w
 		ammo_caps[w.ammo] = ammo_caps.get(w.ammo, 0) + m.rounds * times
 		var item := EquipmentItem.new(
 			w.title, EquipmentItem.Category.WEAPON, m.count * times, w.ammo
@@ -183,6 +189,16 @@ func _add_weapons(library: EquipmentLibrary, mounts: Array[WeaponMount], times: 
 		equipment.append(item)
 		if not Ammo.is_indirect(w.ammo):
 			range_m = maxf(range_m, w.max_range_m)
+
+
+## The vehicle type [param id] as [method resolve] found it, or null.
+func vehicle_type(id: String) -> VehicleData:
+	return _vehicle_types.get(id)
+
+
+## The weapon type [param id] as [method resolve] found it, or null.
+func weapon_type(id: String) -> WeaponData:
+	return _weapon_types.get(id)
 
 
 ## Items of one [param category] (worked out by [method resolve]).

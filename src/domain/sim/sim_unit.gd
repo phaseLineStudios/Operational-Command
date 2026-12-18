@@ -40,8 +40,19 @@ var position_m: Vector2
 var combat_mode: Stance.CombatMode = Stance.CombatMode.OPEN_FIRE
 var behaviour: Stance.Behaviour = Stance.Behaviour.SAFE
 var posture: Posture = Posture.NONE
-## Soldiers able to fight.
-var strength: float
+## Soldiers able to fight: its crews and teams. Setting it takes men away (teams first) or adds
+## them to the first team.
+var strength: float:
+	get:
+		return Loadout.men(self)
+	set(value):
+		Loadout.set_men(self, roundi(value))
+## Its vehicles, each with crew, weapons and rounds.
+var vehicles: Array[SimVehicle] = []
+## Its soldiers who fight on foot when out of their vehicles.
+var teams: Array[SimTeam] = []
+## Rounds no weapon holds: engineer stores, smoke, flares.
+var stores: Dictionary[Ammo.Type, int] = {}
 ## Soldiers wounded so far (for the debrief).
 var injured: float = 0.0
 ## Fraction of vehicles and heavy equipment working, 0–1.
@@ -51,8 +62,11 @@ var cohesion: float = 1.0
 ## 0–1; see [method morale_state].
 var morale: float
 var experience: float = 0.0
-## Rounds left per ammunition type.
-var ammo: Dictionary[Ammo.Type, int] = {}
+## Rounds left per ammunition type, in vehicles, with teams and in stores (a copy: change them
+## with [method SupplySystem.change_ammo] or [method Loadout.change_rounds]).
+var ammo: Dictionary[Ammo.Type, int]:
+	get:
+		return Loadout.rounds(self)
 ## Fuel left; only meaningful when [method uses_fuel].
 var fuel: float = FUEL_CAPACITY
 ## Stock a supply unit can hand out ("fuel", or anything else as ammunition), copied from the
@@ -105,8 +119,7 @@ static func create(placed: PlacedUnit, p_template: UnitData, state: UnitState = 
 	u.combat_mode = placed.combat_mode
 	u.behaviour = placed.behaviour
 	u.morale = p_template.morale
-	u.strength = p_template.strength
-	u.ammo = p_template.ammo_caps.duplicate()
+	Loadout.build(u)
 	u.stock = p_template.throughput.duplicate()
 	u.experience = p_template.base_experience
 	if state:
@@ -116,7 +129,7 @@ static func create(placed: PlacedUnit, p_template: UnitData, state: UnitState = 
 		u.cohesion = state.cohesion
 		u.experience = state.experience
 		for t: Ammo.Type in state.ammo:
-			u.ammo[t] = state.ammo[t]
+			u.set_rounds(t, state.ammo[t])
 	return u
 
 
@@ -130,6 +143,12 @@ func to_state() -> UnitState:
 	s.experience = experience
 	s.ammo = ammo.duplicate()
 	return s
+
+
+## Set the rounds of [param t] to [param n], as far as the weapons and stores take them.
+func set_rounds(t: Ammo.Type, n: int) -> void:
+	var have: int = ammo.get(t, 0)
+	Loadout.change_rounds(self, t, n - have)
 
 
 ## Still fighting: not destroyed, not surrendered and not put out by MILES.

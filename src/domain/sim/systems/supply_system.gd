@@ -62,7 +62,7 @@ static func change_ammo(world: SimWorld, u: SimUnit, t: Ammo.Type, delta: int) -
 	if after == have:
 		return 0
 	var before := u.ammo_level(t)
-	u.ammo[t] = after
+	after = have + signi(after - have) * Loadout.change_rounds(u, t, after - have)
 	if u.ammo_level(t) != before:
 		world.events.ammo_level_changed.emit(u, t, u.ammo_level(t))
 	return absi(after - have)

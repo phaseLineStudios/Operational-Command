@@ -38,7 +38,7 @@ func test_fire_refusals() -> void:
 	assert_int(w.orders.fire(guns, Vector2.ZERO, SimOrders.FireKind.HE, 31)).is_equal(
 		SimOrders.Result.NO_AMMO
 	)
-	guns.ammo[Ammo.Type.MORTAR_ILLUM] = 0
+	guns.set_rounds(Ammo.Type.MORTAR_ILLUM, 0)
 	assert_int(SimOrders.pick_indirect(guns, SimOrders.FireKind.ILLUM)).is_equal(
 		Ammo.Type.MORTAR_AP
 	)
@@ -65,7 +65,7 @@ func test_resupply_ammo_and_fuel_from_own_stock() -> void:
 	var truck := fx.add(w, t, Vector2(500, 1500))
 	var inf := fx.add(w, Fixture.infantry(), Vector2(510, 1500))
 	var tank := fx.add(w, Fixture.tanks(), Vector2(490, 1500))
-	inf.ammo[Ammo.Type.SMALL_ARMS] = 860
+	inf.set_rounds(Ammo.Type.SMALL_ARMS, 860)
 	tank.fuel = 40.0
 	Fixture.run(w, 10.0)
 	assert_int(inf.ammo[Ammo.Type.SMALL_ARMS]).is_equal(900)
@@ -80,7 +80,7 @@ func test_no_resupply_while_moving_or_out_of_reach() -> void:
 	var w := fx.world()
 	fx.add(w, Fixture.supply(), Vector2(500, 1500))
 	var far := fx.add(w, Fixture.infantry(), Vector2(600, 1500))
-	far.ammo[Ammo.Type.SMALL_ARMS] = 100
+	far.set_rounds(Ammo.Type.SMALL_ARMS, 100)
 	Fixture.run(w, 10.0)
 	assert_int(far.ammo[Ammo.Type.SMALL_ARMS]).is_equal(100)
 
@@ -194,7 +194,7 @@ func test_engineer_refusals() -> void:
 	assert_int(w.orders.engineer(inf, EngineerTask.Kind.MINE, Vector2.ZERO)).is_equal(
 		SimOrders.Result.NOT_ENGINEER
 	)
-	engr.ammo[Ammo.Type.ENGINEER_MINE] = 0
+	engr.set_rounds(Ammo.Type.ENGINEER_MINE, 0)
 	assert_int(w.orders.engineer(engr, EngineerTask.Kind.MINE, Vector2.ZERO)).is_equal(
 		SimOrders.Result.NO_AMMO
 	)
@@ -243,7 +243,7 @@ func test_resupply_moves_ammunition_by_weight_and_type() -> void:
 	t.supply_transfer_rate = 20.0  # kg per second; a 105 mm round is 20 kg
 	var truck := fx.add(w, t, Vector2(500, 1500))
 	var tank := fx.add(w, Fixture.tanks(), Vector2(490, 1500))
-	tank.ammo[Ammo.Type.TANK_GUN] = 120
+	tank.set_rounds(Ammo.Type.TANK_GUN, 120)
 	Fixture.run(w, 10.0)
 	assert_int(tank.ammo[Ammo.Type.TANK_GUN]).is_between(129, 130)
 	assert_float(truck.stock["SMALL_ARMS"]).is_equal(5000.0)  # not given as tank rounds
@@ -259,7 +259,7 @@ func test_engineers_get_a_bridge_back_and_resupply_ends() -> void:
 	t.supply_transfer_rate = 1000.0  # kg per second: a 13 t bridge takes 13 s
 	fx.add(w, t, Vector2(500, 1500))
 	var engr := fx.add(w, Fixture.engineers(), Vector2(510, 1500))
-	engr.ammo[Ammo.Type.ENGINEER_BRIDGE] = 1
+	engr.set_rounds(Ammo.Type.ENGINEER_BRIDGE, 1)
 	var done: Array[SimUnit] = []
 	w.events.resupply_finished.connect(
 		func(_s: SimUnit, r: SimUnit, _f: bool) -> void: done.append(r)

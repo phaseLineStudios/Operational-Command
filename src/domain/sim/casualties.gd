@@ -20,7 +20,7 @@ static func apply(
 	if source and source.miles:
 		return _miles_hit(world, u, n, source)
 	var loss := mini(n, ceili(u.strength))
-	u.strength = maxf(0.0, u.strength - loss)
+	Loadout.lose_men(u, loss)
 	u.injured += roundf(loss * WOUNDED_SHARE)
 	u.cohesion = clampf(u.cohesion - COHESION_PER_LOSS * loss, 0.0, 1.0)
 	u.equipment = clampf(u.equipment - EQUIPMENT_PER_LOSS * loss, 0.0, 1.0)

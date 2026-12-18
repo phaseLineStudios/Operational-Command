@@ -1,0 +1,126 @@
+class_name Loadout
+extends RefCounted
+## How a unit's soldiers and rounds are spread over its vehicles, teams and stores in a mission:
+## building them from the template, counting them and taking from or adding to them.
+
+
+## Give [param u] its template's vehicles and teams, full, each team seated in the first
+## vehicle of its type with room. Men and rounds the template counts but no vehicle or team
+## holds (a unit made in code, an old file) become a team on foot and stores.
+static func build(u: SimUnit) -> void:
+	var t := u.template
+	u.vehicles.clear()
+	u.teams.clear()
+	u.stores.clear()
+	for uv in t.vehicles:
+		var data := t.vehicle_type(uv.vehicle_id)
+		if data:
+			for i in uv.count:
+				u.vehicles.append(SimVehicle.new(data, _weapons(t, data.weapons)))
+	for ut in t.teams:
+		var team := SimTeam.new(ut.title, ut.men, _weapons(t, ut.weapons))
+		team.vehicle = _seat(u, ut.rides, ut.men)
+		u.teams.append(team)
+	var extra := t.strength - men(u)
+	if extra > 0:
+		u.teams.append(SimTeam.new("Soldiers", extra, []))
+	var held := rounds(u)
+	for type: Ammo.Type in t.ammo_caps:
+		var rest: int = t.ammo_caps[type] - held.get(type, 0)
+		if rest > 0:
+			u.stores[type] = rest
+
+
+## Soldiers in [param u]: crews and teams.
+static func men(u: SimUnit) -> int:
+	var n := 0
+	for v in u.vehicles:
+		n += v.crew
+	for team in u.teams:
+		n += team.men
+	return n
+
+
+## Rounds [param u] has per type: in its vehicles, with its teams and in its stores.
+static func rounds(u: SimUnit) -> Dictionary[Ammo.Type, int]:
+	var out: Dictionary[Ammo.Type, int] = u.stores.duplicate()
+	for w in _all_weapons(u):
+		out[w.data.ammo] = out.get(w.data.ammo, 0) + w.rounds
+	return out
+
+
+## Add [param delta] rounds of [param type] (negative: take them): weapons first, each up to
+## what it holds when full, the rest in the stores. Returns the rounds actually moved.
+static func change_rounds(u: SimUnit, type: Ammo.Type, delta: int) -> int:
+	var left := absi(delta)
+	for w in _all_weapons(u):
+		if left == 0:
+			break
+		if w.data.ammo != type:
+			continue
+		var n := mini(left, w.capacity - w.rounds if delta > 0 else w.rounds)
+		w.rounds += n if delta > 0 else -n
+		left -= n
+	var store: int = u.stores.get(type, 0)
+	var moved := left if delta > 0 else mini(left, store)
+	if moved > 0:
+		u.stores[type] = store + (moved if delta > 0 else -moved)
+	return absi(delta) - left + moved
+
+
+## Lose [param n] soldiers: teams first (the last listed first), then crews.
+static func lose_men(u: SimUnit, n: int) -> void:
+	for i in range(u.teams.size() - 1, -1, -1):
+		var take := mini(n, u.teams[i].men)
+		u.teams[i].men -= take
+		n -= take
+	for i in range(u.vehicles.size() - 1, -1, -1):
+		var take := mini(n, u.vehicles[i].crew)
+		u.vehicles[i].crew -= take
+		n -= take
+
+
+## Set the soldiers to [param n]: losing men, or adding them to the first team.
+static func set_men(u: SimUnit, n: int) -> void:
+	var have := men(u)
+	if n < have:
+		lose_men(u, have - n)
+	elif n > have:
+		if u.teams.is_empty():
+			u.teams.append(SimTeam.new("Soldiers", 0, []))
+		u.teams[0].men += n - have
+
+
+## Teams riding in [param v].
+static func riders(u: SimUnit, v: SimVehicle) -> Array[SimTeam]:
+	return u.teams.filter(func(t: SimTeam) -> bool: return t.vehicle == v)
+
+
+static func _weapons(t: UnitData, mounts: Array[WeaponMount]) -> Array[SimWeapon]:
+	var out: Array[SimWeapon] = []
+	for m in mounts:
+		var data := t.weapon_type(m.weapon_id)
+		if data:
+			out.append(SimWeapon.new(data, m.count, m.rounds))
+	return out
+
+
+static func _seat(u: SimUnit, vehicle_id: String, n: int) -> SimVehicle:
+	for v in u.vehicles:
+		if v.data.id != vehicle_id:
+			continue
+		var taken := 0
+		for team in riders(u, v):
+			taken += team.men
+		if v.data.seats - taken >= n:
+			return v
+	return null
+
+
+static func _all_weapons(u: SimUnit) -> Array[SimWeapon]:
+	var out: Array[SimWeapon] = []
+	for v in u.vehicles:
+		out.append_array(v.weapons)
+	for team in u.teams:
+		out.append_array(team.weapons)
+	return out

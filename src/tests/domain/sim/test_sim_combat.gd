@@ -82,7 +82,7 @@ func test_out_of_ammo_stops_firing() -> void:
 	var a := fx.add(w, Fixture.infantry(), Vector2(100, 1500))
 	var e := fx.add(w, Fixture.infantry(), Vector2(100, 1000), Stance.Side.ENEMY)
 	e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
-	a.ammo[Ammo.Type.SMALL_ARMS] = 0
+	a.set_rounds(Ammo.Type.SMALL_ARMS, 0)
 	Fixture.run(w, 60.0)
 	assert_float(e.strength).is_equal(36.0)
 
@@ -183,7 +183,7 @@ func test_rifles_do_not_wreck_tanks() -> void:
 	)
 	t.ammo_caps[Ammo.Type.AT_ROCKET] = 6
 	var a := fx.add(w, t, Vector2(100, 1500))
-	a.ammo[Ammo.Type.AT_ROCKET] = 0
+	a.set_rounds(Ammo.Type.AT_ROCKET, 0)
 	var e := fx.add(w, Fixture.tanks(), Vector2(100, 1000), Stance.Side.ENEMY)
 	e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
 	for i in 10:
@@ -240,7 +240,7 @@ func test_weapons_fire_only_within_their_own_range() -> void:
 	var far := fx.add(w, Fixture.tanks(), Vector2(100, 500), Stance.Side.ENEMY)
 	w.combat.fire(w, a, far)
 	assert_int(a.ammo[Ammo.Type.ATGM]).is_equal(10)
-	a.ammo[Ammo.Type.ATGM] = 0
+	a.set_rounds(Ammo.Type.ATGM, 0)
 	w.combat.fire(w, a, far)
 	assert_int(a.ammo[Ammo.Type.AT_ROCKET]).is_equal(8)  # 1 km is beyond a LAW
 
