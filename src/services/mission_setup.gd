@@ -44,6 +44,7 @@ static func build(
 		p.callsign = slot.callsign
 		p.position_m = slot.start_position_m
 		p.playable = true
+		p.miles = slot.miles
 		var state: UnitState = states.get(t.id)
 		var u := SimUnit.create(p, t, state)
 		if held.has(i):

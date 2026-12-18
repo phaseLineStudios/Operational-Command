@@ -93,7 +93,10 @@ Start here: [Start here](start.md)
 - [Unit.distanceTo()](methods/Unit.distanceTo.md): Metres to another unit or a position.
 - [Unit.giveToCommander()](methods/Unit.giveToCommander.md): Hand it to its side's commander now; its remaining tasks are dropped.
 - [Unit.gridRef()](methods/Unit.gridRef.md): Its grid reference with 6, 8 or 10 digits.
+- [Unit.removeMiles()](methods/Unit.removeMiles.md): Take off its MILES gear: from now on it fires live rounds.
+- [Unit.resetMiles()](methods/Unit.resetMiles.md): The umpire puts it back in the exercise: its MILES hits are cleared.
 - [Unit.say()](methods/Unit.say.md): The unit says the text on the radio, in its own voice.
+- [Unit.setAmmo()](methods/Unit.setAmmo.md): Set every kind of ammunition it carries, 0 to 100.
 - [Unit.setFuel()](methods/Unit.setFuel.md): Set its fuel, 0 to 100.
 - [Unit.takeFromCommander()](methods/Unit.takeFromCommander.md): Take it from its side's commander; it holds where it is.
 
@@ -184,6 +187,7 @@ Start here: [Start here](start.md)
 
 - [onContactGained](events/onContactGained.md): A unit spotted an enemy.
 - [onContactLost](events/onContactLost.md): A unit lost sight of an enemy.
+- [onMilesKill](events/onMilesKill.md): MILES hits put a unit out of the exercise; shooter fired the last hit.
 - [onMoraleChanged](events/onMoraleChanged.md): A unit's morale changed to "steady", "shaken" or "broken".
 - [onUnitArrived](events/onUnitArrived.md): A unit reached where it was sent.
 - [onUnitBlocked](events/onUnitBlocked.md): A unit could not find a way to where it was sent.

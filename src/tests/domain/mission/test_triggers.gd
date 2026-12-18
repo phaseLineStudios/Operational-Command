@@ -324,3 +324,31 @@ func test_linked_units_and_slots_join_when_their_trigger_activates() -> void:
 	assert_array(w.waiting).is_empty()
 	assert_array(m.triggers.globals["log"] as Array).contains_exactly(["CHARLIE", "DELTA"])
 	assert_bool(m.record.start.has("DELTA")).is_true()
+
+
+func test_scripts_reset_and_remove_miles_and_set_ammo() -> void:
+	var alpha := _player(Vector2(100, 100))
+	alpha.miles = true
+	var rot := fx.add(w, Fixture.tanks(), Vector2(100, 300), Stance.Side.ENEMY)
+	rot.callsign = "ROT"
+	rot.miles = true
+	rot.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	scenario.mission_script = """
+	let log = []
+	function onMilesKill(unit, shooter) {
+		log.push(unit.callsign + " by " + shooter.callsign + " " + unit.milesOut)
+		unit.resetMiles()
+		log.push(unit.milesOut)
+		shooter.removeMiles()
+		shooter.setAmmo(50)
+		log.push(shooter.miles)
+	}
+	"""
+	var m := _mission()
+	Casualties.apply(w, alpha, 99, SimEvents.Cause.DIRECT_FIRE, rot)
+	_play(m, 0.5)
+	assert_array(m.triggers.globals["log"] as Array).contains_exactly(
+		["ALPHA by ROT true", false, false]
+	)
+	assert_bool(alpha.is_active()).is_true()
+	assert_int(rot.ammo[Ammo.Type.TANK_GUN]).is_equal(80)

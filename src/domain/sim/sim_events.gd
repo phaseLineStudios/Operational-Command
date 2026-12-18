@@ -6,6 +6,8 @@ extends RefCounted
 
 ## [param unit] reached its destination.
 signal move_arrived(unit: SimUnit)
+## [param unit] was put out of the exercise by MILES hits from [param source].
+signal miles_killed(unit: SimUnit, source: SimUnit)
 ## [param unit], held back until now, joined the mission ([method SimWorld.join]).
 signal unit_joined(unit: SimUnit)
 ## [param unit] cannot continue (no path, impassable ground).

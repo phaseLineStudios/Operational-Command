@@ -243,3 +243,31 @@ func test_weapons_fire_only_within_their_own_range() -> void:
 	a.ammo[Ammo.Type.ATGM] = 0
 	w.combat.fire(w, a, far)
 	assert_int(a.ammo[Ammo.Type.AT_ROCKET]).is_equal(8)  # 1 km is beyond a LAW
+
+
+func test_miles_hits_count_only_between_miles_units_and_hurt_nobody() -> void:
+	var w := fx.world()
+	var a := fx.add(w, Fixture.tanks(), Vector2(100, 1500))
+	var d := fx.add(w, Fixture.infantry(), Vector2(100, 1300), Stance.Side.ENEMY)
+	var live := fx.add(w, Fixture.infantry(), Vector2(150, 1300), Stance.Side.ENEMY)
+	a.miles = true
+	d.miles = true
+	var killed: Array[SimUnit] = []
+	w.events.miles_killed.connect(func(u: SimUnit, _s: SimUnit) -> void: killed.append(u))
+	assert_int(Casualties.apply(w, live, 5, SimEvents.Cause.DIRECT_FIRE, a)).is_equal(0)
+	assert_float(live.strength).is_equal(36.0)
+	for i in 400:
+		if not d.is_active():
+			break
+		w.combat.fire(w, a, d)
+	assert_bool(d.miles_out()).is_true()
+	assert_bool(d.is_active()).is_false()
+	assert_float(d.strength).is_equal(36.0)
+	assert_float(d.equipment).is_equal(1.0)
+	assert_int(a.ammo[Ammo.Type.TANK_GUN]).is_equal(160)
+	assert_array(killed).contains_exactly([d])
+	d.miles_loss = 0.0  # the umpire's reset
+	assert_bool(d.is_active()).is_true()
+	a.miles = false  # live rounds hurt units with MILES too
+	assert_int(Casualties.apply(w, d, 5, SimEvents.Cause.DIRECT_FIRE, a)).is_equal(5)
+	assert_float(d.strength).is_equal(31.0)

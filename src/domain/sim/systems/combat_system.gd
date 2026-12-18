@@ -48,8 +48,10 @@ func fire(world: SimWorld, a: SimUnit, d: SimUnit) -> int:
 			SimUnit.Level.CRITICAL:
 				power = 0.5
 				cycle = 1.5
-		if a.template.ammo_caps.get(type, 0) > 0:
+		if a.template.ammo_caps.get(type, 0) > 0 and not a.miles:  # blanks are not counted
 			SupplySystem.change_ammo(world, a, type, -ammo.y)
+	if a.miles:  # MILES hits take its weapons out one by one
+		power *= 1.0 - a.miles_loss / maxf(a.strength, 1.0)
 	if a.morale_state() == SimUnit.MoraleState.SHAKEN:
 		power *= SHAKEN_POWER
 		cycle *= SHAKEN_CYCLE
@@ -205,7 +207,7 @@ func _pick_ammo(world: SimWorld, a: SimUnit, d: SimUnit) -> Vector2i:
 
 # Armour damage from the ammunition actually fired; rifles (NONE) and soft rounds do none.
 func _damage_vehicles(world: SimWorld, a: SimUnit, d: SimUnit, hit: float, ammo: Ammo.Type) -> void:
-	if not d.is_active() or not d.is_vehicle() or ammo == Ammo.Type.NONE:
+	if not d.is_active() or not d.is_vehicle() or ammo == Ammo.Type.NONE or a.miles:
 		return
 	var e := world.ammo_table.effect(ammo)
 	if not e.anti_vehicle or e.vehicle_damage <= 0.0:

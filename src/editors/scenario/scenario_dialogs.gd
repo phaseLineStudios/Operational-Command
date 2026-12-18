@@ -10,13 +10,13 @@ extends RefCounted
 const PICK_PROPS: Dictionary[ScenarioPick.Kind, Array] = {
 	ScenarioPick.Kind.UNIT:
 	[
-		["", ["callsign", "side", "playable", "control", "stay_put"]],
+		["", ["callsign", "side", "playable", "control", "stay_put", "miles"]],
 		["Under fire", ["combat_mode", "behaviour"]],
 		[ADVANCED, ["position_m"]],
 	],
 	ScenarioPick.Kind.SLOT:
 	[
-		["", ["title", "callsign", "allowed_roles"]],
+		["", ["title", "callsign", "allowed_roles", "miles"]],
 		[ADVANCED, ["key", "start_position_m"]],
 	],
 	ScenarioPick.Kind.TASK: [["", []], [ADVANCED, ["position_m"]]],

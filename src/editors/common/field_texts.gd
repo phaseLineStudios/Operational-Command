@@ -73,6 +73,11 @@ const TEXTS: Dictionary[String, Array] = {
 	"behaviour": ["Behaviour", "How carefully the unit moves: safe, aware, combat or stealth."],
 	"playable": ["Player commands it", "The player gives this unit orders by radio."],
 	"control": ["Run by", "Who moves the unit: its scripted tasks, the enemy commander, or both."],
+	"miles":
+	[
+		"MILES (exercise)",
+		"Training gear: fires blanks; its hits only put units with MILES out of action.",
+	],
 	"stay_put":
 	[
 		"Stay put",

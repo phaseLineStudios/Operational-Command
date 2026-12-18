@@ -25,6 +25,9 @@ enum RunBy { TASKS_THEN_COMMANDER, TASKS_ONLY, COMMANDER }
 ## The commander keeps the unit exactly where it is and leaves its fire discipline alone;
 ## off, it may move the unit to better ground nearby and set ambushes.
 @export var stay_put: bool = true
+## Exercise gear: it fires blanks and laser hits (MILES) that only put other units with MILES
+## out of action, never hurt anyone; see [member SimUnit.miles].
+@export var miles: bool = false
 
 
 func to_dict() -> Dictionary:
@@ -39,6 +42,7 @@ func to_dict() -> Dictionary:
 		"playable": playable,
 		"control": RunBy.find_key(control),
 		"stay_put": stay_put,
+		"miles": miles,
 	}
 
 
@@ -58,4 +62,5 @@ static func from_dict(r: DictReader) -> PlacedUnit:
 	u.playable = r.boolean("playable")
 	u.control = r.enum_index("control", RunBy.keys(), u.control) as RunBy
 	u.stay_put = r.boolean("stay_put", u.stay_put)
+	u.miles = r.boolean("miles")
 	return u

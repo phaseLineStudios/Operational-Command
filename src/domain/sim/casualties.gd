@@ -17,6 +17,8 @@ static func apply(
 ) -> int:
 	if n <= 0 or not u.is_active():
 		return 0
+	if source and source.miles:
+		return _miles_hit(world, u, n, source)
 	var loss := mini(n, ceili(u.strength))
 	u.strength = maxf(0.0, u.strength - loss)
 	u.injured += roundf(loss * WOUNDED_SHARE)
@@ -38,3 +40,17 @@ static func apply(
 static func roll(world: SimWorld, expected: float) -> int:
 	var whole := floori(expected)
 	return whole + (1 if world.rng.randf() < expected - whole else 0)
+
+
+# Blanks hurt nobody; a laser hit on a unit with MILES counts towards putting it out.
+static func _miles_hit(world: SimWorld, u: SimUnit, n: int, source: SimUnit) -> int:
+	u.last_hit_s = world.time_s
+	u.fired_on_by[source.id] = world.time_s
+	if not u.miles:
+		return 0
+	var loss := mini(n, ceili(u.strength - u.miles_loss))
+	u.miles_loss += loss
+	if u.miles_out():
+		u.mover.stop()
+		world.events.miles_killed.emit(u, source)
+	return loss

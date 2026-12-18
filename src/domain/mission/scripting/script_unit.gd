@@ -17,12 +17,17 @@ const FIELDS: Dictionary[String, Array] = {
 	"inCombat": ["True while it sees an enemy.", "true/false"],
 	"morale": ['"steady", "shaken" or "broken".', "text"],
 	"fuel": ["Fuel left, in percent.", "number"],
+	"miles": ["True while it uses MILES exercise gear and fires blanks.", "true/false"],
+	"milesOut": ["True once MILES hits put it out of the exercise.", "true/false"],
 }
 ## Methods: name -> [params, help, returns].
 const METHODS: Dictionary[String, Array] = {
 	"gridRef": ["digits", "Its grid reference with 6, 8 or 10 digits.", "text"],
 	"say": ["text", "The unit says the text on the radio, in its own voice.", ""],
 	"setFuel": ["percent", "Set its fuel, 0 to 100.", ""],
+	"setAmmo": ["percent", "Set every kind of ammunition it carries, 0 to 100.", ""],
+	"resetMiles": ["", "The umpire puts it back in the exercise: its MILES hits are cleared.", ""],
+	"removeMiles": ["", "Take off its MILES gear: from now on it fires live rounds.", ""],
 	"distanceTo": ["unitOrPosition", "Metres to another unit or a position.", "number"],
 	"giveToCommander":
 	["", "Hand it to its side's commander now; its remaining tasks are dropped.", "true/false"],
@@ -82,6 +87,10 @@ func field(name: String) -> Variant:
 			return str(SimUnit.MoraleState.find_key(unit.morale_state())).to_lower()
 		"fuel":
 			return unit.fuel / SimUnit.FUEL_CAPACITY * 100.0
+		"miles":
+			return unit.miles
+		"milesOut":
+			return unit.miles_out()
 	return super.field(name)
 
 
@@ -102,6 +111,22 @@ func method(run: ScriptRun, name: String, args: Array) -> Variant:
 				return ScriptValues.fail("setFuel needs a number")
 			var pct: float = args[0]
 			unit.fuel = clampf(pct, 0.0, 100.0) / 100.0 * SimUnit.FUEL_CAPACITY
+			return null
+		"setAmmo":
+			if typeof(args[0]) not in [TYPE_INT, TYPE_FLOAT]:
+				return ScriptValues.fail("setAmmo needs a number")
+			var share: float = args[0]
+			for t: Ammo.Type in unit.template.ammo_caps:
+				var want := roundi(unit.template.ammo_caps[t] * clampf(share, 0.0, 100.0) / 100.0)
+				var have: int = unit.ammo.get(t, 0)
+				SupplySystem.change_ammo(s.world, unit, t, want - have)
+			return null
+		"resetMiles":
+			unit.miles_loss = 0.0
+			return null
+		"removeMiles":
+			unit.miles = false
+			unit.miles_loss = 0.0
 			return null
 		"distanceTo":
 			var other: Variant = args[0]

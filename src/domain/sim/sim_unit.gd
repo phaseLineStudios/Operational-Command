@@ -60,6 +60,11 @@ var fuel: float = FUEL_CAPACITY
 var stock: Dictionary[String, float] = {}
 ## Gave up; out of action but not destroyed.
 var surrendered: bool = false
+## Exercise gear (MILES): it fires blanks, and a laser hit from another MILES unit counts in
+## [member miles_loss] instead of hurting anyone.
+var miles: bool = false
+## Soldiers MILES counts as hit; at [member strength] the unit is out of the exercise.
+var miles_loss: float = 0.0
 ## Movement state and path.
 var mover := UnitMover.new()
 ## Metres moved in the last tick (fuel use).
@@ -92,6 +97,7 @@ static func create(placed: PlacedUnit, p_template: UnitData, state: UnitState = 
 	u.playable = placed.playable
 	u.control = placed.control
 	u.stay_put = placed.stay_put
+	u.miles = placed.miles
 	u.position_m = placed.position_m
 	u.combat_mode = placed.combat_mode
 	u.behaviour = placed.behaviour
@@ -123,9 +129,14 @@ func to_state() -> UnitState:
 	return s
 
 
-## Still fighting: not destroyed and not surrendered.
+## Still fighting: not destroyed, not surrendered and not put out by MILES.
 func is_active() -> bool:
-	return strength > 0.0 and not surrendered
+	return strength > 0.0 and not surrendered and not miles_out()
+
+
+## Put out of the exercise by MILES hits (an umpire can reset it).
+func miles_out() -> bool:
+	return miles and miles_loss >= strength
 
 
 ## Strength left as a fraction of the template's, 0–1.

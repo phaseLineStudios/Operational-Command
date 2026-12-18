@@ -129,7 +129,7 @@ func _blast(world: SimWorld, m: FireMission, at: Vector2) -> void:
 		var cover := 1.0 - (clampf(brush.cover_reduction, 0.0, 1.0) if brush else 0.0)
 		var expected := base * falloff * cover * (0.5 if CombatSystem.is_dug_in(u) else 1.0)
 		u.last_hit_s = world.time_s
-		if u.is_vehicle():
+		if u.is_vehicle() and not m.unit.miles:
 			u.equipment = maxf(0.0, u.equipment - vehicle * falloff)
 		var loss := Casualties.apply(
 			world, u, Casualties.roll(world, expected), SimEvents.Cause.ARTILLERY, m.unit
