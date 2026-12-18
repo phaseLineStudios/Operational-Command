@@ -97,3 +97,10 @@ func test_adjoining_index_names_the_250k_sheet() -> void:
 func test_stock_number_is_the_same_every_time() -> void:
 	assert_str(StockNumber.nsn("fulda_gap")).is_equal(StockNumber.nsn("fulda_gap"))
 	assert_str(StockNumber.nsn("fulda_gap")).starts_with("NSN 7643-01-")
+
+
+func test_grid_numbers_thin_out_when_they_would_touch() -> void:
+	assert_int(MapFrame.number_step(30.0)).is_equal(1)
+	assert_int(MapFrame.number_step(150.0)).is_equal(2)
+	assert_int(MapFrame.number_step(450.0)).is_equal(5)
+	assert_int(MapFrame.number_step(900.0)).is_equal(10)

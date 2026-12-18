@@ -4,9 +4,10 @@ extends Control
 ## over it goes out as [signal map_input] with the terrain position; tools draw their previews
 ## on [member overlay] (terrain metres, drawn when [signal draw_overlay] fires).
 ##
-## The map renders into textures only when it changes ([method refresh]): one sharp one and
-## smaller ones of the same drawing (each half the last), so every zoom shows one about its own
-## size. Panning and zooming move that picture, so they cost next to nothing. Zoomed in closer
+## The map renders into a texture only when it changes ([method refresh]), and smaller copies
+## are averaged from it on the GPU (each half the last, like mipmaps); the sheet blends the two
+## nearest the zoom, so thin lines and print dots fade evenly. Panning and zooming move that
+## picture, so they cost next to nothing. Zoomed in closer
 ## than the sharp one holds (large maps), the part in view is rendered again at screen
 ## resolution once the view settles.
 
@@ -16,6 +17,7 @@ signal map_input(event: InputEvent, pos_m: Vector2)
 signal draw_overlay(canvas: Control)
 
 const MAP_SCENE := preload("res://ui/map/terrain_map.tscn")
+const LEVELS_SHADER := preload("res://editors/common/map_levels.gdshader")
 ## Closest zoom: screen px per map px (map px are terrain metres).
 const MAX_ZOOM := 6.0
 ## Zoom change per wheel step.
@@ -28,7 +30,7 @@ const MAX_OVERSAMPLE := 2.0
 const MAX_PIXELS := 32_000_000
 const MAX_SIDE_PX := 8192
 ## The smallest picture's longest side, in px.
-const MIN_SIDE_PX := 1024
+const MIN_SIDE_PX := 256
 ## Seconds the view must rest before the part in view is rendered sharp.
 const DETAIL_DELAY_S := 0.12
 
@@ -38,7 +40,8 @@ var map: TerrainMap
 var overlay: Control
 
 var _viewport := SubViewport.new()
-# The map rendered at full size, then at half, quarter ... (the same drawing).
+# The map rendered at full size, then averaged to half, quarter ... Each smaller one holds the
+# one before it, so the engine renders them largest first.
 var _levels: Array[SubViewport] = []
 var _oversample := 1.0
 # Holds the picture and the overlay; moved and scaled to pan and zoom (in map px).
@@ -69,6 +72,8 @@ func _ready() -> void:
 	_sheet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_sheet.stretch_mode = TextureRect.STRETCH_SCALE
 	_sheet.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_sheet.material = ShaderMaterial.new()
+	(_sheet.material as ShaderMaterial).shader = LEVELS_SHADER
 	_canvas.add_child(_sheet)
 	_detail.disable_3d = true
 	_detail.msaa_2d = Viewport.MSAA_4X
@@ -104,22 +109,27 @@ func show_terrain(model: TerrainModel) -> void:
 			MAX_SIDE_PX / maxf(logical.x, logical.y)
 		)
 	)
-	for vp: SubViewport in _levels.slice(1):  # the smaller ones; the first holds the map
-		vp.queue_free()
+	_viewport.reparent(self)  # out of the old chain before it goes
+	if _levels.size() > 1:
+		_levels[-1].queue_free()
 	_levels = [_viewport]
-	var px := _oversample
-	while true:
-		var vp := _levels[-1]
-		vp.size = Vector2i((logical * px).round().max(Vector2.ONE))
-		vp.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE * px)
-		px *= 0.5
-		if maxf(logical.x, logical.y) * px < MIN_SIDE_PX:
-			break
+	_viewport.size = Vector2i((logical * _oversample).round().max(Vector2.ONE))
+	_viewport.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE * _oversample)
+	while maxi(_levels[-1].size.x, _levels[-1].size.y) > MIN_SIDE_PX:
+		var bigger := _levels[-1]
 		var smaller := SubViewport.new()
 		smaller.disable_3d = true
-		smaller.msaa_2d = Viewport.MSAA_4X
+		smaller.transparent_bg = true
 		smaller.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		smaller.world_2d = _viewport.world_2d  # draws the same map
+		smaller.size = Vector2i((Vector2(bigger.size) * 0.5).ceil())
+		var half := TextureRect.new()
+		half.texture = bigger.get_texture()
+		half.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		half.stretch_mode = TextureRect.STRETCH_SCALE
+		half.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR  # half size: averages 2 x 2 px
+		half.size = smaller.size
+		smaller.add_child(half)
+		bigger.reparent(smaller)  # a viewport inside another renders first
 		add_child(smaller)
 		_levels.append(smaller)
 	_sheet.size = map.size
@@ -248,14 +258,18 @@ func _render_detail() -> void:
 	_detail_rect.visible = true
 
 
-# Show the smallest picture with at least one pixel per screen pixel at this zoom.
+# Blend the two pictures nearest this zoom: the one with one to two pixels per screen pixel and
+# the next smaller.
 func _pick_level() -> void:
-	var zoom := _canvas.scale.x
-	var k := 0
-	while k + 1 < _levels.size() and _oversample / pow(2.0, k + 1) >= zoom * 0.95:
-		k += 1
-	if k < _levels.size():
-		_sheet.texture = _levels[k].get_texture()
+	if _levels.is_empty():
+		return
+	var lod := clampf(log(_oversample / _canvas.scale.x) / log(2.0), 0.0, _levels.size() - 1)
+	var k := mini(floori(lod), _levels.size() - 1)
+	var material := _sheet.material as ShaderMaterial
+	_sheet.texture = _levels[k].get_texture()
+	material.set_shader_parameter("fine", _sheet.texture)
+	material.set_shader_parameter("coarse", _levels[mini(k + 1, _levels.size() - 1)].get_texture())
+	material.set_shader_parameter("blend", lod - k)
 
 
 static func _ignore_mouse(node: Node) -> void:

@@ -118,9 +118,18 @@ func _draw_grid_numbers(font: Font) -> void:
 	var ascent := font.get_ascent(label_size)
 	var descent := font.get_height(label_size) - ascent
 	var start := Vector2i(model.data.grid_start_x, model.data.grid_start_y)
+	# across: a number's width plus a gap; down: a line of text. Large sheets number fewer lines.
+	var room := Vector2(
+		font.get_string_size("000", HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x * 1.4,
+		font.get_height(label_size) * 1.3
+	)
 	for axis in 2:
+		var every := number_step(room[axis])
 		var i := 0
 		while i * MapGrid.SQUARE_M < r.size[axis]:
+			if posmod(start[axis] + i, every) != 0:
+				i += 1
+				continue
 			var n := "%03d" % posmod(start[axis] + i, 1000)  # 999 -> 000: the next 100 km square
 			var at := r.position[axis] + i * MapGrid.SQUARE_M
 			if axis == 0:
@@ -131,6 +140,15 @@ func _draw_grid_numbers(font: Font) -> void:
 				_number(font, n, Vector2(r.position.x - 8.0, y), 1.0)
 				_number(font, n, Vector2(r.end.x + 8.0, y), 0.0)
 			i += 1
+
+
+## Number every this many grid lines (1, 2, 5 or 10) so numbers [param room] map px wide fit
+## between them; multiples of it are numbered, so kilometre lines always are.
+static func number_step(room: float) -> int:
+	for every: int in [1, 2, 5]:
+		if every * MapGrid.SQUARE_M >= room:
+			return every
+	return 10
 
 
 # A grid number [param n] (three digits) with its baseline at [param pos]: the first digit small

@@ -29,6 +29,10 @@ void fragment() {
 	float aa = max(fwidth(d), 0.001);
 	float spot = 1.0 - smoothstep(r - aa, r + aa, d);
 	float inked = cov <= 0.5 ? spot : 1.0 - spot;
+	// dots smaller than a rendered pixel would beat into false large ones (moire): fade to the
+	// even tint they make from a distance, as the printed sheet does
+	float px_per_dot = 1.0 / max(length(fwidth(q)), 1e-4);
+	inked = mix(cov, inked, smoothstep(2.0, 4.0, px_per_dot));
 	inked *= COLOR.a * ink_density(map_pos, ink);
 	COLOR = vec4(mix(vec3(1.0), ink, inked), 1.0);
 }
