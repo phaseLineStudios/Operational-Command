@@ -60,6 +60,24 @@ them anyway so we know where things came from.
   "modern-asia", "reckless-dystopia", "wicked-robot". Which of them are
   `mus_gameplay_01` and `mus_main_menu_loop`: to check.
 
+## Sound effects
+
+From Freesound, all CC0. Originals in `extras/assets/sounds/sfx`, made into the game's files by
+`tools/audio/make_sfx.py`.
+
+- `sfx_jets_low_pass`: "Fighter Jets overflight - QUADRO", BlueDelta:
+  https://freesound.org/people/BlueDelta/sounds/447632/
+- `sfx_jet_flyby`: "Jet Plane Flyby", qubodup (asks for a link back):
+  https://freesound.org/people/qubodup/sounds/189446/
+- `sfx_helicopter_flyby`, `sfx_distant_helicopter`: "UH-1 helicopter", Rmutt:
+  https://freesound.org/people/Rmutt/sounds/156906/
+- `sfx_distant_siren_nbc_alarm`: "Siren warning: NBC Alarm", Breviceps:
+  https://freesound.org/people/Breviceps/sounds/533588/
+- `sfx_distant_siren_all_clear`: "Siren warning: All-clear signal", Breviceps:
+  https://freesound.org/people/Breviceps/sounds/533589/
+- `sfx_distant_emergency_sirens`: "Distant ambulance & fire truck sirens (Germany)", Breviceps:
+  https://freesound.org/people/Breviceps/sounds/535776/
+
 ## Models and textures
 
 - `forest_leaves_04`: Poly Haven, CC0, https://polyhaven.com/a/forest_leaves_04
