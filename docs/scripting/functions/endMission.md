@@ -46,7 +46,8 @@ function onUnitDestroyed(unit) {
 - You often do not need it: when **every** objective is completed or failed, the mission
   ends by itself a moment later.
 - [onMissionEnd](../events/onMissionEnd.md) still runs after `endMission()`.
-- Lines after `endMission()` in the same script do not run any more.
+- Put `endMission()` last: the rest of that script still runs up to its next wait, and
+  every script that is waiting stops for good.
 
 ## See also
 
