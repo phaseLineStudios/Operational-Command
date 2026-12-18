@@ -72,6 +72,8 @@ func test_postures_hold_retreat() -> void:
 	_unit(Fixture.infantry(), Vector2(500, 1200), "BORIS", Stance.Side.ENEMY)
 	net.transmit("alpha fall back")
 	assert_float(alpha.mover.destination_m.y).is_greater(alpha.position_m.y)
+	net.transmit("alpha fall back north 200 metres")  # towards the enemy, because told so
+	assert_float(alpha.mover.destination_m.y).is_less(alpha.position_m.y)
 
 
 func test_fire_engineer_and_route_orders() -> void:

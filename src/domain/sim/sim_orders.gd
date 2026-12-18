@@ -67,13 +67,13 @@ func recon(
 	return _with_posture(u, SimUnit.Posture.RECON, destination, route, direct)
 
 
-## Fall back [param distance_m] away from the enemies in reach.
-func retreat(u: SimUnit, distance_m: float = RETREAT_M) -> Result:
+## Fall back [param distance_m] away from the enemies in reach, or to [param to_m] when given.
+func retreat(u: SimUnit, distance_m: float = RETREAT_M, to_m := Vector2.INF) -> Result:
 	var r := _check(u)
 	if r != Result.OK:
 		return r
 	u.posture = SimUnit.Posture.NONE
-	return move(u, retreat_point(u, distance_m))
+	return move(u, to_m if to_m.is_finite() else retreat_point(u, distance_m))
 
 
 ## Fire [param rounds] of [param kind] at [param target_m].

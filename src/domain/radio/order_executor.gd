@@ -65,7 +65,7 @@ func execute(o: RadioOrder) -> Failure:
 			r = orders.recon(u, dest, route, o.direct)
 		RadioOrder.Kind.RETREAT:
 			var dist := o.distance_m() if o.distance > 0.0 else SimOrders.RETREAT_M
-			r = orders.retreat(u, dist)
+			r = orders.retreat(u, dist, dest)
 		RadioOrder.Kind.FIRE:
 			if not dest.is_finite():
 				return Failure.NO_TARGET
