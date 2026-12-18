@@ -16,6 +16,8 @@ enum Category { VEHICLE, WEAPON, RADIO }
 ## Rounds one of these fires per shot (every few seconds); 0 means the usual for its ammunition
 ## ([method Ammo.default_burst]), e.g. set 20 for a machine gun firing SMALL_ARMS.
 @export_range(0, 200) var burst: int = 0
+## How far it reaches, metres; 0 means the unit's weapon range ([member UnitData.range_m]).
+@export_range(0, 10000) var range_m: float = 0.0
 
 
 func _init(
@@ -30,6 +32,11 @@ func _init(
 	ammo = p_ammo
 
 
+## Whether it reaches [param distance_m] when the unit's own range is [param unit_range_m].
+func reaches(distance_m: float, unit_range_m: float) -> bool:
+	return distance_m <= (range_m if range_m > 0.0 else unit_range_m) + 0.5
+
+
 ## Rounds one of these fires per shot.
 func rounds_per_shot() -> int:
 	return burst if burst > 0 else Ammo.default_burst(ammo)
@@ -42,6 +49,7 @@ func to_dict() -> Dictionary:
 		"count": count,
 		"ammo": Ammo.type_name(ammo),
 		"burst": burst,
+		"range_m": range_m,
 	}
 
 
@@ -53,4 +61,5 @@ static func from_dict(r: DictReader) -> EquipmentItem:
 		Ammo.from_name(r.string("ammo"))
 	)
 	e.burst = r.integer("burst", 0)
+	e.range_m = r.number("range_m", 0.0)
 	return e

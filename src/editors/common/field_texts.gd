@@ -149,6 +149,7 @@ const TEXTS: Dictionary[String, Array] = {
 	"category": ["Group", "Weapon, vehicle, radio or other."],
 	"count": ["How many", "Number the unit has."],
 	"ammo": ["Fires", "Ammunition it uses; none for vehicles and radios."],
+	"EquipmentItem.range_m": ["Range (m)", "How far this weapon reaches; 0 is the unit's range."],
 	"burst": ["Rounds per shot", "Rounds one fires per shot; 0 is the usual for its ammunition."],
 }
 

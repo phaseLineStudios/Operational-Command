@@ -168,19 +168,24 @@ func _pick_target(world: SimWorld, a: SimUnit) -> SimUnit:
 	return best
 
 
-# x: ammo type to use (NONE = rifles only, -2 = all weapons empty); y: rounds, every weapon of
-# that type firing its burst. Prefers anti-vehicle weapons against vehicles, then the type with
-# the most weapons.
+# x: ammo type to use (NONE = rifles only, -2 = no weapon empty-free and in range); y: rounds,
+# every weapon of that type in range firing its burst. Against vehicles prefers anti-vehicle
+# weapons, against anything else the others; then the type with the most weapons in range.
 func _pick_ammo(world: SimWorld, a: SimUnit, d: SimUnit) -> Vector2i:
 	var counts: Dictionary[Ammo.Type, int] = {}
 	var rounds: Dictionary[Ammo.Type, int] = {}
+	var dist := a.position_m.distance_to(d.position_m)
+	var armed := false
 	for item in a.template.equipment_in(EquipmentItem.Category.WEAPON):
 		if item.ammo != Ammo.Type.NONE and not Ammo.is_indirect(item.ammo):
+			armed = true
+			if not item.reaches(dist, a.template.range_m):
+				continue
 			counts[item.ammo] = counts.get(item.ammo, 0) + maxi(item.count, 1)
 			var so_far: int = rounds.get(item.ammo, 0)
 			rounds[item.ammo] = so_far + maxi(item.count, 1) * item.rounds_per_shot()
 	if counts.is_empty():
-		return Vector2i(Ammo.Type.NONE, 0)
+		return Vector2i(-2 if armed else Ammo.Type.NONE, 0)
 	var best := -2
 	var best_score := -INF
 	var want_av := d.is_vehicle()
@@ -188,9 +193,9 @@ func _pick_ammo(world: SimWorld, a: SimUnit, d: SimUnit) -> Vector2i:
 		if a.template.ammo_caps.get(t, 0) > 0 and a.ammo.get(t, 0) <= 0:
 			continue
 		var e := world.ammo_table.effect(t)
-		var score := float(counts[t]) + (e.vehicle_damage if e.anti_vehicle else 0.0)
-		if want_av and e.anti_vehicle:
-			score += 1000.0
+		var score := float(counts[t])
+		if want_av == e.anti_vehicle:  # anti-tank weapons for vehicles, the rest for the others
+			score += 1000.0 + (e.vehicle_damage if want_av else 0.0)
 		if score > best_score:
 			best = t
 			best_score = score

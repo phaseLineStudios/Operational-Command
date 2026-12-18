@@ -206,3 +206,40 @@ func test_a_shot_spends_every_weapons_burst() -> void:
 	assert_int(a.ammo[Ammo.Type.SMALL_ARMS]).is_equal(900 - (9 * 5 + 20))  # rifles 5, MG 20
 	w.combat.fire(w, tank, e)
 	assert_int(tank.ammo[Ammo.Type.TANK_GUN]).is_equal(160 - 4)  # one round per gun
+
+
+func test_tanks_use_the_coax_on_infantry_and_the_gun_on_vehicles() -> void:
+	var w := fx.world()
+	var t := Fixture.tanks()
+	t.equipment.append(
+		EquipmentItem.new("coax", EquipmentItem.Category.WEAPON, 4, Ammo.Type.SMALL_ARMS)
+	)
+	t.ammo_caps[Ammo.Type.SMALL_ARMS] = 5000
+	var a := fx.add(w, t, Vector2(100, 1500))
+	var inf := fx.add(w, Fixture.infantry(), Vector2(100, 1300), Stance.Side.ENEMY)
+	var tank := fx.add(w, Fixture.tanks(), Vector2(150, 1300), Stance.Side.ENEMY)
+	w.combat.fire(w, a, inf)
+	assert_int(a.ammo[Ammo.Type.TANK_GUN]).is_equal(160)
+	assert_int(a.ammo[Ammo.Type.SMALL_ARMS]).is_equal(5000 - 4 * 5)
+	w.combat.fire(w, a, tank)
+	assert_int(a.ammo[Ammo.Type.TANK_GUN]).is_equal(160 - 4)
+
+
+func test_weapons_fire_only_within_their_own_range() -> void:
+	var w := fx.world()
+	var t := Fixture.infantry()
+	t.equipment.clear()
+	var tow := EquipmentItem.new("TOW", EquipmentItem.Category.WEAPON, 2, Ammo.Type.ATGM)
+	tow.range_m = 3750.0
+	var law := EquipmentItem.new("LAW", EquipmentItem.Category.WEAPON, 8, Ammo.Type.AT_ROCKET)
+	law.range_m = 200.0
+	t.equipment.append_array([tow, law])
+	t.ammo_caps = {Ammo.Type.ATGM: 12, Ammo.Type.AT_ROCKET: 8}
+	t.range_m = 3750.0
+	var a := fx.add(w, t, Vector2(100, 1500))
+	var far := fx.add(w, Fixture.tanks(), Vector2(100, 500), Stance.Side.ENEMY)
+	w.combat.fire(w, a, far)
+	assert_int(a.ammo[Ammo.Type.ATGM]).is_equal(10)
+	a.ammo[Ammo.Type.ATGM] = 0
+	w.combat.fire(w, a, far)
+	assert_int(a.ammo[Ammo.Type.AT_ROCKET]).is_equal(8)  # 1 km is beyond a LAW
