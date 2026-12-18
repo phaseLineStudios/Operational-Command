@@ -14,6 +14,8 @@ const LINES := {
 		"secondary": "primary_road",
 		"tertiary": "secondary_road",
 		"unclassified": "secondary_road",
+		"residential": "secondary_road",
+		"living_street": "secondary_road",
 		"track": "trail",
 	},
 	"railway": {"rail": "railway"},
@@ -259,22 +261,63 @@ static func simplify(points: PackedVector2Array, tolerance: float) -> PackedVect
 
 
 ## The outlines of element [param e] in map metres: one point for a node, the way's line, or a
-## multipolygon's outer rings.
+## multipolygon's outer rings with its holes cut out.
 static func _shapes(e: Dictionary, area: TerrainImport) -> Array[PackedVector2Array]:
 	if e.get("type") == "node":
 		return [PackedVector2Array([area.to_map(_geo(e))])]
 	if e.get("type") == "way":
 		return [_line(e.get("geometry", []), area)]
 	var outer: Array[PackedVector2Array] = []
+	var inner: Array[PackedVector2Array] = []
 	var members: Array = e.get("members", [])
 	for m: Dictionary in members:
-		if m.get("type") == "way" and m.get("role", "outer") in ["outer", ""]:
-			var part := _line(m.get("geometry", []), area)
-			if part.size() >= 2:
-				outer.append(part)
-	# shortcut: holes (inner rings) are dropped, so clearings in a forest stay forest; cut them
-	# with the area tool for now, or teach TerrainSurface about holes
-	return rings(outer)
+		if m.get("type") != "way":
+			continue
+		var part := _line(m.get("geometry", []), area)
+		if part.size() >= 2:
+			(inner if m.get("role") == "inner" else outer).append(part)
+	return cut_holes(rings(outer), rings(inner))
+
+
+## [param outlines] with [param holes] cut out. A surface has no holes, so a piece around a hole
+## is split in two through it; the map joins pieces of one kind back together when drawn.
+static func cut_holes(
+	outlines: Array[PackedVector2Array], holes: Array[PackedVector2Array]
+) -> Array[PackedVector2Array]:
+	var pieces := outlines
+	for hole in holes:
+		var box := Rect2(hole[0], Vector2.ZERO)
+		for p in hole:
+			box = box.expand(p)
+		var cut: Array[PackedVector2Array] = []
+		for piece in pieces:
+			var around := Rect2(piece[0], Vector2.ZERO)
+			for p in piece:
+				around = around.expand(p)
+			if not around.intersects(box):
+				cut.append(piece)
+				continue
+			# halves to the left and right of the hole's middle, so neither encloses the hole
+			around = around.grow(1.0)
+			var x := box.get_center().x
+			for half: Rect2 in [
+				Rect2(around.position, Vector2(x - around.position.x, around.size.y)),
+				Rect2(Vector2(x, around.position.y), Vector2(around.end.x - x, around.size.y)),
+			]:
+				var rect := PackedVector2Array(
+					[
+						half.position,
+						Vector2(half.end.x, half.position.y),
+						half.end,
+						Vector2(half.position.x, half.end.y)
+					]
+				)
+				for part in Geometry2D.intersect_polygons(piece, rect):
+					for left in Geometry2D.clip_polygons(part, hole):
+						if not Geometry2D.is_polygon_clockwise(left):
+							cut.append(left)
+		pieces = cut
+	return pieces
 
 
 static func _line(geometry: Variant, area: TerrainImport) -> PackedVector2Array:

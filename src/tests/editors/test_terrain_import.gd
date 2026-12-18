@@ -106,6 +106,29 @@ func test_buildings_become_symbols_along_their_longest_wall() -> void:
 	assert_array(names).contains_exactly_in_any_order(["Wasserkuppe 30", "Weiler 38"])
 
 
+func test_holes_are_cut_out_of_areas() -> void:
+	var square: Array[PackedVector2Array] = [
+		PackedVector2Array(_box(Vector2.ZERO, Vector2(100, 100)))
+	]
+	var hole: Array[PackedVector2Array] = [
+		PackedVector2Array(_box(Vector2(40, 40), Vector2(20, 20)))
+	]
+	var pieces := OsmFeatures.cut_holes(square, hole)
+	var area := 0.0
+	var covers_middle := false
+	var covers_corner := false
+	for piece in pieces:
+		var signed := 0.0
+		for i in piece.size():
+			signed += piece[i].cross(piece[(i + 1) % piece.size()]) * 0.5
+		area += absf(signed)
+		covers_middle = covers_middle or Geometry2D.is_point_in_polygon(Vector2(50, 50), piece)
+		covers_corner = covers_corner or Geometry2D.is_point_in_polygon(Vector2(10, 10), piece)
+	assert_float(area).is_equal_approx(9600.0, 1.0)
+	assert_bool(covers_middle).is_false()
+	assert_bool(covers_corner).is_true()
+
+
 func test_simplify_drops_points_on_a_straight_run() -> void:
 	var line := PackedVector2Array(
 		[Vector2(0, 0), Vector2(50, 0.5), Vector2(100, 0), Vector2(100, 80)]
