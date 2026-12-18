@@ -3,7 +3,8 @@
 The first mission of the NATO campaign *Autumn To Fire 83'*. A tutorial dressed as a troop
 evaluation during Able Archer 83 that turns into the first hours of a Warsaw Pact invasion.
 
-Status: **agreed draft**. Nothing here is built yet.
+Status: **built** (`src/data/scenarios/us_crested_cap.json`), play-test pending. Where the build
+differs from this draft, see **As built** at the end.
 
 ## Setting
 
@@ -106,7 +107,7 @@ Teaches indirect fire and withdrawing.
 ### Lane 5: River crossing (FOXTROT joins)
 
 Teaches engineers.
-1. The bridge over the Sinn is "destroyed" (exercise rule: closed). Order FOXTROT to build a
+1. The bridge over the Sinn is "destroyed" (exercise rule; the script really blows it). Order FOXTROT to build a
    bridge at the crossing site.
 2. Cover the site with the tanks; cross scouts first, then the rest.
 3. **Third sign:** two jets very low overhead, westbound, not on any exercise schedule.
@@ -181,12 +182,13 @@ Checked against what exists now:
 | Dialogs pointing at table items, waiting for the player | yes |
 | Custom radio commands ("radio check") | yes |
 | Moves, recon, hold, fire discipline, smoke missions, retreat, bridging, resupply | yes |
-| Units joining the player mid-mission | **partly**: Ctrl+drag links a trigger to a placed unit (saved as `synced_units`), but the mission ignores the link. To build: a linked unit appears when its trigger fires, and deployment slots can be linked too |
-| **MILES / exercise mode**: hits put a unit out of action, no losses; umpire reset; switching to live ammo | **no** |
-| Radio from other stations (RANGE CONTROL, TIGER, squadron) with their own name/voice | **no**: `radio()` speaks as HQ only |
-| Sounds from scripts (distant artillery, jets, sirens) | **no** |
-| Jamming bursts on the radio | **no** |
-| Enemy units appearing on cue | **partly** (same trigger link) |
+| Units joining the player mid-mission | yes: units and deployment slots linked to a trigger |
+| **MILES / exercise mode**: hits put a unit out of action, no losses; umpire reset; switching to live ammo | yes |
+| Radio from other stations (RANGE CONTROL, TIGER, squadron) with their own name/voice | yes |
+| Sounds from scripts (distant artillery, jets, sirens) | yes |
+| Jamming bursts on the radio | yes |
+| Enemy units appearing on cue | yes (trigger link) |
+| Named map marks as places in orders ("move to Checkpoint Kilo") | yes: labelled stamps |
 | Mission ends when units leave by an exit area | yes (trigger + `endMission`) |
 
 ## Decided
@@ -197,3 +199,24 @@ Checked against what exists now:
 - The old intro video stays until an updated video is made from this story.
 - Length: aim for about 30 minutes at normal speed; tune it by play-testing (lanes 2 and 4 are
   the ones to shorten first).
+
+## As built
+
+What the scenario file does differently from the draft above:
+
+- **Start 0730**, not 0600: at 0600 in November it is dark, and lane 1 is about the map.
+- **Lane 1**: radio check ("All stations, this is Sabre 6, radio check, over") and three drawn
+  lines. No position reports or counters yet, and the clock runs from the start (the table
+  starts the mission at once).
+- **Places**: Checkpoint Kilo (652 819), ROT's outpost near 646 817, tank overwatch 652 816,
+  PL COPPER 640 819, crossing site 635 817, assembly area 632 816, release point 614 816. The
+  outpost sits in the open field west of Kilo because most of the map is woods: from almost
+  anywhere else nobody can see it beyond 100 m.
+- **Lane 4**: "fall back to Copper" (orders can now name where to fall back to).
+- **Lane 6**: refuelling counts when both tank platoons are above 90 % fuel.
+- **ENDEX**: GOLF brings the rounds (no separate ammunition point). A platoon counts as soon
+  as its first live rounds arrive; a full combat load takes GOLF most of an hour.
+- **Debrief line** about Point Alpha: not possible yet (no scripted debrief text).
+- **ROT** stays on the enemy side after ENDEX; the script sends both platoons off the map.
+- A headless play-through (`src/tests/domain/mission/test_crested_cap.gd`) takes about 42
+  minutes of mission time with generous waits.

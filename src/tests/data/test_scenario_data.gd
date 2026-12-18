@@ -55,7 +55,7 @@ func test_references_resolve() -> void:
 
 
 func test_crested_cap_details() -> void:
-	var s := _load("us_crested_cap.json")
+	var s := _load("us_crested_cap_old.json", LEGACY)
 	assert_str(s.terrain_id).is_not_empty()
 	assert_int(s.subtitles.size()).is_equal(10)
 	assert_float(s.subtitles[0].start_time).is_equal(12.0)

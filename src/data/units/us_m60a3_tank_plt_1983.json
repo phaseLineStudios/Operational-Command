@@ -1,7 +1,7 @@
 {
 	"schema_version": 1,
 	"id": "us_m60a3_tank_plt_1983",
-	"title": "Tank Platoon (M60A3)",
+	"title": "3rd Tank Platoon (M60A3)",
 	"role": "ARMOR",
 	"allowed_slots": [
 		"ARMOR"

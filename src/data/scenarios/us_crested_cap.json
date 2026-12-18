@@ -1,1228 +1,891 @@
 {
-  "briefing": {
-    "admin_logi": "[b]Sustainment[/b]\nClass III/V 0730 (no live HE). Aid/medevac simulated via UMPIRE.\n\n[b]Calls:[/b]\n- Lane control = [b]RANGE[/b]\n- Medevac = [b]UMPIRE[/b]",
-    "execution": "[b]Commander’s Intent:[/b] Safe, by-the-book reps, clean radio work and zero vehicle/safety incidents.\n\n[b]Concept:[/b]\n- L1 (Comms/CP): Net check, graphics, TRPs.\n- L2 (Movement/Contact): React to ambush, report, smoke, bound.\n- L3 (Break Contact): Screen and disengage to next PL.\n- L4 (River-Crossing): Engineer drill—emplace/clear training bridge; traffic control.\n- AAR/Refit.\n\n[b]Tasks:[/b]\n- Scout Plt (1/A): Lead lanes, trigger contacts and report.\n- Tank Plt (2/A): Overwatch and base-of-fire.\n- AT/TOW Sec: Demonstrate engagement.\n- Mortar Sec: On-call smoke/illum (simulated) per FSO.\n- Engr Plt (58th Engr Co): Crossing site, demo procedures.",
-    "id": "crested_cap_checkride_brief",
-    "intel_board": {
-      "board_texture_path": null,
-      "items": []
-    },
-    "mission": {
-      "objectives": [
-        {
-          "id": "lane_1_comms",
-          "score": 20,
-          "success": "Perform a radio check and receive a reply.",
-          "title": "Lane 1: Perform Radio Check"
-        },
-        {
-          "id": "unit_markers",
-          "score": 20,
-          "success": "Ask for a position report and place unit markers for each unit.",
-          "title": "Lane 1: Place unit markers"
-        },
-        {
-          "id": "set_time",
-          "score": 20,
-          "success": "Start timer",
-          "title": "Lane 1: Start timer"
-        },
-        {
-          "id": "draw_plan",
-          "score": 40,
-          "success": "Draw movement plan for Training Lane 2.",
-          "title": "Lane 1: Draw movement plan"
-        },
-        {
-          "id": "lane2_movement",
-          "score": 50,
-          "success": "Reach the objective.",
-          "title": "Lane 2: Move to objective"
-        },
-        {
-          "id": "lane2_combat",
-          "score": 50,
-          "success": "The unit must report contact and status, destroy one enemy platoon and break contact with the second.",
-          "title": "Lane 2: Practice Combat"
-        },
-        {
-          "id": "lane3_bridge",
-          "score": 30,
-          "success": "Have engineers build a bridge east of OBJ 3.",
-          "title": "Lane 3: Build Bridge"
-        },
-        {
-          "id": "lane3_artillery",
-          "score": 30,
-          "success": "Call artillery barrage of smoke to cover unit movement",
-          "title": "Lane 3: Call for smoke barrage"
-        },
-        {
-          "id": "lane3_retreat",
-          "score": 40,
-          "success": "Have a friendly unit cross the bridge from east to west and move to OBJ 3.",
-          "title": "Lane 3: Move across bridge"
-        }
-      ],
-      "statement": "At 0900C 05 NOV 83, A Trp/1-11 ACR (-) conducts a four-lane evaluation at Wildflecken to rehearse comms discipline, movement under contact, break-contact with smoke, and river crossing in order to certify the troop GO for follow-on taskings."
-    },
-    "situation": {
-      "enemy": "Mech platoon (OPFOR roleplayers) simulating NVA tactics. May inject recon probes, hasty ambush, and mortar smoke (simulated).",
-      "friendly": "- A Troop, 1-11 ACR (-) with attached Engineer Platoon\n- Bundeswehr Observers\n- Range Control / UMPIRE",
-      "start_time": "",
-      "terrain": "Forrested ridges, open fields, shallow lake, shallow river crossing.",
-      "weather": ""
-    },
-    "title": "FTX Crested Cap Checkride"
-  },
-  "content": {
-    "custom_commands": [
-      {
-        "additional_grammar": [
-          "radio",
-          "check",
-          "comms",
-          "communications",
-          "nominal"
-        ],
-        "keyword": "Radio Check",
-        "route_as_order": false,
-        "trigger_id": "radio_check_trigger"
-      }
-    ],
-    "drawings": [
-      {
-        "id": "draw_stamp_001",
-        "label": "wp 1",
-        "layer": 0,
-        "modulate": "000000ff",
-        "opacity": 1.0,
-        "order": 50299603,
-        "position_m": {
-          "x": 1240.46655273438,
-          "y": 1451.82299804688
-        },
-        "rotation_deg": 0.0,
-        "scale": 0.1,
-        "texture_path": "res://assets/textures/stamps/stamp_wp.png",
-        "type": "stamp",
-        "visible": true
-      },
-      {
-        "id": "draw_stamp_002",
-        "label": "wp 2",
-        "layer": 0,
-        "modulate": "000000ff",
-        "opacity": 1.0,
-        "order": 55950200,
-        "position_m": {
-          "x": 1677.47680664063,
-          "y": 1253.505859375
-        },
-        "rotation_deg": 0.0,
-        "scale": 0.1,
-        "texture_path": "res://assets/textures/stamps/stamp_wp.png",
-        "type": "stamp",
-        "visible": true
-      },
-      {
-        "id": "draw_stamp_003",
-        "label": "wp 3",
-        "layer": 0,
-        "modulate": "000000ff",
-        "opacity": 1.0,
-        "order": 61070009,
-        "position_m": {
-          "x": 1992.17163085938,
-          "y": 1890.02099609375
-        },
-        "rotation_deg": 0.0,
-        "scale": 0.1,
-        "texture_path": "res://assets/textures/stamps/stamp_wp.png",
-        "type": "stamp",
-        "visible": true
-      },
-      {
-        "color": "ff0000ff",
-        "id": "draw_stroke_001",
-        "layer": 0,
-        "opacity": 1.0,
-        "order": 57922295,
-        "points": [
-          {
-            "x": 1763.56481933594,
-            "y": 270.872222900391
-          },
-          {
-            "x": 1758.50366210938,
-            "y": 270.872222900391
-          },
-          {
-            "x": 1756.81665039063,
-            "y": 269.185211181641
-          },
-          {
-            "x": 1729.82446289063,
-            "y": 264.124145507813
-          },
-          {
-            "x": 1719.70227050781,
-            "y": 262.437133789063
-          },
-          {
-            "x": 1692.7099609375,
-            "y": 262.437133789063
-          },
-          {
-            "x": 1674.15283203125,
-            "y": 262.437133789063
-          },
-          {
-            "x": 1596.5498046875,
-            "y": 275.933288574219
-          },
-          {
-            "x": 1586.427734375,
-            "y": 279.307312011719
-          },
-          {
-            "x": 1571.24462890625,
-            "y": 343.4140625
-          },
-          {
-            "x": 1576.3056640625,
-            "y": 353.536193847656
-          },
-          {
-            "x": 1598.23681640625,
-            "y": 400.772766113281
-          },
-          {
-            "x": 1601.61083984375,
-            "y": 410.894897460938
-          },
-          {
-            "x": 1611.73303222656,
-            "y": 426.078063964844
-          },
-          {
-            "x": 1660.65661621094,
-            "y": 466.566528320313
-          },
-          {
-            "x": 1670.77868652344,
-            "y": 469.940551757813
-          },
-          {
-            "x": 1691.02294921875,
-            "y": 471.627624511719
-          },
-          {
-            "x": 1756.81665039063,
-            "y": 449.696350097656
-          },
-          {
-            "x": 1766.93884277344,
-            "y": 442.9482421875
-          },
-          {
-            "x": 1777.06103515625,
-            "y": 432.826110839844
-          },
-          {
-            "x": 1805.740234375,
-            "y": 378.841491699219
-          },
-          {
-            "x": 1807.42724609375,
-            "y": 372.093444824219
-          },
-          {
-            "x": 1809.1142578125,
-            "y": 353.536193847656
-          },
-          {
-            "x": 1809.1142578125,
-            "y": 345.101135253906
-          },
-          {
-            "x": 1795.6181640625,
-            "y": 304.612609863281
-          },
-          {
-            "x": 1792.244140625,
-            "y": 296.177551269531
-          },
-          {
-            "x": 1768.62585449219,
-            "y": 272.559265136719
-          },
-          {
-            "x": 1760.19067382813,
-            "y": 269.185211181641
-          },
-          {
-            "x": 1745.00756835938,
-            "y": 265.811187744141
-          }
-        ],
-        "type": "stroke",
-        "visible": true,
-        "width_px": 3.0
-      },
-      {
-        "id": "draw_stamp_004",
-        "label": "OBJ 1",
-        "layer": 0,
-        "modulate": "000000ff",
-        "opacity": 1.0,
-        "order": 1147628579,
-        "position_m": {
-          "x": 2318.63305664063,
-          "y": 1836.00170898438
-        },
-        "rotation_deg": 0.0,
-        "scale": 0.1,
-        "texture_path": "res://assets/textures/stamps/stamp_obj.png",
-        "type": "stamp",
-        "visible": true
-      },
-      {
-        "id": "draw_stamp_005",
-        "label": "OBJ 2",
-        "layer": 0,
-        "modulate": "000000ff",
-        "opacity": 1.0,
-        "order": 1154825170,
-        "position_m": {
-          "x": 2133.353515625,
-          "y": 647.418334960938
-        },
-        "rotation_deg": 0.0,
-        "scale": 0.1,
-        "texture_path": "res://assets/textures/stamps/stamp_obj.png",
-        "type": "stamp",
-        "visible": true
-      },
-      {
-        "id": "draw_stamp_006",
-        "label": "OBJ3",
-        "layer": 0,
-        "modulate": "000000ff",
-        "opacity": 1.0,
-        "order": 425292265,
-        "position_m": {
-          "x": 1449.53857421875,
-          "y": 353.136962890625
-        },
-        "rotation_deg": 0.0,
-        "scale": 0.1,
-        "texture_path": "res://assets/textures/stamps/stamp_obj.png",
-        "type": "stamp",
-        "visible": true
-      },
-      {
-        "id": "draw_stamp_007",
-        "label": "Staging Area Hog",
-        "layer": 0,
-        "modulate": "000000ff",
-        "opacity": 1.0,
-        "order": 356494595,
-        "position_m": {
-          "x": 533.232788085938,
-          "y": 1835.67529296875
-        },
-        "rotation_deg": 0.0,
-        "scale": 0.1,
-        "texture_path": "res://assets/textures/stamps/stamp_dot.png",
-        "type": "stamp",
-        "visible": true
-      },
-      {
-        "id": "draw_stamp_008",
-        "label": "Staging Area Rabbit",
-        "layer": 0,
-        "modulate": "000000ff",
-        "opacity": 1.0,
-        "order": 2307658562,
-        "position_m": {
-          "x": 1262.8740234375,
-          "y": 535.414245605469
-        },
-        "rotation_deg": 0.0,
-        "scale": 0.1,
-        "texture_path": "res://assets/textures/stamps/stamp_circle.png",
-        "type": "stamp",
-        "visible": true
-      }
-    ],
-    "tasks": [
-      {
-        "id": "task_set_combat_mode_1",
-        "next_index": 1,
-        "params": {
-          "combat_mode": 2.0
-        },
-        "position_m": {
-          "x": 1962.61157226563,
-          "y": 1279.76342773438
-        },
-        "prev_index": -1,
-        "task_type": "set_combat_mode",
-        "unit_index": 2
-      },
-      {
-        "id": "task_move_1",
-        "next_index": -1,
-        "params": {
-
-        },
-        "position_m": {
-          "x": 1850.59497070313,
-          "y": 1346.73400878906
-        },
-        "prev_index": 0,
-        "task_type": "move",
-        "unit_index": 2
-      },
-      {
-        "id": "task_set_combat_mode_2",
-        "next_index": 3,
-        "params": {
-          "combat_mode": 2.0
-        },
-        "position_m": {
-          "x": 2042.40087890625,
-          "y": 1734.25158691406
-        },
-        "prev_index": -1,
-        "task_type": "set_combat_mode",
-        "unit_index": 3
-      },
-      {
-        "id": "task_move_2",
-        "next_index": 6,
-        "params": {
-
-        },
-        "position_m": {
-          "x": 2013.24145507813,
-          "y": 1676.05578613281
-        },
-        "prev_index": 2,
-        "task_type": "move",
-        "unit_index": 3
-      },
-      {
-        "id": "task_move_3",
-        "next_index": 5,
-        "params": {
-
-        },
-        "position_m": {
-          "x": 1995.640625,
-          "y": 1889.78930664063
-        },
-        "prev_index": -1,
-        "task_type": "move",
-        "unit_index": 4
-      },
-      {
-        "id": "task_move_4",
-        "next_index": -1,
-        "params": {
-
-        },
-        "position_m": {
-          "x": 1897.869140625,
-          "y": 933.79833984375
-        },
-        "prev_index": 4,
-        "task_type": "move",
-        "unit_index": 4
-      },
-      {
-        "id": "task_move_5",
-        "next_index": -1,
-        "params": {
-
-        },
-        "position_m": {
-          "x": 2039.09521484375,
-          "y": 960.957275390625
-        },
-        "prev_index": 3,
-        "task_type": "move",
-        "unit_index": 3
-      }
-    ],
-    "triggers": [
-      {
-        "area_center_m": {
-          "x": 1851.359375,
-          "y": 1332.51171875
-        },
-        "condition_expr": "true",
-        "id": "TRG_1",
-        "on_activate_expr": "",
-        "on_deactivate_expr": "",
-        "presence": 1,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 500.0,
-          "y": 500.0
-        },
-        "synced_tasks": [
-          0,
-          2
-        ],
-        "synced_units": [],
-        "title": "Ambush Trigger"
-      },
-      {
-        "area_center_m": {
-          "x": 2151.0,
-          "y": 151.0
-        },
-        "condition_expr": "last_radio_command().to_lower().contains(\"radio check\")",
-        "id": "radio_check_trigger",
-        "on_activate_expr": "radio(\"Company this is Alpha. I Read you five by five.\", \"info\", \"ALPHA\");\nset_objective(\"lane_1_comms\", 1);\nsleep_ui(2.0);\ntutorial_dialog(\"Excellent! You just performed a radio check. You'll use the radio to give all commands to your units.\", \"%TranscriptDoc\", true);\nsleep_ui(1.0);\ntutorial_dialog(\"The Radio Transcript shows all messages. Use it to review what was said during the mission.\", \"%TranscriptDoc\", true);\nsleep_ui(1.0);\ntutorial_dialog(\"This drawer contains blank unit counters. You can create markers to track friendly and enemy units.\", \"%UnitCounterDrawer\", true);\ntutorial_dialog(\"Click the drawer, then create a counter for UMPIRE: Affiliation=Neutral, Type=HQ, Size=Team, Callsign=UMPIRE.\", \"%UnitCounterDrawer\", true);",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Radio Check Response"
-      },
-      {
-        "area_center_m": {
-          "x": 1951.0,
-          "y": 152.544235229492
-        },
-        "condition_expr": "true",
-        "id": "mission_init",
-        "on_activate_expr": "set_global(\"is_tool_tut_finished\", false);\n\n# Find and store callsigns for key unit roles\nset_global(\"recon_callsign\", find_callsign_by_role(\"RECON\"));\nset_global(\"armor_callsign\", find_callsign_by_role(\"ARMOR\"));\nset_global(\"at_callsign\", find_callsign_by_role(\"AT\"));\nset_global(\"eng_callsign\", find_callsign_by_role(\"ENG\"));\n\n# Set initial tutorial unit (prefer RECON)\nset_global(\"tutorial_unit\", get_global(\"recon_callsign\", \"\"));\n\nsleep_ui(2.0);\ntutorial_dialog(\"Welcome to Operational Command! This tutorial mission will teach you the basics of commanding your units.\", \"%Map\", true);\nsleep_ui(1.0);\ntutorial_dialog(\"This is your HQ table. You command units by talking on the radio, tracking them on the map, and reading documents.\", \"%Map\", true);\nsleep_ui(1.0);\ntutorial_dialog(\"This briefing document shows your mission objectives. Drag it with LMB, double-click to open, RMB to close.\", \"%BriefingDoc\", true);\nsleep_ui(1.0);\ntutorial_dialog(\"This is your radio - the most important tool. Press and HOLD SPACE to transmit, then speak your command.\", \"%Radio\", true);\ntutorial_dialog(\"Let's try it! Hold SPACE and say: 'Radio Check' (then release SPACE).\", \"%Radio\", true);\nset_global(\"is_tool_tut_finished\", true);",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Mission Init"
-      },
-      {
-        "area_center_m": {
-          "x": 1951.0,
-          "y": 251.0
-        },
-        "condition_expr": "is_unit_destroyed(get_global(\"recon_callsign\", \"\"))",
-        "id": "tutorial_unit_monitor",
-        "on_activate_expr": "set_global(\"tutorial_unit\", get_global(\"armor_callsign\", \"\"))\nradio(get_global(\"armor_callsign\", \"\") + \" is now your primary unit. Continue the mission.\", \"info\")",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Tutorial Unit Monitor"
-      },
-      {
-        "area_center_m": {
-          "x": 1951.0,
-          "y": 351.0
-        },
-        "condition_expr": "is_unit_destroyed(get_global(\"recon_callsign\", \"ALPHA\")) and is_unit_destroyed(get_global(\"armor_callsign\", \"BRAVO\"))",
-        "id": "tutorial_units_dead_fail",
-        "on_activate_expr": "radio(\"All combat units destroyed. Mission failed.\", \"error\");\nsleep(2.0);\nfail_objective(\"lane2_movement\");\nfail_objective(\"lane2_combat\");",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Tutorial Units Dead - Fail"
-      },
-      {
-        "area_center_m": {
-          "x": 1951.0,
-          "y": 451.0
-        },
-        "condition_expr": "is_unit_destroyed(get_global(\"eng_callsign\", \"\"))",
-        "id": "engineer_dead_fail",
-        "on_activate_expr": "var eng_unit = get_global(\"eng_callsign\", \"FOXTROT\");\nradio(eng_unit + \" destroyed! Without engineers, we cannot complete the mission.\", \"error\");\nsleep(2.0);\nshow_dialog(\"MISSION FAILED: Engineers lost. Cannot complete river crossing objectives.\", true);\nfail_objective(\"lane3_bridge\");\nfail_objective(\"lane3_retreat\");",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Engineer Dead - Fail"
-      },
-      {
-        "area_center_m": {
-          "x": 2551.0,
-          "y": 151.0
-        },
-        "condition_expr": "has_drawn() and get_global(\"tutorial_unit\", \"\") != \"\"",
-        "id": "drawing_check_trigger",
-        "on_activate_expr": "set_objective(\"draw_plan\", 1);\nvar tut_unit = get_global(\"tutorial_unit\", \"\");\ntutorial_dialog(\"Great! You've drawn your maneuver plan. Now let's order \" + tut_unit + \" to execute it.\", \"%Map\", true);\ntutorial_dialog(\"Hold SPACE and say: '\" + tut_unit + \", move to OBJ 1' or '\" + tut_unit + \", move to grid 633858' (OBJ 1's grid coordinate).\", \"%Radio\", true);",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Drawing Check"
-      },
-      {
-        "area_center_m": {
-          "x": 2351.0,
-          "y": 351.0
-        },
-        "condition_expr": "last_radio_command().to_lower().contains(\"move\") and last_radio_command().to_lower().contains(get_global(\"tutorial_unit\", \"\").to_lower())",
-        "id": "tutorial_unit_move_check",
-        "on_activate_expr": "var tut_unit = get_global(\"tutorial_unit\", \"\");\nvar armor_unit = get_global(\"armor_callsign\", \"\");\nsleep_ui(1.0);\ntutorial_dialog(\"Good! \" + tut_unit + \" received the order. Now let's send your armor to support them.\", \"%Map\", true);\nsleep_ui(1.0);\ntutorial_dialog(\"Hold SPACE and say: '\" + armor_unit + \", move to OBJ 1' - they'll move together with \" + tut_unit + \".\", \"%Radio\", true);",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Tutorial Unit Move Check"
-      },
-      {
-        "area_center_m": {
-          "x": 2351.0,
-          "y": 451.0
-        },
-        "condition_expr": "last_radio_command().to_lower().contains(\"move\") and last_radio_command().to_lower().contains(get_global(\"armor_callsign\", \"\").to_lower())",
-        "id": "armor_move_check",
-        "on_activate_expr": "var armor_unit = get_global(\"armor_callsign\", \"\");\nvar eng_unit = get_global(\"eng_callsign\", \"FOXTROT\");\nsleep_ui(1.0);\ntutorial_dialog(\"Perfect! \" + armor_unit + \" will support the advance. Now let's position our engineers.\", \"%Map\", true);\nsleep_ui(1.0);\ntutorial_dialog(\"Engineers can build bridges and clear obstacles. Order them to the staging area.\", \"%Map\", true);\nsleep_ui(1.0);\ntutorial_dialog(\"Hold SPACE and say: '\" + eng_unit + \", move to grid 622846' (Staging Area Rabbit marker).\", \"%Radio\", true);",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Armor Move Check"
-      },
-      {
-        "area_center_m": {
-          "x": 2351.0,
-          "y": 551.0
-        },
-        "condition_expr": "last_radio_command().to_lower().contains(\"move\") and last_radio_command().to_lower().contains(get_global(\"eng_callsign\", \"\").to_lower())",
-        "id": "eng_move_check",
-        "on_activate_expr": "var eng_unit = get_global(\"eng_callsign\", \"FOXTROT\");\nvar at_unit = get_global(\"at_callsign\", \"\");\nsleep_ui(1.0);\ntutorial_dialog(\"Excellent! \" + eng_unit + \" are moving to staging. Now order your AT/TOW unit to escort them.\", \"%Map\", true);\nsleep_ui(1.0);\ntutorial_dialog(\"Hold SPACE and say: '\" + at_unit + \", move to grid 624846'.\", \"%Radio\", true);\nset_global(\"all_units_ordered\", false);",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Eng Move Check"
-      },
-      {
-        "area_center_m": {
-          "x": 2351.0,
-          "y": 651.0
-        },
-        "condition_expr": "last_radio_command().to_lower().contains(\"move\") and last_radio_command().to_lower().contains(get_global(\"at_callsign\", \"\").to_lower()) and not get_global(\"all_units_ordered\", false)",
-        "id": "at_move_check",
-        "on_activate_expr": "var at_unit = get_global(\"at_callsign\", \"\");\nset_global(\"all_units_ordered\", true);\nsleep_ui(1.0);\ntutorial_dialog(\"Perfect! \" + at_unit + \" will provide anti-tank support. All units have orders!\", \"%Map\", true);\nsleep_ui(1.0);\ntutorial_dialog(\"Now start the simulation to watch them execute. Click the PLAY button on the timer.\", \"%Timer\", true);",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "AT Move Check"
-      },
-      {
-        "area_center_m": {
-          "x": 2351.0,
-          "y": 151.0
-        },
-        "condition_expr": "is_running()",
-        "id": "timer_check_trigger",
-        "on_activate_expr": "set_objective(\"set_time\", 1)\n\nvar tut_unit = get_global(\"tutorial_unit\", \"\");\nvar armor_unit = get_global(\"armor_callsign\", \"\");\nvar eng_unit = get_global(\"eng_callsign\", \"FOXTROT\");\nsleep_ui(1.0);\ntutorial_dialog(\"Good! Time is running. All your units are executing their orders. You can pause/play anytime.\", \"%Timer\", true);\nsleep_ui(1.0);\ntutorial_dialog(\"The other documents on the table (Intel, Protractor, Field Manual) provide reference info - check them out later!\", \"%IntelDoc\", true);\nsleep(15.0);\ntutorial_dialog(\"You can request reports from units. Hold SPACE and try: '\" + tut_unit + \", report position' or '\" + tut_unit + \", report status'\", \"%Radio\", true);",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Timer Check"
-      },
-      {
-        "area_center_m": {
-          "x": 2151.0,
-          "y": 351.0
-        },
-        "condition_expr": "has_created_counter()",
-        "id": "unit_counter_trigger",
-        "on_activate_expr": "set_objective(\"unit_markers\", 1)\n\nsleep_ui(2.0);\ntutorial_dialog(\"Perfect! Unit counters help you track units on the map. You can pick them up and place them anywhere using LMB.\", \"%Map\", true);\nsleep_ui(1.0);\ntutorial_dialog(\"These are drawing tools. Click a pen to pick it up, then hold LMB on the map to draw. Right-click to put it down.\", \"%PenBlue\", true);\ntutorial_dialog(\"Let's plan a route to OBJ 1. Pick the BLUE pen and draw arrows from WP 1 → WP 2 → WP 3 → OBJ 1.\", \"%Map\", true);",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Unit Counter Check"
-      },
-      {
-        "area_center_m": {
-          "x": 2551.0,
-          "y": 351.0
-        },
-        "condition_expr": "is_unit_in_combat(get_global(\"tutorial_unit\", \"\"))",
-        "id": "combat_trigger",
-        "on_activate_expr": "set_global(\"ambush_triggered\", true);\nvar tut_unit = get_global(\"tutorial_unit\", \"\");\nvar pos := get_unit_position(tut_unit);\nshow_dialog(\"CONTACT! \" + tut_unit + \" is under fire! Request a contact report to learn about the enemy.\\n\\nSay: '\" + tut_unit + \", report contact'\", true);\nfail_objective(\"lane2_movement\");\n",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Combat Trigger"
-      },
-      {
-        "area_center_m": {
-          "x": 2751.0,
-          "y": 151.0
-        },
-        "condition_expr": "get_global(\"ambush_triggered\", false) and last_radio_command().to_lower().contains(\"contact\")",
-        "id": "ambush_reports",
-        "on_activate_expr": "sleep(2.0);\nvar pos := get_unit_position(\"ALPHA\");\nshow_dialog(\"Good! You now know VICTOR's position. Let me explain how combat works.\", false, pos);\nsleep(3.0);\nshow_dialog(\"COMBAT MECHANICS:\\n\\nUnits automatically fire when they have line-of-sight to enemies and are in range. You don't micromanage every shot.\", true);\nsleep(3.0);\nshow_dialog(\"HOW TO INFLUENCE COMBAT:\\n\\n1. Call in SUPPORT: Order other units to attack the same target\\n2. FIRE SUPPORT: Use artillery/mortars (DELTA) to suppress enemies\\n3. FLANK: Attack from multiple directions\\n4. USE TERRAIN: Units in cover take less damage\", true);\nsleep(3.0);\nshow_dialog(\"For this tutorial, let's keep it simple. Directly engage VICTOR!\\n\\nSay: 'ALPHA, attack VICTOR' or 'ALPHA, fire on VICTOR'\", pos);",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Ambush Reports Trigger"
-      },
-      {
-        "area_center_m": {
-          "x": 2751.0,
-          "y": 351.0
-        },
-        "condition_expr": "get_global(\"ambush_triggered\", false) and is_unit_destroyed(\"VICTOR\")",
-        "id": "victor_destroyed_trigger",
-        "on_activate_expr": "var tut_unit = get_global(\"tutorial_unit\", \"\");\nshow_dialog(\"VICTOR destroyed! Now we need to break contact with BORIS.\", true);\nsleep(2.0);\nshow_dialog(\"Let's practice FIRE SUPPORT! You can suppress BORIS with mortars while \" + tut_unit + \" withdraws.\\n\\n(OPTIONAL) Say: 'DELTA, fire on BORIS' to suppress them.\", true);\nsleep(3.0);\nshow_dialog(\"Now order \" + tut_unit + \" to move to OBJ 2 (grid 631846).\\n\\nSay: '\" + tut_unit + \", move to OBJ 2'\", true, vec2(2138, 648));\n",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "VICTOR Destroyed Trigger"
-      },
-      {
-        "area_center_m": {
-          "x": 2371.0,
-          "y": 911.0
-        },
-        "condition_expr": "is_unit_in_trigger_area(get_global(\"tutorial_unit\", \"ALPHA\"))",
-        "id": "fuel_depletion_trigger",
-        "on_activate_expr": "var tut_unit_cs = get_global(\"tutorial_unit\", \"\");\nset_unit_fuel(tut_unit_cs, 18.0);\nset_global(\"fuel_depleted\", true);",
-        "on_deactivate_expr": "",
-        "presence": 1,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 1,
-        "size_m": {
-          "x": 1300.0,
-          "y": 300.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Fuel Depletion Trigger"
-      },
-      {
-        "area_center_m": {
-          "x": 2553.71044921875,
-          "y": 454.429260253906
-        },
-        "condition_expr": "get_global(\"fuel_depleted\", false) and not get_global(\"resupply_instructed\", false)",
-        "id": "resupply_instruction_trigger",
-        "on_activate_expr": "set_global(\"resupply_instructed\", true);\nvar tut_unit = get_global(\"tutorial_unit\", \"\");\nvar logi_unit = find_callsign_by_role(\"LOGI\");\nif logi_unit == \"\":\n    logi_unit = \"CHARLIE\";\nsleep(2.0);\nshow_dialog(\"WARNING: \" + tut_unit + \" is running low on fuel!\\n\\nUnits consume fuel as they move. Without fuel, they'll stop.\", true);\nsleep(2.0);\nshow_dialog(\"To resupply, drive \" + logi_unit + \" (logistics unit) within 50 meters of \" + tut_unit + \".\\n\\nLogistics units automatically resupply nearby friendlies.\", true);\nsleep(2.0);\nshow_dialog(\"Order \" + logi_unit + \" to the same location as \" + tut_unit + \" to resupply them.\\n\\nSay: '\" + logi_unit + \", move to \" + tut_unit + \"'\", true);",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Resupply Instruction Trigger"
-      },
-      {
-        "area_center_m": {
-          "x": 2131.0,
-          "y": 645.568237304688
-        },
-        "condition_expr": "true",
-        "id": "ambush_contact_break_trigger",
-        "on_activate_expr": "set_global(\"ambush_broke_contact\", true);\ncomplete_objective(\"lane2_combat\");\nvar tut_unit = get_global(\"tutorial_unit\", \"\");\nvar eng_unit = get_global(\"eng_callsign\", \"FOXTROT\");\nsleep(2.0);\nshow_dialog(\"Excellent! \" + tut_unit + \" reached OBJ 2 safely. Lane 2 complete!\\n\\nNow for Lane 3: river crossing and smoke support.\", true);\nsleep(2.0);\nshow_dialog(\"First, we need a bridge. \" + eng_unit + \" are engineers - they can build bridges.\\n\\nSay: '\" + eng_unit + \", build bridge at grid 626843' (east of the river)\", true, vec2(1687, 340));",
-        "on_deactivate_expr": "",
-        "presence": 1,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 200.0,
-          "y": 200.0
-        },
-        "synced_tasks": [
-          4,
-          6
-        ],
-        "synced_units": [],
-        "title": "Ambush Contact Break Trigger"
-      },
-      {
-        "area_center_m": {
-          "x": 2951.0,
-          "y": 151.0
-        },
-        "condition_expr": "has_built_bridge()",
-        "id": "bridge_trigger",
-        "on_activate_expr": "set_global(\"bridge_built\", true);\nvar tut_unit = get_global(\"tutorial_unit\", \"\");\nvar eng_unit = get_global(\"eng_callsign\", \"FOXTROT\");\nsleep(2.0);\nshow_dialog(\"Bridge complete! \" + eng_unit + \" did their job. Now let's use smoke to cover \" + tut_unit + \"'s crossing.\", false, vec2(1687, 340));\nsleep(2.0);\nshow_dialog(\"DELTA has mortars that can fire smoke. Call for fire support!\\n\\nSay: 'DELTA, fire smoke at grid 628845'\", true);\ncomplete_objective(\"lane3_bridge\");",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": false,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Bridge Trigger"
-      },
-      {
-        "area_center_m": {
-          "x": 2951.0,
-          "y": 351.0
-        },
-        "condition_expr": "get_global(\"bridge_built\", false) and has_called_artillery()",
-        "id": "arty_trigger",
-        "on_activate_expr": "complete_objective(\"lane3_artillery\")\nvar tut_unit = get_global(\"tutorial_unit\", \"\");\nsleep(2.0);\nshow_dialog(\"Smoke rounds away! Now send \" + tut_unit + \" across the bridge under the smoke cover.\\n\\nSay: '\" + tut_unit + \", move to OBJ 3' (grid 624843)\", true, vec2(1449, 353));",
-        "on_deactivate_expr": "",
-        "presence": 0,
-        "require_duration_s": 0.0,
-        "run_once": false,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Artillery trigger"
-      },
-      {
-        "area_center_m": {
-          "x": 1451.0,
-          "y": 351.0
-        },
-        "condition_expr": "get_global(\"bridge_built\", false)",
-        "id": "alpha_retreat_trigger",
-        "on_activate_expr": "complete_objective(\"lane3_retreat\")\nvar tut_unit = get_global(\"tutorial_unit\", \"\");\nsleep(2.0);\nshow_dialog(\"Outstanding! \" + tut_unit + \" crossed successfully. Tutorial complete!\\n\\nYou've learned: radio commands, drawing, combat reports, engineer tasks, and fire support.\\n\\nCheck the Field Manual for advanced topics. Good luck, Commander!\", true);",
-        "on_deactivate_expr": "",
-        "presence": 1,
-        "require_duration_s": 0.0,
-        "run_once": true,
-        "shape": 0,
-        "size_m": {
-          "x": 100.0,
-          "y": 100.0
-        },
-        "synced_tasks": [],
-        "synced_units": [],
-        "title": "Alpha Retreat Trigger"
-      }
-    ],
-    "units": [
-      {
-        "affiliation": 0,
-        "behaviour": 0,
-        "callsign": "RANGE",
-        "combat_mode": 0,
-        "id": "infantry_plt_1_1",
-        "playable": false,
-        "position": {
-          "x": 48.9387359619141,
-          "y": 139.476898193359
-        },
-        "state": {
-          "cohesion": 1.0,
-          "state_ammunition": {
-
-          },
-          "state_equipment": 0.0,
-          "state_injured": 0.0,
-          "state_strength": 0.0
-        },
-        "unit_id": "infantry_plt_1"
-      },
-      {
-        "affiliation": 0,
-        "behaviour": 0,
-        "callsign": "UMPIRE",
-        "combat_mode": 0,
-        "id": "infantry_plt_2_1",
-        "playable": false,
-        "position": {
-          "x": 47.7604370117188,
-          "y": 40.5906677246094
-        },
-        "state": {
-          "cohesion": 1.0,
-          "state_ammunition": {
-
-          },
-          "state_equipment": 0.0,
-          "state_injured": 0.0,
-          "state_strength": 0.0
-        },
-        "unit_id": "infantry_plt_2"
-      },
-      {
-        "affiliation": 1,
-        "behaviour": 3,
-        "callsign": "VICTOR",
-        "combat_mode": 0,
-        "id": "frg_bw_opfor_1",
-        "playable": false,
-        "position": {
-          "x": 1960.81774902344,
-          "y": 1351.71520996094
-        },
-        "state": {
-          "cohesion": 1.0,
-          "state_ammunition": {
-
-          },
-          "state_equipment": 0.0,
-          "state_injured": 0.0,
-          "state_strength": 12.0
-        },
-        "unit_id": "frg_bw_opfor"
-      },
-      {
-        "affiliation": 1,
-        "behaviour": 1,
-        "callsign": "BORIS",
-        "combat_mode": 0,
-        "id": "frg_bw_opfor_2_1",
-        "playable": false,
-        "position": {
-          "x": 2128.06420898438,
-          "y": 1725.70764160156
-        },
-        "state": {
-          "cohesion": 1.0,
-          "state_ammunition": {
-
-          },
-          "state_equipment": 0.0,
-          "state_injured": 0.0,
-          "state_strength": 12.0
-        },
-        "unit_id": "frg_bw_opfor_2"
-      },
-      {
-        "affiliation": 1,
-        "behaviour": 1,
-        "callsign": "IVAN",
-        "combat_mode": 2,
-        "id": "frg_bw_opfor_3_1",
-        "playable": false,
-        "position": {
-          "x": 2367.10083007813,
-          "y": 1843.86279296875
-        },
-        "state": {
-          "cohesion": 1.0,
-          "state_ammunition": {
-
-          },
-          "state_equipment": 1.0,
-          "state_injured": 0.0,
-          "state_strength": 12.0
-        },
-        "unit_id": "frg_bw_opfor_3"
-      }
-    ]
-  },
-  "datetime": {
-    "day": 5,
-    "hour": 9,
-    "minute": 0,
-    "month": 11,
-    "year": 1983
-  },
-  "description": "A routine lane evaluation at Wildflecken caps a week of Autumn Forge drills. Range Control wants clean radio work, safe bounds, and a pretty AAR for visiting brass. Your troop runs the lanes, pops smoke on cue, and rehearses river drills with engineers who’ve done this a hundred times. \n\nThe only tension is the weather and the stopwatch—until distant artillery thumps roll in from the border. Umpires shrug it off as another unit’s live-fire. Your RTO doesn’t like the pattern; neither do you.\n\n\"It’s just an exercise—until it isn’t.\"",
-  "difficulty": 1,
-  "id": "us_crested_cap",
-  "map_position": {
-    "x": 0.439999997615814,
-    "y": 0.540000021457672
-  },
-  "preview_path": "res://assets/textures/scenarios/nato_crested_cap.png",
-  "scenario_order": 0,
-  "terrain_id": "wildflecken_sinn_valley",
-  "title": "Crested Cap Checkride",
-  "units": {
-    "ammo_pools": {
-      "ARTILLERY_SMOKE": 50.0,
-      "ATGM": 10.0,
-      "SMALL_ARMS": 10000.0,
-      "TANK_GUN": 30.0
-    },
-    "equipment_pool": 100,
-    "replacement_pool": 100,
-    "unit_points": 500,
-    "unit_recruits_ids": [
-      "scout_plt_1a111_acr",
-      "us_11acr_a_trp_2plt_tank_m60a3",
-      "us_11acr_a_trp_itv_sec",
-      "us_11acr_a_trp_mortar_sec_m106",
-      "us_11acr_field_trains_sec",
-      "us_11acr_58engr_pl"
-    ],
-    "unit_reserves": [],
-    "unit_slots": [
-      {
-        "allowed_roles": [
-          "INF",
-          "MECH",
-          "ARMOR",
-          "RECON",
-          "AT"
-        ],
-        "callsign": "ALPHA",
-        "key": "SLOT_1",
-        "start_position": {
-          "x": 504.539459228516,
-          "y": 1718.78479003906
-        },
-        "title": "ALPHA"
-      },
-      {
-        "allowed_roles": [
-          "INF",
-          "MECH",
-          "ARMOR",
-          "RECON",
-          "AT"
-        ],
-        "callsign": "BRAVO",
-        "key": "SLOT_2",
-        "start_position": {
-          "x": 701.886596679688,
-          "y": 1888.73376464844
-        },
-        "title": "BRAVO"
-      },
-      {
-        "allowed_roles": [
-          "INF",
-          "MECH",
-          "ARMOR",
-          "RECON",
-          "AT"
-        ],
-        "callsign": "CHARLIE",
-        "key": "SLOT_3",
-        "start_position": {
-          "x": 597.212585449219,
-          "y": 1813.87329101563
-        },
-        "title": "CHARLIE"
-      },
-      {
-        "allowed_roles": [
-          "FIRES",
-          "MORTAR"
-        ],
-        "callsign": "DELTA",
-        "key": "SLOT_4",
-        "start_position": {
-          "x": 412.263061523438,
-          "y": 1858.07702636719
-        },
-        "title": "DELTA"
-      },
-      {
-        "allowed_roles": [
-          "LOGI"
-        ],
-        "callsign": "ECHO",
-        "key": "SLOT_5",
-        "start_position": {
-          "x": 479.759887695313,
-          "y": 1909.47131347656
-        },
-        "title": "ECHO"
-      },
-      {
-        "allowed_roles": [
-          "ENG"
-        ],
-        "callsign": "FOXTROT",
-        "key": "SLOT_6",
-        "start_position": {
-          "x": 583.921997070313,
-          "y": 1955.3232421875
-        },
-        "title": "FOXTROT"
-      }
-    ]
-  },
-  "video_path": "res://assets/videos/us_crested_cap_intro.ogv",
-  "video_subtitles": {
-    "subtitles": [
-      {
-        "end_time": 19.0,
-        "start_time": 12.0,
-        "text": "You have just finished a week of Autumn Forge drills. And, Today is the easy part: a four-lane evaluation."
-      },
-      {
-        "end_time": 25.591,
-        "start_time": 19.976,
-        "text": "The Enemy is a mechanized platoon of Bundeswehr playing OPFOR, using NVA tactics."
-      },
-      {
-        "end_time": 32.777,
-        "start_time": 25.967,
-        "text": "You should Expect reconnoisance probes, hasty ambushes and simulated mortar strikes using smokes."
-      },
-      {
-        "end_time": 41.322,
-        "start_time": 33.795,
-        "text": "Attached to your company is an engineer platoon. and, adjacent forces include Bundeswehr observers and Range Control umpires."
-      },
-      {
-        "end_time": 48.219,
-        "start_time": 42.0,
-        "text": "The wildflecken terrain is comprised ridges, fields, a shallow lake and a river crossing."
-      },
-      {
-        "end_time": 58.193,
-        "start_time": 49.084,
-        "text": "At zero-nine-hundred, your company will run the four lanes: communication and command, movement and contact, break contact and river crossings. "
-      },
-      {
-        "end_time": 64.953,
-        "start_time": 58.785,
-        "text": "These lanes should be done safely, by-the-books, with clean radio comms, and zero incidents."
-      },
-      {
-        "end_time": 74.263,
-        "start_time": 66.335,
-        "text": "Your Scouts lead, with tanks on overwatch while TOWs and mortars are in support. engineers will own the river crossing."
-      },
-      {
-        "end_time": 82.786,
-        "start_time": 75.062,
-        "text": "Fuel and ammo are topped off, no live rounds. Lane control is call sign RANGE. Medevac is UMPIRE."
-      },
-      {
-        "end_time": 87.184,
-        "start_time": 84.027,
-        "text": "Good Luck"
-      }
-    ]
-  },
-  "weather": {
-    "fog_m": 8000.0,
-    "rain": 2.6,
-    "wind_dir": 67.0,
-    "wind_speed_m": 4.0
-  }
+	"schema_version": 1,
+	"id": "us_crested_cap",
+	"title": "Crested Cap Checkride",
+	"description": "Wildflecken, 10 November 1983. While NATO's headquarters play ABLE ARCHER on paper, A Troop, 1-11 ACR runs its checkride: six lanes with blanks and MILES under the eye of Range Control. A routine morning, until it isn't.",
+	"preview_path": "res://assets/textures/scenarios/nato_crested_cap.png",
+	"terrain_id": "wildflecken_sinn_valley",
+	"difficulty": "EASY",
+	"map_position": {
+		"x": 0.439999997615814,
+		"y": 0.540000021457672
+	},
+	"order": 0,
+	"start_time": "1983-11-10T07:30:00",
+	"weather": {
+		"fog_m": 3000.0,
+		"rain": 0.6,
+		"wind_dir": 250.0,
+		"wind_speed_m": 4.0
+	},
+	"briefing": {
+		"id": "crested_cap_checkride_brief",
+		"title": "FTX Crested Cap Checkride",
+		"situation": {
+			"enemy": "OPFOR: a Bundeswehr Panzergrenadier platoon (Marder) and a Panzer platoon (Leopard 1), callsign [b]ROT[/b], playing NVA tactics. Both fitted with MILES.",
+			"friendly": "- A Troop, 1-11 ACR (SABRE): 1st and 2nd Platoons (scouts), 3rd and 4th Platoons (tanks), mortar section, troop trains\n- Engineer platoon, 58th Engineer Company, attached\n- [b]TIGER[/b]: tank company on live gunnery, north range (620 810)\n- [b]RANGE CONTROL[/b] runs the lanes; [b]UMPIRE[/b] scores the MILES hits\n- [b]IRONHORSE[/b]: 1st Squadron headquarters",
+			"attachments": "Engineer platoon (FOXTROT) from lane 5.",
+			"terrain": "Wildflecken Training Area, Rhön: wooded ridges, open fields on the east bank, the Sinn in the valley (too deep to wade; bridges only).",
+			"weather": "Low cloud, drizzle, cold. Visibility about 3 km.",
+			"start_time": "0730, 10 November 1983"
+		},
+		"mission": {
+			"statement": "A Troop conducts a six-lane troop evaluation (checkride) at Wildflecken, 10 Nov 83, while 1-11 ACR plays ABLE ARCHER 83 on paper.",
+			"objectives": [
+				{
+					"id": "lane1_radio",
+					"title": "Lane 1: Radio check",
+					"success": "Get an answer from both scout platoons.",
+					"score": 20
+				},
+				{
+					"id": "lane1_graphics",
+					"title": "Lane 1: Graphics",
+					"success": "Draw PL IRON, PL COPPER and the Sinn on the map.",
+					"score": 10
+				},
+				{
+					"id": "lane2_march",
+					"title": "Lane 2: Road march",
+					"success": "All four platoons at Checkpoint Kilo (652 819).",
+					"score": 20
+				},
+				{
+					"id": "lane3_contact",
+					"title": "Lane 3: Movement to contact",
+					"success": "Find ROT's outpost near 646 817 and put it out of action (MILES).",
+					"score": 30
+				},
+				{
+					"id": "lane4_break",
+					"title": "Lane 4: Break contact",
+					"success": "Fire smoke with the mortars and pull the troop back behind PL COPPER (640 819).",
+					"score": 30
+				},
+				{
+					"id": "lane5_cross",
+					"title": "Lane 5: River crossing",
+					"success": "Bridge the Sinn at the crossing site (635 817); troop in the assembly area (632 816).",
+					"score": 30
+				},
+				{
+					"id": "lane6_fuel",
+					"title": "Lane 6: Refuel",
+					"success": "Refuel both tank platoons from the trains.",
+					"score": 20
+				},
+				{
+					"id": "live_ammo",
+					"title": "Draw live ammunition",
+					"success": "Every platoon resupplied with live rounds.",
+					"score": 30
+				},
+				{
+					"id": "move_out",
+					"title": "Move out",
+					"success": "The troop at the release point on the north-west road (614 816).",
+					"score": 50
+				}
+			]
+		},
+		"execution": "[b]Commander's intent:[/b] clean radio work, safe moves, every lane to standard.\n\n[b]Graphics:[/b]\n- PL IRON: north-south through Checkpoint Kilo (652 819)\n- PL COPPER: north-south through 640 819\n- PL SINN: the river\n- Crossing site: 635 817; assembly area west bank: 632 816\n- Release point: 614 816\n\n[b]Lanes:[/b]\n1. Command post: radio check, graphics, clock.\n2. Road march to Checkpoint Kilo; tank platoons join.\n3. Movement to contact against ROT's outpost (MILES).\n4. Break contact: mortar smoke, withdraw behind PL COPPER; mortars join.\n5. River crossing: the bridge is out (exercise rule); engineers bridge the Sinn.\n6. Resupply: trains join; refuel the tanks.",
+		"admin_logi": "[b]Ammunition:[/b] blanks and MILES only. No live rounds in the lanes.\n[b]Fuel:[/b] troop trains (GOLF) from lane 6.\n[b]Casualties:[/b] MILES hits are scored by the UMPIRE; hit vehicles stop until reset.",
+		"command_signal": "Troop command: SABRE 6 (you). Platoons ALPHA to DELTA, mortars ECHO, engineers FOXTROT, trains GOLF. Lanes on the RANGE CONTROL net.",
+		"coordinating_instructions": "TIGER's range (north-west) is live: keep out.",
+		"tasks": "",
+		"intel_board": {
+			"board_texture_path": "",
+			"items": []
+		}
+	},
+	"video_path": "res://assets/videos/us_crested_cap_intro.ogv",
+	"subtitles": [
+		{
+			"start_time": 12.0,
+			"end_time": 19.0,
+			"text": "You have just finished a week of Autumn Forge drills. And, Today is the easy part: a four-lane evaluation."
+		},
+		{
+			"start_time": 19.976,
+			"end_time": 25.591,
+			"text": "The Enemy is a mechanized platoon of Bundeswehr playing OPFOR, using NVA tactics."
+		},
+		{
+			"start_time": 25.967,
+			"end_time": 32.777,
+			"text": "You should Expect reconnoisance probes, hasty ambushes and simulated mortar strikes using smokes."
+		},
+		{
+			"start_time": 33.795,
+			"end_time": 41.322,
+			"text": "Attached to your company is an engineer platoon. and, adjacent forces include Bundeswehr observers and Range Control umpires."
+		},
+		{
+			"start_time": 42.0,
+			"end_time": 48.219,
+			"text": "The wildflecken terrain is comprised ridges, fields, a shallow lake and a river crossing."
+		},
+		{
+			"start_time": 49.084,
+			"end_time": 58.193,
+			"text": "At zero-nine-hundred, your company will run the four lanes: communication and command, movement and contact, break contact and river crossings. "
+		},
+		{
+			"start_time": 58.785,
+			"end_time": 64.953,
+			"text": "These lanes should be done safely, by-the-books, with clean radio comms, and zero incidents."
+		},
+		{
+			"start_time": 66.335,
+			"end_time": 74.263,
+			"text": "Your Scouts lead, with tanks on overwatch while TOWs and mortars are in support. engineers will own the river crossing."
+		},
+		{
+			"start_time": 75.062,
+			"end_time": 82.786,
+			"text": "Fuel and ammo are topped off, no live rounds. Lane control is call sign RANGE. Medevac is UMPIRE."
+		},
+		{
+			"start_time": 84.027,
+			"end_time": 87.184,
+			"text": "Good Luck"
+		}
+	],
+	"deployment": {
+		"unit_points": 500,
+		"slots": [
+			{
+				"key": "PLT_1",
+				"title": "1st Platoon (Scouts)",
+				"callsign": "ALPHA",
+				"allowed_roles": [
+					"RECON"
+				],
+				"start_position_m": {
+					"x": 3800.0,
+					"y": 1950.0
+				},
+				"miles": true,
+				"voice": ""
+			},
+			{
+				"key": "PLT_2",
+				"title": "2nd Platoon (Scouts)",
+				"callsign": "BRAVO",
+				"allowed_roles": [
+					"RECON"
+				],
+				"start_position_m": {
+					"x": 3880.0,
+					"y": 2050.0
+				},
+				"miles": true,
+				"voice": ""
+			},
+			{
+				"key": "PLT_3",
+				"title": "3rd Platoon (Tanks)",
+				"callsign": "CHARLIE",
+				"allowed_roles": [
+					"ARMOR"
+				],
+				"start_position_m": {
+					"x": 3950.0,
+					"y": 1600.0
+				},
+				"miles": true,
+				"voice": ""
+			},
+			{
+				"key": "PLT_4",
+				"title": "4th Platoon (Tanks)",
+				"callsign": "DELTA",
+				"allowed_roles": [
+					"ARMOR"
+				],
+				"start_position_m": {
+					"x": 3930.0,
+					"y": 1680.0
+				},
+				"miles": true,
+				"voice": ""
+			},
+			{
+				"key": "MORTARS",
+				"title": "Mortar Section",
+				"callsign": "ECHO",
+				"allowed_roles": [
+					"MORTAR"
+				],
+				"start_position_m": {
+					"x": 3950.0,
+					"y": 900.0
+				},
+				"miles": true,
+				"voice": ""
+			},
+			{
+				"key": "ENGINEERS",
+				"title": "Engineer Platoon (attached)",
+				"callsign": "FOXTROT",
+				"allowed_roles": [
+					"ENG"
+				],
+				"start_position_m": {
+					"x": 2600.0,
+					"y": 1500.0
+				},
+				"miles": true,
+				"voice": ""
+			},
+			{
+				"key": "TRAINS",
+				"title": "Troop Trains",
+				"callsign": "GOLF",
+				"allowed_roles": [
+					"LOGI"
+				],
+				"start_position_m": {
+					"x": 900.0,
+					"y": 2500.0
+				},
+				"miles": true,
+				"voice": ""
+			}
+		],
+		"reserves": [],
+		"recruit_ids": [
+			"us_acr_scout_plt_1983",
+			"us_acr_scout_plt_2_1983",
+			"us_m60a3_tank_plt_1983",
+			"us_m60a3_tank_plt_2_1983",
+			"us_m106a1_mortar_sec_1983",
+			"us_acr_engr_plt_1983",
+			"us_acr_troop_trains_1983"
+		],
+		"replacement_pool": 100,
+		"equipment_pool": 100,
+		"ammo_pools": {
+			"TANK_GUN": 120,
+			"ATGM": 24,
+			"HEAVY_WEAPONS": 4000,
+			"SMALL_ARMS": 20000,
+			"MORTAR_AP": 100,
+			"MORTAR_SMOKE": 40
+		}
+	},
+	"units": [
+		{
+			"id": "rot_outpost",
+			"unit_id": "frg_pzgren_zug_marder_1983",
+			"callsign": "ROT",
+			"position_m": {
+				"x": 3250.0,
+				"y": 800.0
+			},
+			"side": "ENEMY",
+			"combat_mode": "OPEN_FIRE",
+			"behaviour": "AWARE",
+			"playable": false,
+			"control": "TASKS_ONLY",
+			"stay_put": true,
+			"miles": true,
+			"voice": ""
+		},
+		{
+			"id": "rot_tanks",
+			"unit_id": "frg_pz_zug_leopard1_1983",
+			"callsign": "ROT TWO",
+			"position_m": {
+				"x": 3700.0,
+				"y": 250.0
+			},
+			"side": "ENEMY",
+			"combat_mode": "OPEN_FIRE",
+			"behaviour": "COMBAT",
+			"playable": false,
+			"control": "TASKS_ONLY",
+			"stay_put": true,
+			"miles": true,
+			"voice": ""
+		},
+		{
+			"id": "tiger_1",
+			"unit_id": "us_m60a3_tank_plt_1983",
+			"callsign": "TIGER",
+			"position_m": {
+				"x": 650.0,
+				"y": 180.0
+			},
+			"side": "FRIEND",
+			"combat_mode": "FORCED_HOLD_FIRE",
+			"behaviour": "AWARE",
+			"playable": false,
+			"control": "TASKS_ONLY",
+			"stay_put": true,
+			"miles": false,
+			"voice": ""
+		},
+		{
+			"id": "tiger_2",
+			"unit_id": "us_m60a3_tank_plt_1983",
+			"callsign": "TIGER TWO",
+			"position_m": {
+				"x": 850.0,
+				"y": 120.0
+			},
+			"side": "FRIEND",
+			"combat_mode": "FORCED_HOLD_FIRE",
+			"behaviour": "AWARE",
+			"playable": false,
+			"control": "TASKS_ONLY",
+			"stay_put": true,
+			"miles": false,
+			"voice": ""
+		},
+		{
+			"id": "nva_recon",
+			"unit_id": "ddr_aufkl_zug_brdm2_1983",
+			"callsign": "UNKNOWN",
+			"position_m": {
+				"x": 1300.0,
+				"y": 20.0
+			},
+			"side": "ENEMY",
+			"combat_mode": "OPEN_FIRE",
+			"behaviour": "COMBAT",
+			"playable": false,
+			"control": "TASKS_ONLY",
+			"stay_put": true,
+			"miles": false,
+			"voice": ""
+		}
+	],
+	"triggers": [
+		{
+			"id": "radio_check",
+			"title": "Radio check (custom command)",
+			"shape": "CIRCLE",
+			"center_m": {
+				"x": 3850.0,
+				"y": 1950.0
+			},
+			"size_m": {
+				"x": 60.0,
+				"y": 60.0
+			},
+			"presence": "NONE",
+			"require_duration_s": 0.0,
+			"run_once": false,
+			"condition_expr": "return false",
+			"on_activate_expr": "",
+			"on_deactivate_expr": "",
+			"synced_units": [],
+			"synced_slots": [],
+			"synced_tasks": []
+		},
+		{
+			"id": "lane2",
+			"title": "Lane 2: tanks join",
+			"shape": "RECT",
+			"center_m": {
+				"x": 3950.0,
+				"y": 1600.0
+			},
+			"size_m": {
+				"x": 120.0,
+				"y": 120.0
+			},
+			"presence": "NONE",
+			"require_duration_s": 0.0,
+			"run_once": false,
+			"condition_expr": "return false",
+			"on_activate_expr": "",
+			"on_deactivate_expr": "",
+			"synced_units": [],
+			"synced_slots": [
+				2,
+				3
+			],
+			"synced_tasks": []
+		},
+		{
+			"id": "lane4",
+			"title": "Lane 4: mortars join, ROT counter-attacks",
+			"shape": "RECT",
+			"center_m": {
+				"x": 3950.0,
+				"y": 900.0
+			},
+			"size_m": {
+				"x": 120.0,
+				"y": 120.0
+			},
+			"presence": "NONE",
+			"require_duration_s": 0.0,
+			"run_once": false,
+			"condition_expr": "return false",
+			"on_activate_expr": "",
+			"on_deactivate_expr": "",
+			"synced_units": [
+				1
+			],
+			"synced_slots": [
+				4
+			],
+			"synced_tasks": []
+		},
+		{
+			"id": "lane5",
+			"title": "Lane 5: engineers join, ROT stands down",
+			"shape": "RECT",
+			"center_m": {
+				"x": 2600.0,
+				"y": 1500.0
+			},
+			"size_m": {
+				"x": 120.0,
+				"y": 120.0
+			},
+			"presence": "NONE",
+			"require_duration_s": 0.0,
+			"run_once": false,
+			"condition_expr": "return false",
+			"on_activate_expr": "",
+			"on_deactivate_expr": "",
+			"synced_units": [],
+			"synced_slots": [
+				5
+			],
+			"synced_tasks": [
+				1,
+				5
+			]
+		},
+		{
+			"id": "lane6",
+			"title": "Lane 6: trains join",
+			"shape": "RECT",
+			"center_m": {
+				"x": 900.0,
+				"y": 2500.0
+			},
+			"size_m": {
+				"x": 120.0,
+				"y": 120.0
+			},
+			"presence": "NONE",
+			"require_duration_s": 0.0,
+			"run_once": false,
+			"condition_expr": "return false",
+			"on_activate_expr": "",
+			"on_deactivate_expr": "",
+			"synced_units": [],
+			"synced_slots": [
+				6
+			],
+			"synced_tasks": []
+		},
+		{
+			"id": "endex",
+			"title": "ENDEX: TIGER weapons free, ROT leaves",
+			"shape": "RECT",
+			"center_m": {
+				"x": 650.0,
+				"y": 180.0
+			},
+			"size_m": {
+				"x": 120.0,
+				"y": 120.0
+			},
+			"presence": "NONE",
+			"require_duration_s": 0.0,
+			"run_once": false,
+			"condition_expr": "return false",
+			"on_activate_expr": "",
+			"on_deactivate_expr": "",
+			"synced_units": [],
+			"synced_slots": [],
+			"synced_tasks": [
+				2,
+				6,
+				8,
+				10
+			]
+		},
+		{
+			"id": "nva_contact",
+			"title": "NVA patrol comes down the forest track",
+			"shape": "RECT",
+			"center_m": {
+				"x": 1300.0,
+				"y": 20.0
+			},
+			"size_m": {
+				"x": 150.0,
+				"y": 150.0
+			},
+			"presence": "NONE",
+			"require_duration_s": 0.0,
+			"run_once": false,
+			"condition_expr": "return false",
+			"on_activate_expr": "",
+			"on_deactivate_expr": "",
+			"synced_units": [
+				4
+			],
+			"synced_slots": [],
+			"synced_tasks": []
+		},
+		{
+			"id": "cp_kilo",
+			"title": "Area: Checkpoint Kilo",
+			"shape": "RECT",
+			"center_m": {
+				"x": 3800.0,
+				"y": 1000.0
+			},
+			"size_m": {
+				"x": 500.0,
+				"y": 400.0
+			},
+			"presence": "NONE",
+			"require_duration_s": 0.0,
+			"run_once": false,
+			"condition_expr": "return false",
+			"on_activate_expr": "",
+			"on_deactivate_expr": "",
+			"synced_units": [],
+			"synced_slots": [],
+			"synced_tasks": []
+		},
+		{
+			"id": "pl_copper",
+			"title": "Area: behind PL Copper",
+			"shape": "RECT",
+			"center_m": {
+				"x": 2650.0,
+				"y": 1050.0
+			},
+			"size_m": {
+				"x": 700.0,
+				"y": 600.0
+			},
+			"presence": "NONE",
+			"require_duration_s": 0.0,
+			"run_once": false,
+			"condition_expr": "return false",
+			"on_activate_expr": "",
+			"on_deactivate_expr": "",
+			"synced_units": [],
+			"synced_slots": [],
+			"synced_tasks": []
+		},
+		{
+			"id": "crossing",
+			"title": "Area: west bank assembly area",
+			"shape": "RECT",
+			"center_m": {
+				"x": 1800.0,
+				"y": 700.0
+			},
+			"size_m": {
+				"x": 700.0,
+				"y": 600.0
+			},
+			"presence": "NONE",
+			"require_duration_s": 0.0,
+			"run_once": false,
+			"condition_expr": "return false",
+			"on_activate_expr": "",
+			"on_deactivate_expr": "",
+			"synced_units": [],
+			"synced_slots": [],
+			"synced_tasks": []
+		},
+		{
+			"id": "exit",
+			"title": "Area: release point, north-west road",
+			"shape": "RECT",
+			"center_m": {
+				"x": 80.0,
+				"y": 700.0
+			},
+			"size_m": {
+				"x": 300.0,
+				"y": 600.0
+			},
+			"presence": "NONE",
+			"require_duration_s": 0.0,
+			"run_once": false,
+			"condition_expr": "return false",
+			"on_activate_expr": "",
+			"on_deactivate_expr": "",
+			"synced_units": [],
+			"synced_slots": [],
+			"synced_tasks": []
+		}
+	],
+	"mission_script": "// Crested Cap Checkride: six lanes of a troop evaluation at Wildflecken, 10 November 1983.\n// The First Sergeant teaches in dialogs, RANGE CONTROL runs the lanes on the radio. The flow\n// is one script in onMissionStart that waits for each step; the events below collect what\n// the player did.\n\nconst TROOP = [\"ALPHA\", \"BRAVO\", \"CHARLIE\", \"DELTA\"]\nlet lane = 1\nlet radioChecks = []\nlet smokeFired = false\nlet resupplied = []\nlet artilleryHeard = 0\nlet tigerWon = false\n\nfunction rangeControl(text) {\n    radio(text, {from: \"RANGE CONTROL\"})\n}\n\nfunction umpire(text) {\n    radio(text, {from: \"UMPIRE\"})\n}\n\nfunction ironhorse(text) {\n    radio(text, {from: \"IRONHORSE\"})\n}\n\nfunction firstSergeant(text, item = \"\") {\n    if (item == \"\") {\n        showDialog(\"FIRST SERGEANT: \" + text, {wait: true})\n    } else {\n        showDialog(\"FIRST SERGEANT: \" + text, {wait: true, pointAt: item})\n    }\n}\n\n// True when every unit named (that is in the mission and not out by MILES) is in the area.\nfunction allIn(area, callsigns) {\n    for (let c of callsigns) {\n        let u = unit(c)\n        if (u && !u.isDestroyed && !u.milesOut && !trigger(area).contains(u)) {\n            return false\n        }\n    }\n    return true\n}\n\nfunction playerCallsigns() {\n    let out = []\n    for (let u of units(\"player\")) {\n        out.push(u.callsign)\n    }\n    return out\n}\n\nfunction allOut(callsigns) {\n    for (let c of callsigns) {\n        let u = unit(c)\n        if (u && !u.isDestroyed && !u.milesOut) {\n            return false\n        }\n    }\n    return true\n}\n\n// The umpire puts every player unit hit by MILES back in the exercise.\nfunction umpireReset() {\n    let back = []\n    for (let u of units(\"player\")) {\n        if (u.milesOut) {\n            u.resetMiles()\n            back.push(u.callsign)\n        }\n    }\n    if (back.length > 0) {\n        umpire(\"Sabre 6, Umpire. \" + back.join(\", \") + \" back in the exercise. Out.\")\n    }\n}\n\nfunction onMissionStart() {\n    laneOne()\n    laneTwo()\n    laneThree()\n    laneFour()\n    laneFive()\n    laneSix()\n    endex()\n}\n\n// ---- Lane 1: the command post -------------------------------------------------------------\nfunction laneOne() {\n    firstSergeant(\"Morning, sir. Coffee's on. Checkride today: six lanes, Range Control grades \"\n        + \"every one of them. Same as any other day, just with an audience.\")\n    showDialog(\"FIRST SERGEANT: That clipboard is the briefing. Lanes, graphics, grids. \"\n        + \"Read it before we start.\", {wait: true, pause: true, pointAt: \"%BriefingDoc\"})\n    firstSergeant(\"The map. Alpha and Bravo, our scout platoons, are the blue counters. \"\n        + \"Tanks and the rest join as the lanes open.\", \"%Map\")\n    firstSergeant(\"And the radio. Hold the talk key and speak, or type. Every call goes: who \"\n        + \"you're calling, who you are, the message. Start with a radio check: \"\n        + \"\\\"All stations, this is Sabre 6, radio check, over.\\\"\", \"%Radio\")\n    while (radioChecks.length < 2) {\n        sleepReal(0.5)\n    }\n    objective(\"lane1_radio\").complete()\n    firstSergeant(\"Lima Charlie from both. Now the graphics from the briefing: draw PL IRON \"\n        + \"through Checkpoint Kilo, PL COPPER further west and the Sinn, with the pens. Three \"\n        + \"lines will do.\", \"%PenBlack\")\n    let before = drawingCount()\n    while (drawingCount() < before + 3) {\n        sleepReal(0.5)\n    }\n    objective(\"lane1_graphics\").complete()\n    firstSergeant(\"Good. Last thing: the clock. Pause, normal and fast. Run it fast on the \"\n        + \"long drives, slow it down when the shooting starts.\", \"%Clock\")\n}\n\n// ---- Lane 2: road march ---------------------------------------------------------------------\nfunction laneTwo() {\n    lane = 2\n    rangeControl(\"Sabre 6, Range Control. Lane 2 is open: tactical road march to Checkpoint \"\n        + \"Kilo, grid 652 819. Over.\")\n    trigger(\"lane2\").activate()\n    firstSergeant(\"Charlie and Delta, the tank platoons, are coming up from the east. Orders \"\n        + \"go callsign, action, where: \\\"Alpha, move to Checkpoint Kilo.\\\" Or by grid: \"\n        + \"\\\"Charlie, move to grid 652 819.\\\" Scouts lead, tanks follow. Add \\\"by road\\\" to \"\n        + \"stick to the roads.\")\n    while (!allIn(\"cp_kilo\", TROOP)) {\n        sleep(2)\n    }\n    objective(\"lane2_march\").complete()\n    rangeControl(\"Sabre 6, Range Control. All elements at Checkpoint Kilo. Lane 2 complete. Out.\")\n    firstSergeant(\"Everybody's in. Ask a platoon how it's doing: \\\"Charlie, report status.\\\" \"\n        + \"Fuel, ammunition, strength. Get used to asking; nobody volunteers it.\")\n    sleep(20)\n}\n\n// ---- Lane 3: movement to contact ------------------------------------------------------------\nfunction laneThree() {\n    lane = 3\n    rangeControl(\"Sabre 6, Range Control. Lane 3 is open: movement to contact, west of PL \"\n        + \"IRON. OPFOR is in the lane. MILES only. Over.\")\n    firstSergeant(\"ROT has an outpost somewhere west of here; intel says near grid 646 817. \"\n        + \"Send the scouts to find it: \\\"Alpha, recon grid 646 817.\\\" Put the tanks on the high \"\n        + \"ground at grid 652 816 to watch over them.\")\n    firstSergeant(\"Tell the tanks to hold fire until they're set: \\\"Charlie, hold fire.\\\" \"\n        + \"When the scouts have eyes on, \\\"Charlie, open fire.\\\" Put red counters on the map \"\n        + \"where they report the enemy.\", \"%UnitCounterDrawer\")\n    setTimer(\"artillery\", 45, true)\n    while (!unit(\"ROT\").milesOut && !allOut(TROOP)) {\n        sleep(2)\n    }\n    if (unit(\"ROT\").milesOut) {\n        objective(\"lane3_contact\").complete()\n        umpire(\"Sabre 6, Umpire. ROT's outpost is out of action. Lane 3 to standard. Out.\")\n    } else {\n        objective(\"lane3_contact\").fail()\n        umpire(\"Sabre 6, Umpire. Your troop is out of action. Lane 3 not to standard. Out.\")\n    }\n    clearTimer(\"artillery\")\n    umpireReset()\n    sleep(15)\n}\n\n// ---- Lane 4: break contact ------------------------------------------------------------------\nfunction laneFour() {\n    lane = 4\n    trigger(\"lane4\").activate()\n    rangeControl(\"Sabre 6, Range Control. Lane 4: ROT tanks counter-attacking from the \"\n        + \"north-east, more than you can hold. Break contact. Over.\")\n    firstSergeant(\"That's a Leopard platoon, sir; we don't fight that, we leave. Echo, the \"\n        + \"mortars, just joined. Blind them first: \\\"Echo, fire smoke grid 648 814.\\\"\")\n    firstSergeant(\"Then pull everyone back behind PL COPPER: \\\"Charlie, fall back to Copper.\\\" \"\n        + \"Scouts too.\")\n    let jammed = false\n    while (!(smokeFired && allIn(\"pl_copper\", TROOP)) && !allOut(TROOP)) {\n        if (smokeFired && !jammed) {\n            jammed = true\n            sleep(20)\n            jamRadio(40)\n        }\n        sleep(2)\n    }\n    if (smokeFired && allIn(\"pl_copper\", TROOP)) {\n        objective(\"lane4_break\").complete()\n    } else {\n        objective(\"lane4_break\").fail()\n    }\n    if (isJammed()) {\n        jamRadio(0)\n    }\n    if (jammed) {\n        rangeControl(\"Sabre 6, Range Control. Lost you for a minute there. Atmospherics, \"\n            + \"probably. Lane 4 complete. Out.\")\n    } else {\n        rangeControl(\"Sabre 6, Range Control. Lane 4 complete. Out.\")\n    }\n    umpireReset()\n    sleep(15)\n}\n\n// ---- Lane 5: river crossing -----------------------------------------------------------------\nfunction laneFive() {\n    lane = 5\n    trigger(\"lane5\").activate()\n    destroyBridge(pos(2198, 888))\n    rangeControl(\"Sabre 6, Range Control. Lane 5: river crossing. Exercise rule: the Sinn \"\n        + \"bridge at grid 635 817 is destroyed. Get across. Over.\")\n    firstSergeant(\"Foxtrot, the engineers, are attached to us now. They carry an AVLB, a \"\n        + \"bridge on a tank. \\\"Foxtrot, build bridge at Crossing Site.\\\" Keep the tanks \"\n        + \"covering them while they work.\")\n    let built = bridgesBuilt()\n    let signs = false\n    while (bridgesBuilt() <= built) {\n        sleep(2)\n        if (!signs && unit(\"FOXTROT\") && unit(\"FOXTROT\").distanceTo(pos(2198, 888)) < 300) {\n            signs = true\n            sleep(30)\n            playSound(\"sfx_jets_low_pass\")\n            sleep(25)\n            firstSergeant(\"Fast movers, sir, low and westbound. Couldn't see whose. Not on \"\n                + \"any schedule I've seen.\")\n            playSound(\"sfx_distant_siren_air_raid\", {volume: -4})\n        }\n    }\n    firstSergeant(\"Bridge is in. Scouts across first, then the tanks: everyone to the \"\n        + \"assembly area on the far bank, grid 632 816.\")\n    while (!allIn(\"crossing\", TROOP)) {\n        sleep(2)\n    }\n    objective(\"lane5_cross\").complete()\n    rangeControl(\"Sabre 6, Range Control. Crossing complete. Lane 5 to standard. Out.\")\n    sleep(10)\n}\n\n// ---- Lane 6: resupply -----------------------------------------------------------------------\nfunction laneSix() {\n    lane = 6\n    trigger(\"lane6\").activate()\n    for (let c of [\"CHARLIE\", \"DELTA\"]) {\n        if (unit(c)) {\n            unit(c).setFuel(35)\n        }\n    }\n    rangeControl(\"Sabre 6, Range Control. Lane 6: resupply. Your tanks are low on fuel. \"\n        + \"Refuel them from your trains. Over.\")\n    firstSergeant(\"Golf, the trains, are coming up the west bank road. Send the fuel truck to \"\n        + \"the tanks: \\\"Golf, move to Charlie.\\\" Fuel flows while both stand still. Then \"\n        + \"Delta.\")\n    while (!refuelled(\"CHARLIE\") || !refuelled(\"DELTA\")) {\n        sleep(2)\n    }\n    objective(\"lane6_fuel\").complete()\n}\n\n// ---- ENDEX: the exercise ends, the war begins -------------------------------------------------\nfunction endex() {\n    lane = 7\n    sleep(5)\n    rangeControl(\"All stations, this is Range Control. ENDEX, ENDEX, ENDEX. Cease all \"\n        + \"training. I say again, ENDEX.\")\n    sleep(8)\n    ironhorse(\"All stations Ironhorse. This is no drill. Real world, real world. Stop \"\n        + \"training, take off MILES, draw live ammunition now. Acknowledge. Over.\")\n    trigger(\"endex\").activate()\n    for (let u of units(\"player\")) {\n        u.removeMiles()\n        if (u.callsign != \"GOLF\") {\n            u.setAmmo(0)\n        }\n    }\n    firstSergeant(\"Sir... that's not Range Control's voice. Blanks are out of the guns. Golf \"\n        + \"carries the troop's basic load: get every platoon live rounds. \\\"Golf, move to \"\n        + \"Alpha\\\", and so on.\")\n    sleep(40)\n    trigger(\"nva_contact\").activate()\n    tigerSay(\"Sabre 6, Tiger 6. Contact north, wheeled vehicles on the forest track, not \"\n        + \"ours. Engaging. Out.\")\n    // The fight may go either way, or the patrol may slip away: never wait for ever.\n    let waited = 0\n    while (!tigerWon && tigerLeft() && waited < 180) {\n        sleep(2)\n        waited += 2\n    }\n    if (tigerWon) {\n        tigerSay(\"Sabre 6, Tiger 6. Enemy destroyed. One BRDM burning on the track. East \"\n            + \"German markings. Out.\")\n    } else if (tigerLeft()) {\n        tigerSay(\"Sabre 6, Tiger 6. They pulled back north into the trees. Saw the markings: \"\n            + \"East German. Out.\")\n    } else {\n        ironhorse(\"Sabre 6, Ironhorse. We have lost contact with Tiger. Enemy recon on the \"\n            + \"north range, East German. Watch your flank. Out.\")\n    }\n    playSound(\"sfx_distant_helicopter\", {volume: -3})\n    firstSergeant(\"East German. Then that wasn't the artillery range this morning.\")\n    while (!allResupplied()) {\n        sleep(2)\n    }\n    objective(\"live_ammo\").complete()\n    ironhorse(\"Sabre 6, Ironhorse. FRAGO: move your troop to your GDP positions. Leave the \"\n        + \"training area by the north-west road, release point grid 614 816. Out.\")\n    while (!allIn(\"exit\", playerCallsigns())) {\n        sleep(2)\n    }\n    objective(\"move_out\").complete()\n    endMission()\n}\n\n// Full, gone, or out of the fight: nothing to wait for.\nfunction refuelled(callsign) {\n    let u = unit(callsign)\n    return !u || u.isDestroyed || u.fuel > 90\n}\n\n// TIGER's platoons still in the fight.\nfunction tigerLeft() {\n    for (let c of [\"TIGER\", \"TIGER TWO\"]) {\n        let u = unit(c)\n        if (u && !u.isDestroyed) {\n            return true\n        }\n    }\n    return false\n}\n\n// TIGER's commander speaks from whichever platoon is left.\nfunction tigerSay(text) {\n    for (let c of [\"TIGER\", \"TIGER TWO\"]) {\n        let u = unit(c)\n        if (u && !u.isDestroyed) {\n            u.say(text)\n            return\n        }\n    }\n}\n\nfunction allResupplied() {\n    for (let c of TROOP) {\n        if (unit(c) && !unit(c).isDestroyed && !resupplied.includes(c)) {\n            return false\n        }\n    }\n    return true\n}\n\n// ---- Events -----------------------------------------------------------------------------------\nfunction onTriggerActivated(t) {\n    if (t.id == \"radio_check\") {\n        for (let u of units(\"player\")) {\n            u.say(\"Sabre 6, \" + u.callsign + \", Lima Charlie, over.\")\n            if (!radioChecks.includes(u.callsign)) {\n                radioChecks.push(u.callsign)\n            }\n        }\n    }\n}\n\nfunction onFireMission(u, target) {\n    if (lane == 4 && u.callsign == \"ECHO\") {\n        smokeFired = true\n    }\n}\n\n// The first live rounds a platoon gets after ENDEX count: a full load takes far longer.\nfunction onAmmoChanged(u, ammo, level) {\n    if (lane == 7 && level != \"empty\" && !resupplied.includes(u.callsign)) {\n        resupplied.push(u.callsign)\n    }\n}\n\nfunction onMilesKill(u, shooter) {\n    if (u.playable) {\n        umpire(\"Sabre 6, Umpire. \" + u.callsign + \" is out of action. Out.\")\n    } else {\n        umpire(\"Sabre 6, Umpire. \" + (shooter ? shooter.callsign : \"You\") + \" put a ROT \"\n            + \"element out of action. Out.\")\n    }\n}\n\nfunction onUnitDestroyed(u) {\n    if (u.id == \"nva_recon\") {\n        tigerWon = true\n    }\n}\n\nfunction onUnitSurrendered(u) {\n    if (u.id == \"nva_recon\") {\n        tigerWon = true\n    }\n}\n\nfunction onTimer(name) {\n    if (name == \"artillery\") {\n        playSound(\"sfx_distant_artillery_impact\", {volume: -8})\n        artilleryHeard++\n        if (artilleryHeard == 3) {\n            rangeControl(\"Sabre 6, Range Control. That thumping is the artillery range \"\n                + \"at Hammelburg. Carry on.\")\n        }\n    }\n}\n",
+	"tasks": [
+		{
+			"id": "task_defend_0",
+			"type": "defend",
+			"unit_index": 0,
+			"position_m": {
+				"x": 3250.0,
+				"y": 800.0
+			},
+			"prev_index": -1,
+			"next_index": 1,
+			"radius_m": 150.0,
+			"hold_time_s": 0.0
+		},
+		{
+			"id": "task_set_combat_mode_1",
+			"type": "set_combat_mode",
+			"unit_index": 0,
+			"position_m": {
+				"x": 3250.0,
+				"y": 800.0
+			},
+			"prev_index": 0,
+			"next_index": 2,
+			"combat_mode": "FORCED_HOLD_FIRE"
+		},
+		{
+			"id": "task_move_2",
+			"type": "move",
+			"unit_index": 0,
+			"position_m": {
+				"x": 3600.0,
+				"y": 2850.0
+			},
+			"prev_index": 1,
+			"next_index": -1
+		},
+		{
+			"id": "task_move_3",
+			"type": "move",
+			"unit_index": 1,
+			"position_m": {
+				"x": 3400.0,
+				"y": 550.0
+			},
+			"prev_index": -1,
+			"next_index": 4
+		},
+		{
+			"id": "task_defend_4",
+			"type": "defend",
+			"unit_index": 1,
+			"position_m": {
+				"x": 3400.0,
+				"y": 550.0
+			},
+			"prev_index": 3,
+			"next_index": 5,
+			"radius_m": 150.0,
+			"hold_time_s": 0.0
+		},
+		{
+			"id": "task_set_combat_mode_5",
+			"type": "set_combat_mode",
+			"unit_index": 1,
+			"position_m": {
+				"x": 3400.0,
+				"y": 550.0
+			},
+			"prev_index": 4,
+			"next_index": 6,
+			"combat_mode": "FORCED_HOLD_FIRE"
+		},
+		{
+			"id": "task_move_6",
+			"type": "move",
+			"unit_index": 1,
+			"position_m": {
+				"x": 3850.0,
+				"y": 120.0
+			},
+			"prev_index": 5,
+			"next_index": -1
+		},
+		{
+			"id": "task_defend_7",
+			"type": "defend",
+			"unit_index": 2,
+			"position_m": {
+				"x": 650.0,
+				"y": 180.0
+			},
+			"prev_index": -1,
+			"next_index": 8,
+			"radius_m": 150.0,
+			"hold_time_s": 0.0
+		},
+		{
+			"id": "task_set_combat_mode_8",
+			"type": "set_combat_mode",
+			"unit_index": 2,
+			"position_m": {
+				"x": 650.0,
+				"y": 180.0
+			},
+			"prev_index": 7,
+			"next_index": -1,
+			"combat_mode": "OPEN_FIRE"
+		},
+		{
+			"id": "task_defend_9",
+			"type": "defend",
+			"unit_index": 3,
+			"position_m": {
+				"x": 850.0,
+				"y": 120.0
+			},
+			"prev_index": -1,
+			"next_index": 10,
+			"radius_m": 150.0,
+			"hold_time_s": 0.0
+		},
+		{
+			"id": "task_set_combat_mode_10",
+			"type": "set_combat_mode",
+			"unit_index": 3,
+			"position_m": {
+				"x": 850.0,
+				"y": 120.0
+			},
+			"prev_index": 9,
+			"next_index": -1,
+			"combat_mode": "OPEN_FIRE"
+		},
+		{
+			"id": "task_move_11",
+			"type": "move",
+			"unit_index": 4,
+			"position_m": {
+				"x": 1000.0,
+				"y": 120.0
+			},
+			"prev_index": -1,
+			"next_index": 12
+		},
+		{
+			"id": "task_move_12",
+			"type": "move",
+			"unit_index": 4,
+			"position_m": {
+				"x": 700.0,
+				"y": 200.0
+			},
+			"prev_index": 11,
+			"next_index": -1
+		}
+	],
+	"drawings": [
+		{
+			"type": "stamp",
+			"id": "stamp_1",
+			"label": "Checkpoint Kilo",
+			"layer": 0,
+			"modulate": "000000ff",
+			"opacity": 1.0,
+			"order": 0,
+			"position_m": {
+				"x": 3800.0,
+				"y": 1000.0
+			},
+			"rotation_deg": 0.0,
+			"scale": 0.1,
+			"texture_path": "res://assets/textures/stamps/stamp_wp.png",
+			"visible": true
+		},
+		{
+			"type": "stamp",
+			"id": "stamp_2",
+			"label": "Copper",
+			"layer": 0,
+			"modulate": "000000ff",
+			"opacity": 1.0,
+			"order": 1,
+			"position_m": {
+				"x": 2650.0,
+				"y": 1050.0
+			},
+			"rotation_deg": 0.0,
+			"scale": 0.1,
+			"texture_path": "res://assets/textures/stamps/stamp_wp.png",
+			"visible": true
+		},
+		{
+			"type": "stamp",
+			"id": "stamp_3",
+			"label": "Crossing Site",
+			"layer": 0,
+			"modulate": "000000ff",
+			"opacity": 1.0,
+			"order": 2,
+			"position_m": {
+				"x": 2198.0,
+				"y": 888.0
+			},
+			"rotation_deg": 0.0,
+			"scale": 0.1,
+			"texture_path": "res://assets/textures/stamps/stamp_obj.png",
+			"visible": true
+		},
+		{
+			"type": "stamp",
+			"id": "stamp_4",
+			"label": "Assembly Area",
+			"layer": 0,
+			"modulate": "000000ff",
+			"opacity": 1.0,
+			"order": 3,
+			"position_m": {
+				"x": 1800.0,
+				"y": 700.0
+			},
+			"rotation_deg": 0.0,
+			"scale": 0.1,
+			"texture_path": "res://assets/textures/stamps/stamp_wp.png",
+			"visible": true
+		},
+		{
+			"type": "stamp",
+			"id": "stamp_5",
+			"label": "Release Point",
+			"layer": 0,
+			"modulate": "000000ff",
+			"opacity": 1.0,
+			"order": 4,
+			"position_m": {
+				"x": 80.0,
+				"y": 700.0
+			},
+			"rotation_deg": 0.0,
+			"scale": 0.1,
+			"texture_path": "res://assets/textures/stamps/stamp_wp.png",
+			"visible": true
+		}
+	],
+	"custom_commands": [
+		{
+			"keyword": "Radio Check",
+			"trigger_id": "radio_check",
+			"route_as_order": false,
+			"additional_grammar": [
+				"radio",
+				"check",
+				"all",
+				"stations",
+				"sabre",
+				"over"
+			]
+		}
+	],
+	"commanders": [],
+	"minefields": []
 }

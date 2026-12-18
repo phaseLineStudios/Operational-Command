@@ -1,7 +1,7 @@
 {
 	"schema_version": 1,
 	"id": "us_acr_scout_plt_1983",
-	"title": "Scout Platoon (M113A2 / M901 ITV)",
+	"title": "1st Scout Platoon (M113A2 / M901 ITV)",
 	"role": "RECON",
 	"allowed_slots": [
 		"RECON"

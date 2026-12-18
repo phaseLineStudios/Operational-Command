@@ -1,15 +1,9 @@
 extends GdUnitTestSuite
 ## Every real scenario's scripts load without problems, and play.
 
-## Scenarios still scripted in the old language; they are being rewritten. Take a scenario
-## off this list once its scripts are in the new language.
-const AWAITING_REWRITE: Array[String] = ["us_crested_cap"]
-
 
 func test_every_scenario_script_loads() -> void:
 	for s in Content.all_scenarios():
-		if s.id in AWAITING_REWRITE:
-			continue
 		var m := MissionFixture.mission_for(s)
 		if m == null:
 			continue
