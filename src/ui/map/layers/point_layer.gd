@@ -1,7 +1,8 @@
 class_name PointLayer
 extends MapLayer
 ## Point features (buildings, landmarks ...): the brush's symbol, sized
-## [member TerrainBrush.symbol_size_m] times the point's scale, centred and rotated, and beside
+## [member TerrainBrush.symbol_size_m] times the point's scale (or the point's own footprint, as
+## imported buildings have), centred and rotated, and beside
 ## it the brush's label: a name ([member TerrainBrush.point_label]), the ground's elevation
 ## (spot heights, benchmarks), or an obstruction's top and height. Summits and road junctions
 ## get a spot elevation by themselves ([SpotHeights]), the highest summit the bigger one.
@@ -84,14 +85,14 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	for it in _items:
 		var b := it.brush
-		var side := b.symbol_size_m * maxf(0.01, it.point.scale)
+		var size := it.point.footprint(b.symbol_size_m)
 		if b.symbol:
 			draw_set_transform(it.point.pos, deg_to_rad(it.point.rot))
-			draw_texture_rect(b.symbol, Rect2(Vector2.ONE * -side * 0.5, Vector2.ONE * side), false)
+			draw_texture_rect(b.symbol, Rect2(-size * 0.5, size), false)
 			draw_set_transform(Vector2.ZERO)
 		var lines := label_lines(b, model.elevation_m_at(it.point.pos))
 		var fs := roundi(label_size * b.label_scale)
-		var at := it.point.pos + Vector2(side * 0.6, font.get_ascent(fs) * 0.4)
+		var at := it.point.pos + Vector2(size.x * 0.6, font.get_ascent(fs) * 0.4)
 		at.y -= (lines.size() - 1) * fs * 0.5
 		for text in lines:
 			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, b.label_color)

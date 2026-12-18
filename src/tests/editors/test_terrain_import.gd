@@ -79,7 +79,7 @@ func test_osm_features_become_clipped_terrain_features() -> void:
 	assert_str(data.points[0].brush_id).is_equal("school")
 
 
-func test_buildings_become_symbols_along_their_longest_wall() -> void:
+func test_buildings_become_rectangles_around_their_outlines() -> void:
 	var data := TerrainData.new()
 	var osm := {
 		"elements":
@@ -87,21 +87,26 @@ func test_buildings_become_symbols_along_their_longest_wall() -> void:
 			_way({"building": "house"}, _box(Vector2(200, 200), Vector2(20, 10))),
 			_way({"building": "barn"}, _box(Vector2(1500, 1500), Vector2(10, 30))),
 			_way({"building": "shed"}, _box(Vector2(2500, 500), Vector2(10, 10))),
+			_way({"building": "hall"}, _turned(_box(Vector2(-15, -5), Vector2(30, 10)), 30.0)),
 			_node({"natural": "peak", "name": "Wasserkuppe"}, Vector2(1200, 400)),
 			_node({"place": "hamlet", "name": "Weiler"}, Vector2(800, 900)),
+			_node({"power": "substation", "substation": "minor_distribution"}, Vector2(900, 900)),
 		]
 	}
 	OsmFeatures.add_to(data, osm, _area)
-	assert_int(data.points.size()).is_equal(2)  # the shed is off the sheet
+	assert_int(data.points.size()).is_equal(3)  # the shed is off the sheet
 	var house := data.points[0]
 	assert_str(house.brush_id).is_equal("building")
 	assert_vector(house.pos).is_equal_approx(Vector2(210, 205), Vector2.ONE)
-	assert_float(house.scale).is_equal_approx(2.0, 0.05)
-	assert_float(house.rot).is_equal_approx(0.0, 0.5)
+	assert_float(minf(house.size_m.x, house.size_m.y)).is_equal_approx(10.0, 0.1)
+	assert_float(maxf(house.size_m.x, house.size_m.y)).is_equal_approx(20.0, 0.1)
 	var barn := data.points[1]
 	assert_vector(barn.pos).is_equal_approx(Vector2(1505, 1515), Vector2.ONE)
-	assert_float(barn.scale).is_equal_approx(3.0, 0.05)
-	assert_float(barn.rot).is_equal_approx(90.0, 0.5)
+	assert_float(barn.size_m.x * barn.size_m.y).is_equal_approx(300.0, 0.5)
+	var hall := data.points[2]
+	assert_vector(hall.pos).is_equal_approx(Vector2(1000, 1000), Vector2.ONE)
+	assert_float(hall.size_m.x * hall.size_m.y).is_equal_approx(300.0, 0.5)
+	assert_float(fposmod(hall.rot, 90.0)).is_equal_approx(30.0, 0.5)
 	var names := data.labels.map(func(l: TerrainLabel) -> String: return "%s %d" % [l.text, l.size])
 	assert_array(names).contains_exactly_in_any_order(["Wasserkuppe 30", "Weiler 38"])
 
@@ -145,13 +150,23 @@ func test_query_asks_for_the_tables_in_the_box() -> void:
 	assert_str(q).ends_with("out geom;")
 
 
+# Full-precision degrees, as OSM sends them.
 func _geo(map_m: Vector2) -> Dictionary:
-	var g := _area.to_geo(map_m)
-	return {"lat": g.y, "lon": g.x}
+	var lon: float = _area.corner.x + map_m.x / _area.per_deg.x
+	var lat: float = _area.corner.y - map_m.y / _area.per_deg.y
+	return {"lat": lat, "lon": lon}
 
 
 func _way(tags: Dictionary, points: Array[Vector2]) -> Dictionary:
 	return {"type": "way", "tags": tags, "geometry": points.map(_geo)}
+
+
+# [param points] turned [param deg] degrees about the origin, then moved to (1000, 1000).
+func _turned(points: Array[Vector2], deg: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for p in points:
+		out.append(p.rotated(deg_to_rad(deg)) + Vector2(1000, 1000))
+	return out
 
 
 # A closed rectangle from [param corner], [param size] metres.

@@ -68,9 +68,8 @@ const PLACES := {
 const FEATURE_NAME_SIZE := 30
 ## Lakes smaller than this (square metres) go unnamed.
 const NAMED_LAKE_M2 := 20000.0
-## Footprint the building symbol stands for at scale 1, in metres; and the scales allowed.
-const BUILDING_M := 10.0
-const BUILDING_SCALE := Vector2(0.8, 4.0)
+## Smallest building side drawn, in metres, so sheds still show.
+const MIN_BUILDING_M := 4.0
 ## Drawn width of road lines (others use their brush's width).
 const LINE_WIDTH_PX := {
 	"divided_highway": 14.0,
@@ -123,6 +122,8 @@ static func add_to(data: TerrainData, osm: Dictionary, area: TerrainImport) -> v
 				_label(data, tags["name"], shapes[0][0], PLACES.get(place, FEATURE_NAME_SIZE))
 			continue
 		var brush := _brush(POINTS, tags)
+		if tags.get("substation") == "minor_distribution":
+			brush = ""  # a street transformer box, not a map landmark
 		if brush != "":
 			var at := _middle(shapes[0])
 			if bounds.has_point(at):
@@ -167,19 +168,23 @@ static func add_to(data: TerrainData, osm: Dictionary, area: TerrainImport) -> v
 				data.lines.append(line)
 
 
-## A building symbol for the footprint [param outline]: in its middle, turned along its longest
-## wall, as large as that wall.
+## A building symbol for the footprint [param outline]: the smallest rectangle around it.
 static func _building(outline: PackedVector2Array) -> TerrainPoint:
 	var house := TerrainPoint.new()
 	house.brush_id = "building"
-	house.pos = _middle(outline)
-	var longest := Vector2.ZERO
-	for i in outline.size() - 1:
-		var wall := outline[i + 1] - outline[i]
-		if wall.length() > longest.length():
-			longest = wall
-	house.rot = wrapf(rad_to_deg(longest.angle()), 0.0, 180.0)
-	house.scale = clampf(longest.length() / BUILDING_M, BUILDING_SCALE.x, BUILDING_SCALE.y)
+	var hull := Geometry2D.convex_hull(outline)
+	var best := Rect2(Vector2.ZERO, Vector2.INF)
+	for i in hull.size() - 1:
+		# the smallest rectangle lies along one of the hull's sides
+		var angle := (hull[i + 1] - hull[i]).angle()
+		var box := Rect2(hull[0].rotated(-angle), Vector2.ZERO)
+		for p in hull:
+			box = box.expand(p.rotated(-angle))
+		if box.get_area() < best.get_area():
+			best = box
+			house.rot = rad_to_deg(angle)
+	house.pos = best.get_center().rotated(deg_to_rad(house.rot))
+	house.size_m = best.size.max(Vector2.ONE * MIN_BUILDING_M)
 	return house
 
 
@@ -264,7 +269,7 @@ static func simplify(points: PackedVector2Array, tolerance: float) -> PackedVect
 ## multipolygon's outer rings with its holes cut out.
 static func _shapes(e: Dictionary, area: TerrainImport) -> Array[PackedVector2Array]:
 	if e.get("type") == "node":
-		return [PackedVector2Array([area.to_map(_geo(e))])]
+		return [PackedVector2Array([_map(e, area)])]
 	if e.get("type") == "way":
 		return [_line(e.get("geometry", []), area)]
 	var outer: Array[PackedVector2Array] = []
@@ -323,14 +328,14 @@ static func cut_holes(
 static func _line(geometry: Variant, area: TerrainImport) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for g: Dictionary in geometry as Array:
-		out.append(area.to_map(_geo(g)))
+		out.append(_map(g, area))
 	return out
 
 
-static func _geo(e: Dictionary) -> Vector2:
+static func _map(e: Dictionary, area: TerrainImport) -> Vector2:
 	var lon: float = e.get("lon", 0.0)
 	var lat: float = e.get("lat", 0.0)
-	return Vector2(lon, lat)
+	return area.lonlat_to_map(lon, lat)
 
 
 # The average of the corners (a closed outline's repeated first corner counted once).

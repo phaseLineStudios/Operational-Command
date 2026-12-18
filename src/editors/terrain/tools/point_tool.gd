@@ -44,9 +44,8 @@ func make(pos_m: Vector2) -> Resource:
 
 func reach_m(f: Resource) -> float:
 	var b: TerrainBrush = editor.brushes.get(f.get("brush_id"))
-	var scale: float = f.get("scale")
-	var size := (b.symbol_size_m if b else 10.0) * scale
-	return maxf(size * 0.5, pick_m())
+	var size := (f as TerrainPoint).footprint(b.symbol_size_m if b else 10.0)
+	return maxf(maxf(size.x, size.y) * 0.5, pick_m())
 
 
 func _pick_brush(id: String) -> void:

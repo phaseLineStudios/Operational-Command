@@ -37,6 +37,12 @@ func to_map(geo: Vector2) -> Vector2:
 	return Vector2((geo.x - corner.x) * per_deg.x, (corner.y - geo.y) * per_deg.y)
 
 
+## Map metres of [param lon], [param lat]: as [method to_map], without rounding the degrees to
+## a [Vector2]'s single precision first (that is half a metre).
+func lonlat_to_map(lon: float, lat: float) -> Vector2:
+	return Vector2((lon - corner.x) * per_deg.x, (corner.y - lat) * per_deg.y)
+
+
 ## The place at map metres [param map_m].
 func to_geo(map_m: Vector2) -> Vector2:
 	return corner + Vector2(map_m.x / per_deg.x, -map_m.y / per_deg.y)
