@@ -37,7 +37,8 @@ func release(trigger: ScenarioTrigger) -> void:
 
 func tick(world: SimWorld) -> void:
 	for r in runners:
-		r.tick(world)
+		if not r.unit in world.waiting:  # a held-back unit starts its tasks when it joins
+			r.tick(world)
 
 
 ## The runner of [param u], or null.

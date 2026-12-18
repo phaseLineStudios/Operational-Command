@@ -147,3 +147,21 @@ func test_player_orders_are_not_overridden() -> void:
 	Fixture.run(w, 30.0)
 	assert_float(unit.mover.destination_m.distance_to(elsewhere)).is_less(1.0)
 	assert_bool(m.tasks.runner_for(unit).is_done()).is_false()
+
+
+func test_a_held_back_units_tasks_start_when_it_joins() -> void:
+	w.units.erase(unit)
+	w.waiting.append(unit)
+	var wait := WaitTask.new()
+	wait.duration_s = 20.0
+	_task(wait)
+	var mode := SetCombatModeTask.new()
+	mode.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	_task(mode)
+	var m := _mission()  # kept so the mission is not freed
+	Fixture.run(w, 30.0)
+	assert_bool(w.join(unit.id)).is_true()
+	Fixture.run(w, 10.0)
+	assert_int(unit.combat_mode).is_equal(Stance.CombatMode.OPEN_FIRE)
+	Fixture.run(w, 11.0)
+	assert_int(unit.combat_mode).is_equal(Stance.CombatMode.FORCED_HOLD_FIRE)
