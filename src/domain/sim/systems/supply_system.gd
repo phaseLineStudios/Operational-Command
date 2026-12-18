@@ -95,8 +95,23 @@ func _can_link(s: SimUnit, r: SimUnit, fuel: bool) -> bool:
 		and not s.is_moving()
 		and not r.is_moving()
 		and _dist(s, r) <= s.template.supply_transfer_radius_m
-		and _stock_left(s, fuel)
+		and _has_for(s, r, fuel)
 	)
+
+
+# [param s] still holds fuel, or rounds of a type [param r] is short of.
+static func _has_for(s: SimUnit, r: SimUnit, fuel: bool) -> bool:
+	if fuel or not _stock_left(s, false):
+		return _stock_left(s, fuel)
+	for k: String in s.stock:
+		var t := Ammo.from_name(k)
+		if k == FUEL_KEY or s.stock[k] < 1.0:
+			continue
+		if t == Ammo.Type.NONE:
+			return true  # stock of no particular type serves any round
+		if r.ammo.get(t, 0) < r.template.ammo_caps.get(t, 0):
+			return true
+	return false
 
 
 func _linked(receiver: SimUnit, fuel: bool) -> bool:

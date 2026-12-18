@@ -250,6 +250,7 @@ func test_resupply_moves_ammunition_by_weight_and_type() -> void:
 	truck.stock["TANK_GUN"] = 0.0
 	Fixture.run(w, 10.0)
 	assert_int(tank.ammo[Ammo.Type.TANK_GUN]).is_between(129, 130)
+	assert_array(w.supply.links).is_empty()  # nothing left it needs: the transfer ends
 
 
 func test_engineers_get_a_bridge_back_and_resupply_ends() -> void:
