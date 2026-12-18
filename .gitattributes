@@ -64,3 +64,6 @@
 *.otf  filter=lfs diff=lfs merge=lfs -text
 *.woff filter=lfs diff=lfs merge=lfs -text
 *.woff2 filter=lfs diff=lfs merge=lfs -text
+
+# LFS: programs
+*.exe  filter=lfs diff=lfs merge=lfs -text
