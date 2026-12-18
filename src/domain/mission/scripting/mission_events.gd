@@ -30,6 +30,7 @@ const ENTRIES: Array[Array] = [
 	["onContactGained", "observer, target", "A unit spotted an enemy.", "Units"],
 	["onContactLost", "observer, target", "A unit lost sight of an enemy.", "Units"],
 	["onUnitArrived", "unit", "A unit reached where it was sent.", "Units"],
+	["onUnitJoined", "unit", "A held-back unit joined the mission.", "Units"],
 	["onUnitBlocked", "unit", "A unit could not find a way to where it was sent.", "Units"],
 	[
 		"onAmmoChanged",
@@ -133,6 +134,7 @@ static func connect_all(system: TriggerSystem, world: SimWorld) -> void:
 		func(a: SimUnit, b: SimUnit) -> void: fire.call("onContactLost", [u.call(a), u.call(b)])
 	)
 	e.move_arrived.connect(func(a: SimUnit) -> void: fire.call("onUnitArrived", [u.call(a)]))
+	e.unit_joined.connect(func(a: SimUnit) -> void: fire.call("onUnitJoined", [u.call(a)]))
 	e.move_blocked.connect(func(a: SimUnit) -> void: fire.call("onUnitBlocked", [u.call(a)]))
 	e.ammo_level_changed.connect(
 		func(a: SimUnit, ammo: Ammo.Type, level: int) -> void:

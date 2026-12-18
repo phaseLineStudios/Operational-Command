@@ -290,8 +290,8 @@ static func move(data: ScenarioData, pick: ScenarioPick, pos_m: Vector2) -> void
 	resource_of(data, pick).set(position_property(pick.kind), pos_m)
 
 
-## Make the trigger among [param a] and [param b] hold back the unit or task that is the other;
-## false when the two cannot be linked.
+## Make the trigger among [param a] and [param b] hold back the unit, slot or task that is the
+## other; false when the two cannot be linked.
 static func link(data: ScenarioData, a: ScenarioPick, b: ScenarioPick) -> bool:
 	if a == null or b == null:
 		return false
@@ -307,11 +307,33 @@ static func link(data: ScenarioData, a: ScenarioPick, b: ScenarioPick) -> bool:
 			if not b.index in trig.synced_units:
 				trig.synced_units.append(b.index)
 				return true
+		ScenarioPick.Kind.SLOT:
+			if not b.index in trig.synced_slots:
+				trig.synced_slots.append(b.index)
+				return true
 		ScenarioPick.Kind.TASK:
 			if not b.index in trig.synced_tasks:
 				trig.synced_tasks.append(b.index)
 				return true
 	return false
+
+
+## Whether [param pick] is a trigger linked to any unit, slot or task.
+static func has_links(data: ScenarioData, pick: ScenarioPick) -> bool:
+	if pick.kind != ScenarioPick.Kind.TRIGGER:
+		return false
+	var t := data.triggers[pick.index]
+	return not (
+		t.synced_units.is_empty() and t.synced_slots.is_empty() and t.synced_tasks.is_empty()
+	)
+
+
+## Unlink trigger [param pick] from everything it holds back.
+static func clear_links(data: ScenarioData, pick: ScenarioPick) -> void:
+	var t := data.triggers[pick.index]
+	t.synced_units.clear()
+	t.synced_slots.clear()
+	t.synced_tasks.clear()
 
 
 ## Delete [param pick]; a unit takes its tasks with it.
@@ -330,6 +352,8 @@ static func delete(data: ScenarioData, pick: ScenarioPick) -> void:
 				trig.synced_units = _drop_index(trig.synced_units, pick.index)
 		ScenarioPick.Kind.SLOT:
 			data.deployment.slots.remove_at(pick.index)
+			for trig in data.triggers:
+				trig.synced_slots = _drop_index(trig.synced_slots, pick.index)
 		ScenarioPick.Kind.TASK:
 			delete_task(data, pick.index)
 		ScenarioPick.Kind.TRIGGER:

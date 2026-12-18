@@ -39,8 +39,10 @@ enum Shape { CIRCLE, RECT }
 @export_multiline var on_activate_expr: String = ""
 ## Script run when the trigger deactivates.
 @export_multiline var on_deactivate_expr: String = ""
-## Indices into [member ScenarioData.units] whose tasks wait for this trigger.
+## Indices into [member ScenarioData.units] that join the mission when this trigger activates.
 @export var synced_units: Array[int] = []
+## Indices into [member Deployment.slots] whose units join the mission when it activates.
+@export var synced_slots: Array[int] = []
 ## Indices into [member ScenarioData.tasks] that wait for this trigger.
 @export var synced_tasks: Array[int] = []
 
@@ -59,6 +61,7 @@ func to_dict() -> Dictionary:
 		"on_activate_expr": on_activate_expr,
 		"on_deactivate_expr": on_deactivate_expr,
 		"synced_units": synced_units.duplicate(),
+		"synced_slots": synced_slots.duplicate(),
 		"synced_tasks": synced_tasks.duplicate(),
 	}
 
@@ -79,6 +82,7 @@ static func from_dict(r: DictReader) -> ScenarioTrigger:
 	t.on_activate_expr = r.string("on_activate_expr")
 	t.on_deactivate_expr = r.string("on_deactivate_expr")
 	t.synced_units = _indices(r, "synced_units")
+	t.synced_slots = _indices(r, "synced_slots")
 	t.synced_tasks = _indices(r, "synced_tasks")
 	return t
 

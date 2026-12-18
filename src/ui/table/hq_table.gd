@@ -93,6 +93,7 @@ func play(
 	loading.say("Placing unit counters")
 	await _next_step()
 	world.events.contact_gained.connect(_on_contact_gained)
+	world.events.unit_joined.connect(_on_unit_joined)
 	combat_sounds.listen(world.events)
 	world.events.minefield_changed.connect(_on_minefield_changed.unbind(1))
 	drawing.strokes_changed.connect(_on_strokes_changed)
@@ -152,6 +153,11 @@ func _place_counter(affiliation: MilSymbol.Affiliation, u: SimUnit, at_m: Vector
 
 
 ## A player unit saw an enemy for the first time this mission: a counter marks where.
+func _on_unit_joined(u: SimUnit) -> void:
+	if u.playable:
+		_place_counter(MilSymbol.Affiliation.FRIEND, u, u.position_m)
+
+
 func _on_contact_gained(observer: SimUnit, target: SimUnit) -> void:
 	if observer.playable and not _spotted.has(target):
 		_spotted[target] = true

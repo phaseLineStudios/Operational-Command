@@ -26,7 +26,12 @@ static func build(
 		if t:
 			templates[p.unit_id] = t
 	w.load_scenario(s, templates)
-	for slot in s.deployment.slots:
+	var held := {}
+	for trig in s.triggers:
+		for i in trig.synced_slots:
+			held[i] = true
+	for i in s.deployment.slots.size():
+		var slot := s.deployment.slots[i]
 		var unit_id: String = assignments.get(slot.key, "")
 		if unit_id == "":
 			continue  # the player left this slot empty
@@ -40,7 +45,11 @@ static func build(
 		p.position_m = slot.start_position_m
 		p.playable = true
 		var state: UnitState = states.get(t.id)
-		w.add_unit(SimUnit.create(p, t, state))
+		var u := SimUnit.create(p, t, state)
+		if held.has(i):
+			w.hold_unit(u)
+		else:
+			w.add_unit(u)
 	return Mission.new(w, s, Content.voice_lines(), seed)
 
 

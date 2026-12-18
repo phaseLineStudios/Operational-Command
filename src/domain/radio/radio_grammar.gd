@@ -313,7 +313,7 @@ func add_custom(command: CustomCommand) -> void:
 
 ## Add every unit callsign, map label and custom command of a mission.
 func add_mission(world: SimWorld, commands: Array[CustomCommand] = []) -> void:
-	for u: SimUnit in world.units:
+	for u: SimUnit in world.units + world.waiting:
 		add_callsign(u.callsign)
 	for l in world.terrain_data.labels:
 		add_place(l.text, l.pos)

@@ -45,6 +45,7 @@ func _init(p_world: SimWorld, scenario: ScenarioData, lines: VoiceLines, seed :=
 	triggers.commanders = commanders
 	world.stepped.connect(_on_step)
 	triggers.trigger_activated.connect(tasks.release)
+	triggers.trigger_activated.connect(_bring_in.bind(scenario))
 	triggers.end_requested.connect(end)
 
 
@@ -79,3 +80,13 @@ func _on_step() -> void:
 			end()
 	else:
 		_decided_s = 0.0
+
+
+# The units and slot units [param t] held back join the mission.
+func _bring_in(t: ScenarioTrigger, scenario: ScenarioData) -> void:
+	for i in t.synced_units:
+		if i >= 0 and i < scenario.units.size():
+			world.join(scenario.units[i].id)
+	for i in t.synced_slots:
+		if i >= 0 and i < scenario.deployment.slots.size():
+			world.join(scenario.deployment.slots[i].key)

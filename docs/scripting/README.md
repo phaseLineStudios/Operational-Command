@@ -189,6 +189,7 @@ Start here: [Start here](start.md)
 - [onUnitBlocked](events/onUnitBlocked.md): A unit could not find a way to where it was sent.
 - [onUnitDamaged](events/onUnitDamaged.md): A unit lost soldiers or vehicles; attacker may be null.
 - [onUnitDestroyed](events/onUnitDestroyed.md): A unit was destroyed.
+- [onUnitJoined](events/onUnitJoined.md): A held-back unit joined the mission.
 - [onUnitSurrendered](events/onUnitSurrendered.md): A unit surrendered.
 
 ### Supplies and fire

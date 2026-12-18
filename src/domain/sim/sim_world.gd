@@ -48,6 +48,8 @@ var events := SimEvents.new()
 var los: LineOfSight
 var orders: SimOrders
 var units: Array[SimUnit] = []
+## Units held back until a trigger brings them in ([method join]); not in [member units] yet.
+var waiting: Array[SimUnit] = []
 ## Smoke, illumination and minefields currently on the map.
 var zones: Array[SimZone] = []
 
@@ -96,9 +98,18 @@ func _init(
 func load_scenario(scenario: ScenarioData, templates: Dictionary[String, UnitData]) -> void:
 	weather = scenario.weather
 	start_time_of_day_s = parse_time_of_day(scenario.start_time)
-	for placed in scenario.units:
+	var held := {}
+	for t in scenario.triggers:
+		for i in t.synced_units:
+			held[i] = true
+	for i in scenario.units.size():
+		var placed := scenario.units[i]
 		var template: UnitData = templates.get(placed.unit_id)
-		if template:
+		if template == null:
+			continue
+		if held.has(i):
+			hold_unit(SimUnit.create(placed, template))
+		else:
 			add_unit(SimUnit.create(placed, template))
 	for m in scenario.minefields:
 		add_zone(SimZone.new(SimZone.Kind.MINEFIELD, m.position_m, m.radius_m, m.side, INF))
@@ -109,7 +120,25 @@ func add_unit(u: SimUnit) -> void:
 	_by_id[u.id] = u
 
 
-## The unit with [param id], or null.
+## Hold [param u] back: it is not in the mission until [method join].
+func hold_unit(u: SimUnit) -> void:
+	waiting.append(u)
+	_by_id[u.id] = u
+
+
+## Bring the held-back unit [param id] into the mission where it stands; false if no unit
+## with that id is waiting.
+func join(id: String) -> bool:
+	var u: SimUnit = _by_id.get(id)
+	if u == null or not u in waiting:
+		return false
+	waiting.erase(u)
+	units.append(u)
+	events.unit_joined.emit(u)
+	return true
+
+
+## The unit with [param id], held back or not, or null.
 func unit(id: String) -> SimUnit:
 	return _by_id.get(id)
 

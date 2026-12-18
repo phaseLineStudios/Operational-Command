@@ -278,3 +278,49 @@ func test_mission_is_freed_when_dropped() -> void:
 	w = null
 	assert_object(mission_ref.get_ref()).is_null()
 	assert_object(world_ref.get_ref()).is_null()
+
+
+func test_linked_units_and_slots_join_when_their_trigger_activates() -> void:
+	var s := ScenarioData.new()
+	for id: String in ["first", "later"]:
+		var p := PlacedUnit.new()
+		p.id = id
+		p.unit_id = "tank"
+		s.units.append(p)
+	var linked := ScenarioTrigger.new()
+	linked.synced_units = [1]
+	s.triggers.append(linked)
+	var loaded := fx.world()
+	loaded.load_scenario(s, {"tank": Fixture.tanks()})
+	assert_array(loaded.units.map(func(u: SimUnit) -> String: return u.id)).is_equal(["first"])
+	assert_object(loaded.unit("later")).is_same(loaded.waiting[0])
+
+	_player(Vector2(100, 100))
+	for key: String in ["CHARLIE", "DELTA"]:
+		var p := PlacedUnit.new()
+		p.id = key
+		p.callsign = key
+		p.playable = true
+		w.hold_unit(SimUnit.create(p, Fixture.tanks()))
+	scenario.mission_script = """
+	let log = []
+	function onUnitJoined(unit) { log.push(unit.callsign) }
+	"""
+	var t := _trigger("reinforce", "return time() > 1")
+	var slot := UnitSlot.new()
+	slot.key = "DELTA"
+	scenario.deployment.slots.append(slot)
+	var m := _mission()
+	var charlie := PlacedUnit.new()
+	charlie.id = "CHARLIE"
+	scenario.units.append(charlie)
+	t.synced_units = [1]
+	t.synced_slots = [0]
+	w.start()
+	_play(m, 0.5)
+	assert_int(w.units.size()).is_equal(1)
+	_play(m, 1.0)
+	assert_int(w.units.size()).is_equal(3)
+	assert_array(w.waiting).is_empty()
+	assert_array(m.triggers.globals["log"] as Array).contains_exactly(["CHARLIE", "DELTA"])
+	assert_bool(m.record.start.has("DELTA")).is_true()

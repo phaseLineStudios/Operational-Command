@@ -97,6 +97,10 @@ func draw(
 		for ui in t.synced_units:
 			if ui < data.units.size():
 				_line(canvas, t.center_m, data.units[ui].position_m, LINK_COLOR, mpp, true)
+		for si in t.synced_slots:
+			if si < data.deployment.slots.size():
+				var slot_at := data.deployment.slots[si].start_position_m
+				_line(canvas, t.center_m, slot_at, LINK_COLOR, mpp, true)
 		for ti in t.synced_tasks:
 			if ti < data.tasks.size():
 				_line(canvas, t.center_m, data.tasks[ti].position_m, LINK_COLOR, mpp, true)

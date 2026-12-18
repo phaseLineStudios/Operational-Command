@@ -5,6 +5,7 @@ extends ScenarioTool
 
 const MENU_CONFIGURE := 0
 const MENU_DELETE := 1
+const MENU_UNLINK := 2
 
 var _drag: ScenarioPick
 var _drag_before: Dictionary = {}
@@ -86,7 +87,7 @@ func _link(data: ScenarioData, from: ScenarioPick, to: ScenarioPick) -> void:
 	if ScenarioEdits.link(data, from, to):
 		editor.record("Link", before)
 	else:
-		editor.shell.notify("Link a trigger to a unit or a task")
+		editor.shell.notify("Link a trigger to a unit, a slot or a task")
 
 
 func _open_menu(pick: ScenarioPick, at: Vector2) -> void:
@@ -97,6 +98,8 @@ func _open_menu(pick: ScenarioPick, at: Vector2) -> void:
 		_menu.set_item_disabled(0, true)
 	else:
 		_menu.add_item("Configure", MENU_CONFIGURE)
+		if ScenarioEdits.has_links(editor.doc_data(), pick):
+			_menu.add_item("Clear links", MENU_UNLINK)
 		_menu.add_separator()
 		_menu.add_item("Delete", MENU_DELETE)
 	_menu.position = Vector2i(at)
@@ -111,3 +114,8 @@ func _on_menu(id: int) -> void:
 		editor.configure_requested.emit(_menu_pick)
 	elif id == MENU_DELETE:
 		editor.delete(_menu_pick)
+	elif id == MENU_UNLINK:
+		var data := editor.doc_data()
+		var before := ScenarioEdits.snapshot(data)
+		ScenarioEdits.clear_links(data, _menu_pick)
+		editor.record("Clear links", before)

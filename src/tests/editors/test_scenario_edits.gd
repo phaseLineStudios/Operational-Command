@@ -92,3 +92,21 @@ func test_snapshot_and_restore_undo_everything() -> void:
 	assert_int(_data.tasks.size()).is_equal(4)
 	assert_object(_data.tasks[1]).is_instanceof(WaitTask)
 	assert_vector(_data.triggers[0].center_m).is_equal(Vector2(5, 5))
+
+
+func test_slots_link_to_triggers_and_links_clear() -> void:
+	_two_units_with_tasks()
+	for i in 2:
+		ScenarioEdits.add_slot(_data, Vector2(30, 30))
+	var trig := ScenarioPick.new(ScenarioPick.Kind.TRIGGER, 0)
+	var second_slot := ScenarioPick.new(ScenarioPick.Kind.SLOT, 1)
+	assert_bool(ScenarioEdits.has_links(_data, trig)).is_false()
+	assert_bool(ScenarioEdits.link(_data, second_slot, trig)).is_true()
+	ScenarioEdits.delete(_data, ScenarioPick.new(ScenarioPick.Kind.SLOT, 0))
+	assert_array(_data.triggers[0].synced_slots).is_equal([0])
+	var copy := ScenarioData.from_dict(DictReader.new(_data.to_dict()))
+	assert_array(copy.triggers[0].synced_slots).is_equal([0])
+	ScenarioEdits.link(_data, ScenarioPick.new(ScenarioPick.Kind.UNIT, 1), trig)
+	assert_bool(ScenarioEdits.has_links(_data, trig)).is_true()
+	ScenarioEdits.clear_links(_data, trig)
+	assert_bool(ScenarioEdits.has_links(_data, trig)).is_false()

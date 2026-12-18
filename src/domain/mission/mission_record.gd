@@ -10,7 +10,7 @@ var kills: Dictionary[String, int] = {}
 
 
 func _init(world: SimWorld) -> void:
-	for u in world.units:
+	for u in world.units + world.waiting:
 		start[u.id] = Vector3(u.strength, u.injured, u.equipment)
 	world.events.unit_damaged.connect(_on_damaged)
 
