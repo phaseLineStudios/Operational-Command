@@ -50,5 +50,9 @@ func make(pos_m: Vector2) -> Resource:
 
 
 func reach_m(f: Resource) -> float:
-	var size: float = f.get("size")
-	return maxf(size, pick_m())
+	return reach_of(f as TerrainLabel, pick_m())
+
+
+## How far from [param l] it is picked: its text size, at least [param pick].
+static func reach_of(l: TerrainLabel, pick: float) -> float:
+	return maxf(l.size, pick)

@@ -301,3 +301,44 @@ func _labelled(p: TerrainPoint, text: String) -> TerrainPoint:
 	var out := TerrainSelectTool.copy_of(p) as TerrainPoint
 	out.label = text
 	return out
+
+
+func test_undoing_a_mixed_delete_puts_each_back_in_its_own_list() -> void:
+	var label := TerrainLabel.new()
+	label.id = 1
+	label.text = "Hof"
+	label.pos = Vector2(500, 500)
+	_editor.data.labels.append(label)
+	var line := TerrainLine.new()
+	line.id = 2
+	line.brush_id = "primary_road"
+	line.points = PackedVector2Array([Vector2(100, 1500), Vector2(1900, 1500)])
+	_editor.data.lines.append(line)
+	var tool := _editor.tools[0] as TerrainSelectTool
+	_editor.select(tool)
+	tool.picked.assign([label, line])
+	_key(tool, KEY_DELETE)
+	assert_array(_editor.data.labels).is_empty()
+	assert_array(_editor.data.lines).is_empty()
+	_editor.doc.history.undo()
+	assert_int(_editor.data.labels.size()).is_equal(1)
+	assert_int(_editor.data.lines.size()).is_equal(1)
+
+
+func test_edits_of_two_features_undo_one_at_a_time() -> void:
+	var place := _editor.tools[4] as PointTool
+	_editor.select(place)
+	place.brush_id = _point_brush()
+	for p: Vector2 in [Vector2(500, 500), Vector2(1500, 1500)]:
+		_click(place, p)
+		_click(place, p, false)
+	var tool := _editor.tools[0] as TerrainSelectTool
+	_editor.select(tool)
+	for i in 2:
+		tool.picked.assign([_editor.data.points[i]])
+		var turned := TerrainSelectTool.copy_of(tool.picked[0]) as TerrainPoint
+		turned.rot = 45
+		tool.change_picked("Turn", turned)
+	_editor.doc.history.undo()
+	assert_float(_editor.data.points[0].rot).is_equal(45.0)
+	assert_float(_editor.data.points[1].rot).is_equal(0.0)

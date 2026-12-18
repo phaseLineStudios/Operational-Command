@@ -186,17 +186,22 @@ func _put(list: Array, old: Resource, new: Resource) -> void:
 
 
 # Every list once, whatever the number of changes (deleting thousands of buildings stays quick).
+# Grouped by the features' kind (their script): arrays as keys compare by contents, so two
+# empty lists would be one key.
 func _put_all(olds: Array, news: Array) -> void:
-	var by_list := {}
+	var by_kind := {}
+	var lists := {}
 	for i in olds.size():
 		var any: Resource = olds[i] if olds[i] else news[i]
-		var list := list_of(any)
-		if not by_list.has(list):
-			by_list[list] = {}
+		var kind: Script = any.get_script()
+		if not by_kind.has(kind):
+			by_kind[kind] = {}
+			lists[kind] = list_of(any)
 		var id: int = any.get("id")
-		by_list[list][id] = news[i]
-	for list: Array in by_list:
-		var swap: Dictionary = by_list[list]
+		by_kind[kind][id] = news[i]
+	for kind: Script in by_kind:
+		var list: Array = lists[kind]
+		var swap: Dictionary = by_kind[kind]
 		var kept := []
 		for f: Resource in list:
 			var id: int = f.get("id")

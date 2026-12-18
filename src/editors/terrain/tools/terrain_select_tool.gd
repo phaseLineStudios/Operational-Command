@@ -154,29 +154,31 @@ func hit_at(pos_m: Vector2) -> Resource:
 ## Record a change to the one picked feature: [param after] replaces it. Changes of the same
 ## [param what] in a row join into one undo step (typing a label).
 func change_picked(what: String, after: Resource) -> void:
-	editor.change_feature(what, editor.list_of(after), picked[0], after, false, true)
+	# the id keeps edits of different features from merging into one step
+	var action := "%s #%d" % [what, after.get("id")]
+	editor.change_feature(action, editor.list_of(after), picked[0], after, false, true)
 	picked[0] = after
 	_seen_version = editor.doc.history.get_version()
 
 
-# Points and labels: how far from their spot they are picked.
+# Points and labels: how far from their spot they are picked (as their own tools pick them).
 func _reach(f: Resource) -> float:
 	if f is TerrainLabel:
-		var size: float = f.get("size")
-		return maxf(size, pick_m())
-	var b: TerrainBrush = editor.brushes.get(f.get("brush_id"))
-	var size := (f as TerrainPoint).footprint(b.symbol_size_m if b else 10.0)
-	return maxf(maxf(size.x, size.y) * 0.5, pick_m())
+		return LabelTool.reach_of(f as TerrainLabel, pick_m())
+	return PointTool.reach_of(f as TerrainPoint, editor.brushes, pick_m())
 
 
 # Pick what lies wholly inside [param box] (added to the picked with [param adding]).
 func _pick_box(box: Rect2, adding: bool) -> void:
 	if not adding:
 		picked.clear()
+	var have := {}  # a set: thousands of buildings in a box
+	for f in picked:
+		have[f] = true
 	var data := editor.data
 	for list: Array in [data.surfaces, data.lines, data.points, data.labels]:
 		for f: Resource in list:
-			if f in picked:
+			if have.has(f):
 				continue
 			if f is TerrainPoint or f is TerrainLabel:
 				var spot: Vector2 = f.get("pos")
@@ -244,17 +246,17 @@ func _resolve() -> void:
 	_seen_version = version
 	if picked.is_empty():
 		return
-	var by_list := {}
+	var by_kind := {}  # by script: lists as keys compare by contents
 	for f in picked:
-		var list := editor.list_of(f)
-		if not by_list.has(list):
+		var kind: Script = f.get_script()
+		if not by_kind.has(kind):
 			var ids := {}
-			for g: Resource in list:
+			for g: Resource in editor.list_of(f):
 				ids[g.get("id")] = g
-			by_list[list] = ids
+			by_kind[kind] = ids
 	var now: Array[Resource] = []
 	for f in picked:
-		var ids: Dictionary = by_list[editor.list_of(f)]
+		var ids: Dictionary = by_kind[f.get_script()]
 		var same: Resource = ids.get(f.get("id"))
 		if same:
 			now.append(same)

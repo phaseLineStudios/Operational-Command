@@ -103,9 +103,16 @@ func make(pos_m: Vector2) -> Resource:
 
 
 func reach_m(f: Resource) -> float:
-	var b: TerrainBrush = editor.brushes.get(f.get("brush_id"))
-	var size := (f as TerrainPoint).footprint(b.symbol_size_m if b else 10.0)
-	return maxf(maxf(size.x, size.y) * 0.5, pick_m())
+	return reach_of(f as TerrainPoint, editor.brushes, pick_m())
+
+
+## How far from [param p] it is picked: its symbol's half size, at least [param pick].
+static func reach_of(
+	p: TerrainPoint, brushes: Dictionary[String, TerrainBrush], pick: float
+) -> float:
+	var b: TerrainBrush = brushes.get(p.brush_id)
+	var size := p.footprint(b.symbol_size_m if b else 10.0)
+	return maxf(maxf(size.x, size.y) * 0.5, pick)
 
 
 func mouse(event: InputEvent, pos_m: Vector2) -> bool:
