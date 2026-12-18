@@ -16,7 +16,7 @@ func after_test() -> void:
 
 
 func test_loads_typed_content_by_id() -> void:
-	assert_str(_content.unit("infantry_plt_1").id).is_equal("infantry_plt_1")
+	assert_str(_content.unit("us_acr_scout_plt_1983").id).is_equal("us_acr_scout_plt_1983")
 	assert_str(_content.terrain("fulda_gap").id).is_not_empty()
 	assert_str(_content.unit_category("us_army").title).is_equal("U.S. Army")
 
@@ -30,7 +30,7 @@ func test_same_instance_is_cached() -> void:
 
 func test_unknown_id_gives_null() -> void:
 	assert_object(_content.unit("no_such_unit")).is_null()
-	assert_array(_content.units(["infantry_plt_1", "no_such_unit"])).has_size(1)
+	assert_array(_content.units(["us_acr_scout_plt_1983", "no_such_unit"])).has_size(1)
 
 
 func test_campaigns_and_their_scenarios_are_ordered() -> void:
@@ -66,11 +66,11 @@ func _count(dir: String, extension: String) -> int:
 
 
 func test_saved_content_is_read_back_and_wins_over_shipped() -> void:
-	var u: UnitData = _content.fresh("units", "infantry_plt_1")
-	assert_object(u).is_not_same(_content.unit("infantry_plt_1"))
+	var u: UnitData = _content.fresh("units", "us_acr_scout_plt_1983")
+	assert_object(u).is_not_same(_content.unit("us_acr_scout_plt_1983"))
 	u.title = "Edited"
 	assert_int(_content.save("units", u)).is_equal(OK)
-	assert_str(_content.unit("infantry_plt_1").title).is_equal("Edited")
+	assert_str(_content.unit("us_acr_scout_plt_1983").title).is_equal("Edited")
 	u.id = "brand_new"
 	_content.save("units", u)
 	assert_bool("brand_new" in _content.ids("units")).is_true()
@@ -79,7 +79,7 @@ func test_saved_content_is_read_back_and_wins_over_shipped() -> void:
 
 
 func test_the_save_folder_wins_over_a_stale_player_copy() -> void:
-	var u: UnitData = _content.fresh("units", "infantry_plt_1")
+	var u: UnitData = _content.fresh("units", "us_acr_scout_plt_1983")
 	u.title = "Player copy"
 	assert_int(_content.save("units", u)).is_equal(OK)
 	# A developer saves into data/; the older copy in user:// must not hide it.
@@ -87,7 +87,7 @@ func test_the_save_folder_wins_over_a_stale_player_copy() -> void:
 	_content.data_dir = "user://test_content_dev"
 	u.title = "Developer save"
 	_content.save("units", u)
-	assert_str((_content.fresh("units", "infantry_plt_1") as UnitData).title).is_equal(
+	assert_str((_content.fresh("units", "us_acr_scout_plt_1983") as UnitData).title).is_equal(
 		"Developer save"
 	)
-	_content.delete("units", "infantry_plt_1")
+	_content.delete("units", "us_acr_scout_plt_1983")

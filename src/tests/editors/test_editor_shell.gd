@@ -26,7 +26,7 @@ func _shell(unit_id: String, from_file: bool) -> EditorShell:
 	shell.noun = "unit"
 	add_child(shell)
 	_shells.append(shell)
-	var u := Content.fresh("units", "infantry_plt_1") as UnitData
+	var u := Content.fresh("units", "us_acr_scout_plt_1983") as UnitData
 	u.id = unit_id
 	shell.open_document(EditorDocument.new("units", u, from_file))
 	return shell
@@ -34,8 +34,8 @@ func _shell(unit_id: String, from_file: bool) -> EditorShell:
 
 func test_save_as_asks_before_replacing_an_existing_file() -> void:
 	var shell := _shell("", false)
-	var path := DIR + "/units/infantry_plt_1.json"
-	shell._name.text = "infantry_plt_1"
+	var path := DIR + "/units/us_acr_scout_plt_1983.json"
+	shell._name.text = "us_acr_scout_plt_1983"
 	shell._save_named()
 	assert_bool(FileAccess.file_exists(path)).is_false()
 	assert_bool(shell._replace.visible).is_true()
@@ -45,8 +45,8 @@ func test_save_as_asks_before_replacing_an_existing_file() -> void:
 
 
 func test_closing_the_window_asks_for_every_open_editor() -> void:
-	var outer := _shell("infantry_plt_1", true)
-	var inner := _shell("infantry_plt_1", true)
+	var outer := _shell("us_acr_scout_plt_1983", true)
+	var inner := _shell("us_acr_scout_plt_1983", true)
 	outer.document.act("Change", func() -> void: pass, func() -> void: pass)
 	# Every node hears the close request; only the newest shell acts, for all of them.
 	inner.notification(NOTIFICATION_WM_CLOSE_REQUEST)

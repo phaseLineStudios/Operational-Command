@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "tow_itow",
+	"title": "TOW (I-TOW)",
+	"ammo": "ATGM",
+	"penetrator": "HEAT",
+	"penetration_mm": 600,
+	"penetration_loss_per_km": 0,
+	"lethal_radius_m": 0,
+	"effective_range_m": 3750,
+	"max_range_m": 3750,
+	"min_range_m": 65,
+	"shots_per_minute": 2,
+	"rounds_per_shot": 1,
+	"fire_control": "GUIDED",
+	"missile_speed_mps": 190,
+	"notes": "Sources: Wikipedia BGM-71 TOW: I-TOW (1981), 3750 m; FAS ATGM table. 3750 m in ~20 s."
+}

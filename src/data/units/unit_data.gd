@@ -46,6 +46,9 @@ enum Modifier1 { NONE, HQ, BRIDGE, EOD }
 ## Symbol modifier drawn in the bottom of the frame (APP-6 sector 2).
 enum Modifier2 { NONE, SUPPLY, AIR_DEFENCE, DEMOLITION, AIRBORNE, AMPHIBIOUS, RIVERINE, TRACKED }
 
+## Speed of a unit with no vehicles, km/h.
+const FOOT_KPH := 6.0
+
 ## Unique id; equals the content file name.
 @export var id: String = ""
 @export var title: String = ""
@@ -55,16 +58,16 @@ enum Modifier2 { NONE, SUPPLY, AIR_DEFENCE, DEMOLITION, AIRBORNE, AMPHIBIOUS, RI
 @export var allowed_slots: Array[String] = ["INF"]
 ## Deployment point cost.
 @export var cost: int = 50
-@export var mobility: Mobility.Profile = Mobility.Profile.FOOT
 @export var size: Size = Size.PLATOON
 @export var kind: Kind = Kind.INFANTRY
 @export var modifier_1: Modifier1 = Modifier1.NONE
 @export var modifier_2: Modifier2 = Modifier2.NONE
-## Personnel at full strength.
-@export var strength: int = 36
 @export var is_engineer: bool = false
 @export var is_medical: bool = false
-@export var equipment: Array[EquipmentItem] = []
+## Its vehicles, by type; crews come with them.
+@export var vehicles: Array[UnitVehicle] = []
+## Its soldiers who fight on foot, with their weapons and the vehicles they ride.
+@export var teams: Array[UnitTeam] = []
 ## Experience a newly recruited unit starts with.
 @export var base_experience: float = 0.0
 ## Id of the [UnitCategory] used to group units in the editor.
@@ -72,21 +75,17 @@ enum Modifier2 { NONE, SUPPLY, AIR_DEFENCE, DEMOLITION, AIRBORNE, AMPHIBIOUS, RI
 ## AI doctrine profile.
 @export var doctrine: String = "nato_inf_1983"
 @export var equipment_tags: Array[String] = []
-
 @export_group("Stats")
-@export var attack: float = 25.0
-@export var defense: float = 15.0
-@export var spot_m: float = 800.0
-@export var range_m: float = 500.0
+## How far its soldiers spot on foot (binoculars), metres; vehicles' sights may see further.
+@export var foot_spot_m: float = 1500.0
 ## Starting morale, 0–1.
 @export_range(0.0, 1.0, 0.05) var morale: float = 0.9
-@export var speed_kph: float = 50.0
 ## Strength fraction below which the unit counts as understrength.
 @export_range(0.0, 1.0, 0.05) var understrength_threshold: float = 0.8
-
 @export_group("Logistics")
-## Ammunition capacity per type.
-@export var ammo_caps: Dictionary[Ammo.Type, int] = {}
+## Rounds and stores carried besides what its weapons have: engineer stores, smoke and
+## illumination for its mortars.
+@export var stores: Dictionary[Ammo.Type, int] = {}
 ## Ammo fraction at or below which the unit reports low ammunition.
 @export_range(0.0, 1.0, 0.01) var ammo_low_threshold: float = 0.25
 ## Ammo fraction at or below which the unit reports critical ammunition.
@@ -100,48 +99,128 @@ enum Modifier2 { NONE, SUPPLY, AIR_DEFENCE, DEMOLITION, AIRBORNE, AMPHIBIOUS, RI
 ## Range within which this unit resupplies others.
 @export var supply_transfer_radius_m: float = 30.0
 
+# Worked out by [method resolve] from the vehicles, teams and the library; not stored.
+## Soldiers at full strength: every crew and team member.
+var strength: int = 0
+## How it moves: on foot without vehicles, wheeled if any vehicle has wheels, else tracked.
+var mobility: Mobility.Profile = Mobility.Profile.FOOT
+## Top speed of its slowest vehicle on roads, km/h; [constant FOOT_KPH] without vehicles.
+var speed_kph: float = FOOT_KPH
+## Reach of its longest direct-fire weapon, metres.
+var range_m: float = 0.0
+## How far it spots: its best vehicle sight or its soldiers on foot.
+var spot_m: float = 1500.0
+## Rounds per supply class: every weapon's rounds plus [member stores].
+var ammo_caps: Dictionary[Ammo.Type, int] = {}
+## shortcut: vehicles and weapons as the old unit-wide combat reads them; goes with step 4
+## of docs/combat_model.md.
+var equipment: Array[EquipmentItem] = []
+## shortcut: a quarter of front + side kinetic armour, averaged over its vehicles, for the old
+## unit-wide combat; goes with step 4 of docs/combat_model.md.
+var defense: float = 0.0
+## Vehicle or weapon ids [method resolve] could not find.
+var problems: PackedStringArray = []
 
-## Items of one [param category].
+
+## Work out strength, movement, reach, spotting and ammunition from the vehicles and teams,
+## looking types up in [param library].
+func resolve(library: EquipmentLibrary) -> void:
+	problems.clear()
+	equipment.clear()
+	ammo_caps = stores.duplicate()
+	strength = 0
+	range_m = 0.0
+	spot_m = foot_spot_m
+	speed_kph = INF
+	var wheels := false
+	var armour := 0.0
+	var count := 0
+	var seats: Dictionary[String, int] = {}
+	for uv in vehicles:
+		var v := library.vehicle(uv.vehicle_id)
+		if v == null:
+			problems.append("unknown vehicle '%s'" % uv.vehicle_id)
+			continue
+		strength += v.crew * uv.count
+		seats[uv.vehicle_id] = seats.get(uv.vehicle_id, 0) + v.seats * uv.count
+		count += uv.count
+		armour += (v.front_ke_mm + v.side_ke_mm) * 0.25 * uv.count
+		equipment.append(EquipmentItem.new(v.title, EquipmentItem.Category.VEHICLE, uv.count))
+		_add_weapons(library, v.weapons, uv.count)
+		spot_m = maxf(spot_m, v.spot_m)
+		speed_kph = minf(speed_kph, v.road_speed_kph)
+		wheels = wheels or v.mobility == Mobility.Profile.WHEELED
+	for t in teams:
+		strength += t.men
+		_add_weapons(library, t.weapons, 1)
+		if t.rides != "" and not seats.has(t.rides):
+			problems.append("%s rides '%s', which the unit has none of" % [t.title, t.rides])
+		elif t.rides != "":
+			seats[t.rides] -= t.men
+	for id in seats:
+		if seats[id] < 0:
+			problems.append("%d men too many for the seats in its '%s'" % [-seats[id], id])
+	defense = armour / count if count > 0 else 0.0
+	if count == 0:
+		speed_kph = FOOT_KPH
+		mobility = Mobility.Profile.FOOT
+	else:
+		mobility = Mobility.Profile.WHEELED if wheels else Mobility.Profile.TRACKED
+
+
+func _add_weapons(library: EquipmentLibrary, mounts: Array[WeaponMount], times: int) -> void:
+	for m in mounts:
+		var w := library.weapon(m.weapon_id)
+		if w == null:
+			problems.append("unknown weapon '%s'" % m.weapon_id)
+			continue
+		ammo_caps[w.ammo] = ammo_caps.get(w.ammo, 0) + m.rounds * times
+		var item := EquipmentItem.new(
+			w.title, EquipmentItem.Category.WEAPON, m.count * times, w.ammo
+		)
+		item.burst = w.rounds_per_shot
+		item.range_m = w.max_range_m
+		equipment.append(item)
+		if not Ammo.is_indirect(w.ammo):
+			range_m = maxf(range_m, w.max_range_m)
+
+
+## Items of one [param category] (worked out by [method resolve]).
 func equipment_in(category: EquipmentItem.Category) -> Array[EquipmentItem]:
 	return equipment.filter(func(e: EquipmentItem) -> bool: return e.category == category)
 
 
 func to_dict() -> Dictionary:
 	var caps := {}
-	for type: Ammo.Type in ammo_caps:
-		caps[Ammo.type_name(type)] = ammo_caps[type]
+	for type: Ammo.Type in stores:
+		caps[Ammo.type_name(type)] = stores[type]
 	return {
 		"id": id,
 		"title": title,
 		"role": role,
 		"allowed_slots": allowed_slots.duplicate(),
 		"cost": cost,
-		"mobility": Mobility.Profile.find_key(mobility),
 		"size": Size.find_key(size),
 		"kind": Kind.find_key(kind),
 		"modifier_1": Modifier1.find_key(modifier_1),
 		"modifier_2": Modifier2.find_key(modifier_2),
-		"strength": strength,
 		"is_engineer": is_engineer,
 		"is_medical": is_medical,
-		"equipment": equipment.map(func(e: EquipmentItem) -> Dictionary: return e.to_dict()),
+		"vehicles": vehicles.map(func(v: UnitVehicle) -> Dictionary: return v.to_dict()),
+		"teams": teams.map(func(t: UnitTeam) -> Dictionary: return t.to_dict()),
 		"base_experience": base_experience,
 		"category_id": category_id,
 		"doctrine": doctrine,
 		"equipment_tags": equipment_tags.duplicate(),
 		"stats":
 		{
-			"attack": attack,
-			"defense": defense,
-			"spot_m": spot_m,
-			"range_m": range_m,
+			"foot_spot_m": foot_spot_m,
 			"morale": morale,
-			"speed_kph": speed_kph,
 			"understrength_threshold": understrength_threshold,
 		},
 		"logistics":
 		{
-			"ammo_caps": caps,
+			"stores": caps,
 			"ammo_low_threshold": ammo_low_threshold,
 			"ammo_critical_threshold": ammo_critical_threshold,
 			"throughput": throughput.duplicate(),
@@ -157,6 +236,7 @@ static func migrator() -> SchemaMigrator:
 	return UnitMigrations.migrator()
 
 
+## The unit in [param r]; [method resolve] it before use.
 static func from_dict(r: DictReader) -> UnitData:
 	var u := UnitData.new()
 	u.id = r.string("id")
@@ -165,38 +245,34 @@ static func from_dict(r: DictReader) -> UnitData:
 	if r.has("allowed_slots"):
 		u.allowed_slots = r.strings("allowed_slots")
 	u.cost = r.integer("cost", u.cost)
-	u.mobility = r.enum_index("mobility", Mobility.Profile.keys(), u.mobility) as Mobility.Profile
 	u.size = r.enum_index("size", Size.keys(), u.size) as Size
 	u.kind = r.enum_index("kind", Kind.keys(), u.kind) as Kind
 	u.modifier_1 = r.enum_index("modifier_1", Modifier1.keys(), u.modifier_1) as Modifier1
 	u.modifier_2 = r.enum_index("modifier_2", Modifier2.keys(), u.modifier_2) as Modifier2
-	u.strength = r.integer("strength", u.strength)
 	u.is_engineer = r.boolean("is_engineer")
 	u.is_medical = r.boolean("is_medical")
-	for item in r.children("equipment"):
-		u.equipment.append(EquipmentItem.from_dict(item))
+	for v in r.children("vehicles"):
+		u.vehicles.append(UnitVehicle.from_dict(v))
+	for t in r.children("teams"):
+		u.teams.append(UnitTeam.from_dict(t))
 	u.base_experience = r.number("base_experience")
 	u.category_id = r.string("category_id")
 	u.doctrine = r.string("doctrine", u.doctrine)
 	u.equipment_tags = r.strings("equipment_tags")
 	var s := r.child("stats")
-	u.attack = s.number("attack", u.attack)
-	u.defense = s.number("defense", u.defense)
-	u.spot_m = s.number("spot_m", u.spot_m)
-	u.range_m = s.number("range_m", u.range_m)
+	u.foot_spot_m = s.number("foot_spot_m", u.foot_spot_m)
 	u.morale = s.number("morale", u.morale)
-	u.speed_kph = s.number("speed_kph", u.speed_kph)
 	u.understrength_threshold = s.number("understrength_threshold", u.understrength_threshold)
 	var l := r.child("logistics")
-	var caps := l.dictionary("ammo_caps")
+	var caps := l.dictionary("stores")
 	for type_name: Variant in caps:
 		var type := Ammo.from_name(str(type_name))
 		var cap: Variant = caps[type_name]
 		if type != Ammo.Type.NONE and (cap is int or cap is float):
 			var cap_int: int = cap
-			u.ammo_caps[type] = cap_int
+			u.stores[type] = cap_int
 		else:
-			l.issues.append("%s.logistics.ammo_caps.%s: unknown ammo type" % [u.id, type_name])
+			l.issues.append("%s.logistics.stores.%s: unknown ammo type" % [u.id, type_name])
 	u.ammo_low_threshold = l.number("ammo_low_threshold", u.ammo_low_threshold)
 	u.ammo_critical_threshold = l.number("ammo_critical_threshold", u.ammo_critical_threshold)
 	u.throughput.assign(l.dictionary("throughput"))

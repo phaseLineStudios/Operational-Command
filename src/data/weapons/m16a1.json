@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "m16a1",
+	"title": "M16A1 5.56 mm",
+	"ammo": "SMALL_ARMS",
+	"penetrator": "NONE",
+	"penetration_mm": 0,
+	"penetration_loss_per_km": 0,
+	"lethal_radius_m": 0,
+	"effective_range_m": 460,
+	"max_range_m": 550,
+	"min_range_m": 0,
+	"shots_per_minute": 15,
+	"rounds_per_shot": 1,
+	"fire_control": "HAND_HELD",
+	"missile_speed_mps": 0,
+	"notes": "Sources: US Army FM 23-14 / FM 23-65 / FM 23-9 sustained and rapid rates. Sustained 12-15 rpm."
+}

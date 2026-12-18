@@ -1,5 +1,5 @@
 {
-	"schema_version": 1,
+	"schema_version": 2,
 	"id": "frg_pzgren_zug_marder_1983",
 	"title": "Panzergrenadierzug (Marder 1A1)",
 	"role": "MECH",
@@ -8,78 +8,106 @@
 		"INF"
 	],
 	"cost": 70,
-	"mobility": "TRACKED",
 	"size": "PLATOON",
 	"kind": "MECHANIZED",
 	"modifier_1": "NONE",
 	"modifier_2": "NONE",
-	"strength": 32,
 	"is_engineer": false,
 	"is_medical": false,
-	"equipment": [
+	"vehicles": [
 		{
-			"name": "Marder 1A1",
-			"category": "VEHICLE",
-			"count": 4,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
+			"vehicle_id": "marder_1a1",
+			"count": 4
+		}
+	],
+	"teams": [
+		{
+			"title": "Gruppe 1",
+			"men": 5,
+			"rides": "marder_1a1",
+			"weapons": [
+				{
+					"weapon_id": "g3",
+					"count": 4,
+					"rounds": 400
+				},
+				{
+					"weapon_id": "mg3_inf",
+					"count": 1,
+					"rounds": 1000
+				},
+				{
+					"weapon_id": "pzf44",
+					"count": 1,
+					"rounds": 2
+				}
+			]
 		},
 		{
-			"name": "Rh 202 20 mm",
-			"category": "WEAPON",
-			"count": 4,
-			"ammo": "AUTOCANNON",
-			"burst": 0,
-			"range_m": 1500.0
+			"title": "Gruppe 2",
+			"men": 5,
+			"rides": "marder_1a1",
+			"weapons": [
+				{
+					"weapon_id": "g3",
+					"count": 4,
+					"rounds": 400
+				},
+				{
+					"weapon_id": "mg3_inf",
+					"count": 1,
+					"rounds": 1000
+				},
+				{
+					"weapon_id": "pzf44",
+					"count": 1,
+					"rounds": 2
+				}
+			]
 		},
 		{
-			"name": "MG3 coax",
-			"category": "WEAPON",
-			"count": 4,
-			"ammo": "SMALL_ARMS",
-			"burst": 20,
-			"range_m": 1200.0
+			"title": "Gruppe 3",
+			"men": 5,
+			"rides": "marder_1a1",
+			"weapons": [
+				{
+					"weapon_id": "g3",
+					"count": 4,
+					"rounds": 400
+				},
+				{
+					"weapon_id": "mg3_inf",
+					"count": 1,
+					"rounds": 1000
+				},
+				{
+					"weapon_id": "pzf44",
+					"count": 1,
+					"rounds": 2
+				}
+			]
 		},
 		{
-			"name": "MILAN",
-			"category": "WEAPON",
-			"count": 4,
-			"ammo": "ATGM",
-			"burst": 0,
-			"range_m": 2000.0
-		},
-		{
-			"name": "MG3",
-			"category": "WEAPON",
-			"count": 3,
-			"ammo": "SMALL_ARMS",
-			"burst": 20,
-			"range_m": 1200.0
-		},
-		{
-			"name": "G3",
-			"category": "WEAPON",
-			"count": 20,
-			"ammo": "SMALL_ARMS",
-			"burst": 0,
-			"range_m": 400.0
-		},
-		{
-			"name": "Panzerfaust 44 Lanze",
-			"category": "WEAPON",
-			"count": 3,
-			"ammo": "AT_ROCKET",
-			"burst": 0,
-			"range_m": 300.0
-		},
-		{
-			"name": "SEM 25",
-			"category": "RADIO",
-			"count": 4,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
+			"title": "Gruppe 4",
+			"men": 5,
+			"rides": "marder_1a1",
+			"weapons": [
+				{
+					"weapon_id": "g3",
+					"count": 4,
+					"rounds": 400
+				},
+				{
+					"weapon_id": "mg3_inf",
+					"count": 1,
+					"rounds": 1000
+				},
+				{
+					"weapon_id": "pzf44",
+					"count": 1,
+					"rounds": 2
+				}
+			]
 		}
 	],
 	"base_experience": 0.0,
@@ -91,21 +119,12 @@
 		"MILES"
 	],
 	"stats": {
-		"attack": 0,
-		"defense": 35,
-		"spot_m": 1800,
-		"range_m": 2000.0,
+		"foot_spot_m": 1500,
 		"morale": 0.9,
-		"speed_kph": 65,
 		"understrength_threshold": 0.8
 	},
 	"logistics": {
-		"ammo_caps": {
-			"AUTOCANNON": 5000,
-			"SMALL_ARMS": 25000,
-			"ATGM": 20,
-			"AT_ROCKET": 9
-		},
+		"stores": {},
 		"ammo_low_threshold": 0.25,
 		"ammo_critical_threshold": 0.1,
 		"throughput": {},

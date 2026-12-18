@@ -18,6 +18,11 @@ var script_setup := Callable()
 var tooltips: Dictionary[String, String] = {}
 ## Words a text property may take, picked from a list (e.g. weapon ids); set before building.
 var choices: Dictionary[String, PackedStringArray] = {}
+## What an empty word in [member choices] shows as, per property (default "Automatic").
+var blank_words: Dictionary[String, String] = {}
+## Array-of-resource properties edited as lists: prop -> [make: Callable, title_of: Callable,
+## props: Array[String]], as for [method ResourceListField.setup]; set before building.
+var lists: Dictionary[String, Array] = {}
 var _read: Dictionary[String, Callable] = {}
 
 
@@ -134,6 +139,8 @@ func _field(info: Dictionary, current: Variant, is_script: bool) -> Control:
 			_notify(pick.color_changed, prop)
 			_read[prop] = func() -> Color: return pick.color
 			return pick
+		TYPE_ARRAY when lists.has(prop):
+			return _resources(prop, current)
 		TYPE_ARRAY:
 			return _list(prop, hint_string, current)
 		TYPE_DICTIONARY:
@@ -203,14 +210,38 @@ func _enum(prop: String, hint_string: String, current: Variant) -> OptionButton:
 # One of [param words]; an empty word shows as "Automatic".
 func _choice(prop: String, words: PackedStringArray, current: String) -> OptionButton:
 	var option := OptionButton.new()
+	var blank: String = blank_words.get(prop, "Automatic")
 	for w in words:
-		option.add_item(w if w != "" else "Automatic")
+		option.add_item(w if w != "" else blank)
 		option.set_item_metadata(option.item_count - 1, w)
 	option.select(maxi(words.find(current), 0))
 	_notify(option.item_selected, prop)
 	_read[prop] = func() -> String:
 		return str(option.get_selected_metadata()) if option.selected >= 0 else ""
 	return option
+
+
+func _resources(prop: String, current: Variant) -> ResourceListField:
+	var spec: Array = lists[prop]
+	var listed: Array = spec[2]
+	var props: Array[String] = []
+	props.assign(listed)
+	var make: Callable = spec[0]
+	var title_of: Callable = spec[1]
+	var items: Array = current
+	var field := ResourceListField.new()
+	field.choices = choices
+	field.blank_words = blank_words
+	field.lists = lists
+	field.setup(self, items, make, title_of, props)
+	_notify(field.changed, prop)
+	var typed: Array = (current as Array).duplicate()  # keeps the property's element type
+	_read[prop] = func() -> Array:
+		var out := typed.duplicate()
+		out.clear()
+		out.append_array(field.items)
+		return out
+	return field
 
 
 static func _spin(range_hint: String, whole: bool) -> SpinBox:

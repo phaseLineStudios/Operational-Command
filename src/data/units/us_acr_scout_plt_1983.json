@@ -1,5 +1,5 @@
 {
-	"schema_version": 1,
+	"schema_version": 2,
 	"id": "us_acr_scout_plt_1983",
 	"title": "1st Scout Platoon (M113A2 / M901 ITV)",
 	"role": "RECON",
@@ -7,94 +7,110 @@
 		"RECON"
 	],
 	"cost": 60,
-	"mobility": "TRACKED",
 	"size": "PLATOON",
 	"kind": "RECON",
 	"modifier_1": "NONE",
 	"modifier_2": "NONE",
-	"strength": 28,
 	"is_engineer": false,
 	"is_medical": false,
-	"equipment": [
+	"vehicles": [
 		{
-			"name": "M113A2",
-			"category": "VEHICLE",
-			"count": 4,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
+			"vehicle_id": "m113a2",
+			"count": 4
 		},
 		{
-			"name": "M901 ITV",
-			"category": "VEHICLE",
-			"count": 2,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
+			"vehicle_id": "m901_itv",
+			"count": 2
+		}
+	],
+	"teams": [
+		{
+			"title": "Scout team 1",
+			"men": 3,
+			"rides": "m113a2",
+			"weapons": [
+				{
+					"weapon_id": "m16a1",
+					"count": 2,
+					"rounds": 420
+				},
+				{
+					"weapon_id": "m60_mg",
+					"count": 1,
+					"rounds": 600
+				},
+				{
+					"weapon_id": "m72_law",
+					"count": 2,
+					"rounds": 2
+				}
+			]
 		},
 		{
-			"name": "M2HB .50 cal",
-			"category": "WEAPON",
-			"count": 4,
-			"ammo": "HEAVY_WEAPONS",
-			"burst": 0,
-			"range_m": 1800.0
+			"title": "Scout team 2",
+			"men": 3,
+			"rides": "m113a2",
+			"weapons": [
+				{
+					"weapon_id": "m16a1",
+					"count": 2,
+					"rounds": 420
+				},
+				{
+					"weapon_id": "m60_mg",
+					"count": 1,
+					"rounds": 600
+				},
+				{
+					"weapon_id": "m72_law",
+					"count": 2,
+					"rounds": 2
+				}
+			]
 		},
 		{
-			"name": "M60 7.62 mm",
-			"category": "WEAPON",
-			"count": 6,
-			"ammo": "SMALL_ARMS",
-			"burst": 20,
-			"range_m": 1100.0
+			"title": "Scout team 3",
+			"men": 3,
+			"rides": "m113a2",
+			"weapons": [
+				{
+					"weapon_id": "m16a1",
+					"count": 2,
+					"rounds": 420
+				},
+				{
+					"weapon_id": "m60_mg",
+					"count": 1,
+					"rounds": 600
+				},
+				{
+					"weapon_id": "m72_law",
+					"count": 2,
+					"rounds": 2
+				}
+			]
 		},
 		{
-			"name": "M16A1",
-			"category": "WEAPON",
-			"count": 16,
-			"ammo": "SMALL_ARMS",
-			"burst": 0,
-			"range_m": 460.0
-		},
-		{
-			"name": "TOW launcher",
-			"category": "WEAPON",
-			"count": 2,
-			"ammo": "ATGM",
-			"burst": 0,
-			"range_m": 3750.0
-		},
-		{
-			"name": "M72 LAW",
-			"category": "WEAPON",
-			"count": 8,
-			"ammo": "AT_ROCKET",
-			"burst": 0,
-			"range_m": 200.0
-		},
-		{
-			"name": "AN/VRC-46",
-			"category": "RADIO",
-			"count": 5,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
-		},
-		{
-			"name": "AN/VRC-47",
-			"category": "RADIO",
-			"count": 1,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
-		},
-		{
-			"name": "AN/PRC-77",
-			"category": "RADIO",
-			"count": 2,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
+			"title": "Scout team 4",
+			"men": 3,
+			"rides": "m113a2",
+			"weapons": [
+				{
+					"weapon_id": "m16a1",
+					"count": 2,
+					"rounds": 420
+				},
+				{
+					"weapon_id": "m60_mg",
+					"count": 1,
+					"rounds": 600
+				},
+				{
+					"weapon_id": "m72_law",
+					"count": 2,
+					"rounds": 2
+				}
+			]
 		}
 	],
 	"base_experience": 0.0,
@@ -107,21 +123,12 @@
 		"MILES"
 	],
 	"stats": {
-		"attack": 0,
-		"defense": 25,
-		"spot_m": 2500,
-		"range_m": 3750.0,
+		"foot_spot_m": 2500,
 		"morale": 0.9,
-		"speed_kph": 60,
 		"understrength_threshold": 0.8
 	},
 	"logistics": {
-		"ammo_caps": {
-			"HEAVY_WEAPONS": 8000,
-			"SMALL_ARMS": 12360,
-			"ATGM": 24,
-			"AT_ROCKET": 8
-		},
+		"stores": {},
 		"ammo_low_threshold": 0.25,
 		"ammo_critical_threshold": 0.1,
 		"throughput": {},

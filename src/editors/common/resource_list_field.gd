@@ -12,6 +12,10 @@ var items: Array[Resource] = []
 var icon_of := Callable()
 ## Passed to each item's form: words a text property may take ([member PropertyForm.choices]).
 var choices: Dictionary[String, PackedStringArray] = {}
+## Passed to the dialogs' [member PropertyForm.blank_words].
+var blank_words: Dictionary[String, String] = {}
+## Passed to the dialogs' [member PropertyForm.lists].
+var lists: Dictionary[String, Array] = {}
 var _host: Control
 var _make: Callable
 var _title_of: Callable
@@ -95,6 +99,8 @@ func _open(r: Resource, is_new: bool) -> void:
 	)
 	dialog.form.script_setup = _script_setup
 	dialog.form.choices = choices
+	dialog.form.blank_words = blank_words
+	dialog.form.lists = lists
 	dialog.form.build(r, _props, _scripts)
 	dialog.show()
 

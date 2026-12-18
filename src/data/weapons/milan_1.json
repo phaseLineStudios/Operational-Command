@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "milan_1",
+	"title": "MILAN",
+	"ammo": "ATGM",
+	"penetrator": "HEAT",
+	"penetration_mm": 350,
+	"penetration_loss_per_km": 0,
+	"lethal_radius_m": 0,
+	"effective_range_m": 2000,
+	"max_range_m": 2000,
+	"min_range_m": 25,
+	"shots_per_minute": 3,
+	"rounds_per_shot": 1,
+	"fire_control": "GUIDED",
+	"missile_speed_mps": 160,
+	"notes": "Sources: Wikipedia MILAN: MILAN 1 warhead ~350 mm RHA, 2000 m. 2000 m in ~12.5 s."
+}

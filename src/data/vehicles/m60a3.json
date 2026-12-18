@@ -1,0 +1,38 @@
+{
+	"schema_version": 1,
+	"id": "m60a3",
+	"title": "M60A3",
+	"crew": 4,
+	"seats": 0,
+	"armour": {
+		"front_ke_mm": 250,
+		"front_heat_mm": 250,
+		"side_ke_mm": 70,
+		"side_heat_mm": 70
+	},
+	"weapons": [
+		{
+			"weapon_id": "m68_105",
+			"count": 1,
+			"rounds": 63
+		},
+		{
+			"weapon_id": "m240_coax",
+			"count": 1,
+			"rounds": 5950
+		},
+		{
+			"weapon_id": "m85_50",
+			"count": 1,
+			"rounds": 900
+		}
+	],
+	"mobility": "TRACKED",
+	"road_speed_kph": 48,
+	"country_speed_kph": 30,
+	"spot_m": 3000,
+	"night_sight": "THERMAL",
+	"height_m": 3.27,
+	"noise": "LOUD",
+	"notes": "Sources: afvdatabase.com/usa/m60.html; tanks-encyclopedia.com M60 (glacis 109 mm at 65 deg, ~257 mm LoS; turret ~250 mm). TTS thermal sight, fielded with USAREUR M60A3s from 1979."
+}

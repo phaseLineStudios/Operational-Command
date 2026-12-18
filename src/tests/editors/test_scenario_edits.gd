@@ -6,7 +6,7 @@ var _unit: UnitData
 
 func before_test() -> void:
 	_data = ScenarioData.new()
-	_unit = Content.unit("infantry_plt_1")
+	_unit = Content.unit("us_acr_scout_plt_1983")
 
 
 func _two_units_with_tasks() -> void:
@@ -26,7 +26,7 @@ func test_callsigns_and_ids_count_up() -> void:
 	assert_str(_data.units[0].callsign).is_equal("ALPHA")
 	assert_str(_data.deployment.slots[0].callsign).is_equal("BRAVO")
 	assert_str(_data.units[1].callsign).is_equal("VICTOR")
-	assert_str(_data.units[1].id).is_equal("infantry_plt_1_2")
+	assert_str(_data.units[1].id).is_equal("us_acr_scout_plt_1983_2")
 	assert_str(_data.deployment.slots[0].key).is_equal("SLOT_1")
 
 

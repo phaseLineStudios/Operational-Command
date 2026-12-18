@@ -1,0 +1,38 @@
+{
+	"schema_version": 1,
+	"id": "marder_1a1",
+	"title": "Marder 1A1",
+	"crew": 3,
+	"seats": 6,
+	"armour": {
+		"front_ke_mm": 32,
+		"front_heat_mm": 32,
+		"side_ke_mm": 15,
+		"side_heat_mm": 15
+	},
+	"weapons": [
+		{
+			"weapon_id": "rh202_20",
+			"count": 1,
+			"rounds": 1250
+		},
+		{
+			"weapon_id": "mg3_veh",
+			"count": 1,
+			"rounds": 5000
+		},
+		{
+			"weapon_id": "milan_1",
+			"count": 1,
+			"rounds": 5
+		}
+	],
+	"mobility": "TRACKED",
+	"road_speed_kph": 75,
+	"country_speed_kph": 40,
+	"spot_m": 2000,
+	"night_sight": "INTENSIFIER",
+	"height_m": 2.98,
+	"noise": "NORMAL",
+	"notes": "Sources: Wikipedia Marder (IFV): front proof against 20 mm APDS; hull front 32 mm"
+}

@@ -1,0 +1,22 @@
+{
+	"schema_version": 1,
+	"id": "m49a2c",
+	"title": "M49A2C fuel tanker",
+	"crew": 1,
+	"seats": 1,
+	"armour": {
+		"front_ke_mm": 0,
+		"front_heat_mm": 0,
+		"side_ke_mm": 0,
+		"side_heat_mm": 0
+	},
+	"weapons": [],
+	"mobility": "WHEELED",
+	"road_speed_kph": 90,
+	"country_speed_kph": 30,
+	"spot_m": 1000,
+	"night_sight": "NONE",
+	"height_m": 2.6,
+	"noise": "NORMAL",
+	"notes": "Sources: . 2.5-ton truck, 1200 gal fuel."
+}

@@ -1,0 +1,33 @@
+{
+	"schema_version": 1,
+	"id": "leopard_1a1a1",
+	"title": "Leopard 1A1A1",
+	"crew": 4,
+	"seats": 0,
+	"armour": {
+		"front_ke_mm": 120,
+		"front_heat_mm": 150,
+		"side_ke_mm": 35,
+		"side_heat_mm": 40
+	},
+	"weapons": [
+		{
+			"weapon_id": "l7a3_105",
+			"count": 1,
+			"rounds": 55
+		},
+		{
+			"weapon_id": "mg3_veh",
+			"count": 2,
+			"rounds": 2750
+		}
+	],
+	"mobility": "TRACKED",
+	"road_speed_kph": 65,
+	"country_speed_kph": 40,
+	"spot_m": 3000,
+	"night_sight": "INTENSIFIER",
+	"height_m": 2.61,
+	"noise": "NORMAL",
+	"notes": "Sources: tanks-encyclopedia.com Leopard I; glacis 70 mm at 60 deg, Blohm & Voss spaced turret armour on 1A1A1. Night sight: infrared searchlight and image intensifier (no thermal until 1A5)."
+}

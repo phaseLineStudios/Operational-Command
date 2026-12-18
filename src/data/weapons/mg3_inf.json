@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "mg3_inf",
+	"title": "MG3 7.62 mm",
+	"ammo": "SMALL_ARMS",
+	"penetrator": "NONE",
+	"penetration_mm": 0,
+	"penetration_loss_per_km": 0,
+	"lethal_radius_m": 0,
+	"effective_range_m": 800,
+	"max_range_m": 1200,
+	"min_range_m": 0,
+	"shots_per_minute": 12,
+	"rounds_per_shot": 8,
+	"fire_control": "HAND_HELD",
+	"missile_speed_mps": 0,
+	"notes": "Sources: US Army FM 23-14 / FM 23-65 / FM 23-9 sustained and rapid rates"
+}

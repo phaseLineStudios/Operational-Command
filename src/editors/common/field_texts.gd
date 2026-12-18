@@ -189,6 +189,13 @@ const TEXTS: Dictionary[String, Array] = {
 	"height_m": ["Height (m)", "Taller vehicles are seen further and show over crests."],
 	"noise": ["Noise", "How far away its engine and tracks are heard."],
 	"weapon_id": ["Weapon", "The weapon type, from the weapon library."],
+	"foot_spot_m": ["Spotting on foot (m)", "How far its soldiers see with binoculars by day."],
+	"UnitVehicle.vehicle_id": ["Vehicle", "The vehicle type, from the vehicle library."],
+	"UnitVehicle.count": ["How many", "Vehicles of this type in the unit; crews come with them."],
+	"UnitTeam.title": ["Name", "What the team is called, e.g. Scout team 1."],
+	"UnitTeam.men": ["Soldiers", "Soldiers in the team."],
+	"UnitTeam.rides": ["Rides in", "Vehicle type it mounts; it fights on foot when out of it."],
+	"UnitTeam.weapons": ["Weapons", "What the team carries, with the rounds for each."],
 	"WeaponMount.count": ["How many", "Number of these weapons fitted."],
 	"rounds": ["Rounds carried", "Rounds stowed for all of them together."],
 }

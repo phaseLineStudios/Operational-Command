@@ -178,14 +178,14 @@ func test_settings_save_unit_offer_supplies_and_later_sections() -> void:
 	ScenarioSettings.open(_editor)
 	var window := _windows()[-1]
 	var offer := window.find_children("*", "UnitOffer", true, false)[0] as UnitOffer
-	offer.set_offered("infantry_plt_1", true)
+	offer.set_offered("us_acr_scout_plt_1983", true)
 	offer.set_offered("missing_unit", false)
 	_spin(window, "Small Arms rounds").value = 1200
 	_spin(window, FieldTexts.label(_data.deployment, "replacement_pool")).value = 40
 	_spin(window, FieldTexts.label(_data.deployment, "unit_points")).value = 777
 	_spin(window, FieldTexts.label(_data, "order")).value = 9
 	window.ok_pressed.emit()
-	assert_array(_data.deployment.recruit_ids).is_equal(["infantry_plt_1"])
+	assert_array(_data.deployment.recruit_ids).is_equal(["us_acr_scout_plt_1983"])
 	assert_int(_data.deployment.ammo_pools.get(Ammo.Type.SMALL_ARMS, 0)).is_equal(1200)
 	assert_int(_data.deployment.replacement_pool).is_equal(40)
 	assert_int(_data.deployment.ammo_pools.get(Ammo.Type.HEAVY_WEAPONS, 0)).is_equal(60)

@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "rpg7_pg7v",
+	"title": "RPG-7 (PG-7V)",
+	"ammo": "AT_ROCKET",
+	"penetrator": "HEAT",
+	"penetration_mm": 260,
+	"penetration_loss_per_km": 0,
+	"lethal_radius_m": 0,
+	"effective_range_m": 300,
+	"max_range_m": 500,
+	"min_range_m": 0,
+	"shots_per_minute": 4,
+	"rounds_per_shot": 1,
+	"fire_control": "HAND_HELD",
+	"missile_speed_mps": 0,
+	"notes": "Sources: Wikipedia RPG-7: PG-7V 85 mm HEAT, 260 mm RHA"
+}

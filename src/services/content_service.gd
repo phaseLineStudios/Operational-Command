@@ -22,7 +22,7 @@ var save_to := ""
 
 ## Each content kind (its folder under [member data_dir]) -> [its migrator, its builder].
 var _kinds: Dictionary[String, Array] = {
-	"units": [UnitData.migrator, UnitData.from_dict],
+	"units": [UnitData.migrator, _unit],
 	"vehicles": [VehicleData.migrator, VehicleData.from_dict],
 	"weapons": [WeaponData.migrator, WeaponData.from_dict],
 	"unit_categories": [UnitCategory.migrator, UnitCategory.from_dict],
@@ -57,6 +57,14 @@ func all_units() -> Array[UnitData]:
 	out.assign(_all("units"))
 	out.sort_custom(func(a: UnitData, b: UnitData) -> bool: return a.title < b.title)
 	return out
+
+
+## Vehicle and weapon types by id, for [method UnitData.resolve]; unknown ids give null.
+func library() -> EquipmentLibrary:
+	return EquipmentLibrary.new(
+		func(id: String) -> VehicleData: return vehicle(id) if _exists("vehicles", id) else null,
+		func(id: String) -> WeaponData: return weapon(id) if _exists("weapons", id) else null
+	)
 
 
 ## The vehicle type [param id], or null.
@@ -221,7 +229,7 @@ func save(kind: String, res: Resource) -> Error:
 	var data: Dictionary = res.call("to_dict")
 	var schema: SchemaMigrator = migrator.call()
 	var err := DataFile.write("%s/%s.json" % [dir, id], schema, data)
-	_kind_cache(kind).erase(id)
+	_forget(kind, id)
 	if err != OK:
 		Log.error(_CATEGORY, "cannot save %s '%s': %s" % [kind, id, error_string(err)])
 	return err
@@ -229,9 +237,32 @@ func save(kind: String, res: Resource) -> Error:
 
 ## Delete [param kind] [param id] from [method save_dir]; OK when it is gone.
 func delete(kind: String, id: String) -> Error:
-	_kind_cache(kind).erase(id)
+	_forget(kind, id)
 	var path := ProjectSettings.globalize_path("%s/%s/%s.json" % [save_dir(), kind, id])
 	return DirAccess.remove_absolute(path)
+
+
+func _forget(kind: String, id: String) -> void:
+	_kind_cache(kind).erase(id)
+	if kind in ["vehicles", "weapons"]:
+		_cache.erase("units")  # units add up their vehicles and weapons when read
+
+
+func _unit(r: DictReader) -> UnitData:
+	var u := UnitData.from_dict(r)
+	u.resolve(library())
+	for p in u.problems:
+		r.issues.append("%s: %s" % [u.id, p])
+	return u
+
+
+func _exists(kind: String, id: String) -> bool:
+	if _kind_cache(kind).has(id):
+		return true
+	for dir: String in [save_dir(), data_dir, user_dir]:
+		if FileAccess.file_exists("%s/%s/%s.json" % [dir, kind, id]):
+			return true
+	return false
 
 
 func _fetch(kind: String, id: String) -> Resource:

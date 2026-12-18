@@ -1,5 +1,5 @@
 {
-	"schema_version": 1,
+	"schema_version": 2,
 	"id": "us_m106a1_mortar_sec_1983",
 	"title": "Mortar Section (M106A1, 4.2 in)",
 	"role": "MORTAR",
@@ -7,56 +7,19 @@
 		"MORTAR"
 	],
 	"cost": 50,
-	"mobility": "TRACKED",
 	"size": "SECTION",
 	"kind": "MORTAR",
 	"modifier_1": "NONE",
 	"modifier_2": "NONE",
-	"strength": 16,
 	"is_engineer": false,
 	"is_medical": false,
-	"equipment": [
+	"vehicles": [
 		{
-			"name": "M106A1",
-			"category": "VEHICLE",
-			"count": 3,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
-		},
-		{
-			"name": "M30 4.2 in mortar",
-			"category": "WEAPON",
-			"count": 3,
-			"ammo": "MORTAR_AP",
-			"burst": 0,
-			"range_m": 0.0
-		},
-		{
-			"name": "M2HB .50 cal",
-			"category": "WEAPON",
-			"count": 3,
-			"ammo": "HEAVY_WEAPONS",
-			"burst": 0,
-			"range_m": 1800.0
-		},
-		{
-			"name": "M16A1",
-			"category": "WEAPON",
-			"count": 12,
-			"ammo": "SMALL_ARMS",
-			"burst": 0,
-			"range_m": 460.0
-		},
-		{
-			"name": "AN/VRC-46",
-			"category": "RADIO",
-			"count": 3,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
+			"vehicle_id": "m106a1",
+			"count": 3
 		}
 	],
+	"teams": [],
 	"base_experience": 0.0,
 	"category_id": "us_army",
 	"doctrine": "nato_inf_1983",
@@ -66,21 +29,14 @@
 		"MILES"
 	],
 	"stats": {
-		"attack": 0,
-		"defense": 20,
-		"spot_m": 1200,
-		"range_m": 1800.0,
+		"foot_spot_m": 1500,
 		"morale": 0.9,
-		"speed_kph": 60,
 		"understrength_threshold": 0.8
 	},
 	"logistics": {
-		"ammo_caps": {
-			"MORTAR_AP": 200,
+		"stores": {
 			"MORTAR_SMOKE": 44,
-			"MORTAR_ILLUM": 20,
-			"HEAVY_WEAPONS": 6000,
-			"SMALL_ARMS": 2520
+			"MORTAR_ILLUM": 20
 		},
 		"ammo_low_threshold": 0.25,
 		"ammo_critical_threshold": 0.1,

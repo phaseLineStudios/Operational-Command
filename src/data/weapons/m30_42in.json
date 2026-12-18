@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "m30_42in",
+	"title": "M30 4.2 in mortar",
+	"ammo": "MORTAR_AP",
+	"penetrator": "NONE",
+	"penetration_mm": 0,
+	"penetration_loss_per_km": 0,
+	"lethal_radius_m": 35,
+	"effective_range_m": 6800,
+	"max_range_m": 6800,
+	"min_range_m": 770,
+	"shots_per_minute": 3,
+	"rounds_per_shot": 1,
+	"fire_control": "OPTICAL",
+	"missile_speed_mps": 0,
+	"notes": "Sources: Wikipedia M30 mortar: 4.2 in, 770-6800 m with M329A2 HE. Sustained 3 rpm; 18 in the first minute."
+}

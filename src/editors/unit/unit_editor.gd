@@ -7,26 +7,12 @@ extends Control
 ## Closed (only when [member embedded]).
 signal closed
 
-## The form, as sections [title, props, open at first]; equipment and ammunition follow
+## The form, as sections [title, props, open at first]; vehicles, teams and stores follow
 ## "Combat".
 const SECTIONS: Array[Array] = [
 	["Map symbol", ["kind", "size", "modifier_1", "modifier_2"], true],
 	["Deployment", ["role", "allowed_slots", "cost"], true],
-	[
-		"Combat",
-		[
-			"strength",
-			"mobility",
-			"speed_kph",
-			"defense",
-			"spot_m",
-			"range_m",
-			"morale",
-			"is_engineer",
-			"is_medical"
-		],
-		true
-	],
+	["Combat", ["foot_spot_m", "morale", "is_engineer", "is_medical"], true],
 	[
 		"Logistics",
 		["supply_transfer_rate", "fuel_transfer_rate", "supply_transfer_radius_m", "throughput"],
@@ -46,14 +32,15 @@ const SECTIONS: Array[Array] = [
 	],
 ]
 ## What the New Unit dialog asks; the rest keeps its defaults till edited.
-const ESSENTIALS: Array[String] = ["title", "kind", "size", "mobility"]
+const ESSENTIALS: Array[String] = ["title", "kind", "size"]
 
 ## Over another editor: Exit closes instead of leaving to the main menu.
 var embedded := false
 ## The open document.
 var doc: EditorDocument
 var _forms: Array[PropertyForm] = []
-var _equipment: ResourceListField
+var _vehicles: ResourceListField
+var _teams: ResourceListField
 var _ammo: Dictionary[Ammo.Type, SpinBox] = {}
 var _category: OptionButton
 var _rebuilding := false
@@ -157,26 +144,27 @@ func _build() -> void:
 
 
 func _build_supplies(u: UnitData, was_open: Dictionary[String, bool]) -> void:
-	var gear_open: bool = was_open.get("EQUIPMENT", true)
-	var gear := FoldSection.add(_fields, "Equipment", gear_open)
-	_equipment = ResourceListField.new()
-	_equipment.setup(
-		self,
-		u.equipment,
-		EquipmentItem.new,
-		func(e: EquipmentItem) -> String:
-			var ammo := (
-				""
-				if e.ammo == Ammo.Type.NONE
-				else " (%s)" % ScenarioEdits.label(Ammo.Type.keys(), e.ammo + 1)
-			)
-			return "%dx %s%s" % [e.count, e.name, ammo],
-		["name", "category", "count", "ammo", "burst", "range_m"]
-	)
-	_equipment.changed.connect(_on_equipment)
-	gear.body.add_child(_equipment)
-	var carried_open: bool = was_open.get("AMMUNITION CARRIED", true)
-	var carried := FoldSection.add(_fields, "Ammunition carried", carried_open)
+	var open_vehicles: bool = was_open.get("VEHICLES", true)
+	var vehicles := FoldSection.add(_fields, "Vehicles", open_vehicles)
+	_vehicles = ResourceListField.new()
+	_vehicles.choices["vehicle_id"] = Content.ids("vehicles")
+	_vehicles.setup(self, u.vehicles, UnitVehicle.new, vehicle_title, ["vehicle_id", "count"])
+	_vehicles.changed.connect(_on_vehicles)
+	vehicles.body.add_child(_vehicles)
+	var open_teams: bool = was_open.get("TEAMS", true)
+	var teams := FoldSection.add(_fields, "Teams", open_teams)
+	_teams = ResourceListField.new()
+	_teams.choices["rides"] = PackedStringArray([""]) + Content.ids("vehicles")
+	_teams.choices["weapon_id"] = Content.ids("weapons")
+	_teams.blank_words["rides"] = "On foot"
+	_teams.lists["weapons"] = [
+		WeaponMount.new, LibraryEditor.mount_title, ["weapon_id", "count", "rounds"]
+	]
+	_teams.setup(self, u.teams, UnitTeam.new, team_title, ["title", "men", "rides", "weapons"])
+	_teams.changed.connect(_on_teams)
+	teams.body.add_child(_teams)
+	var open_stores: bool = was_open.get("STORES", false)
+	var carried := FoldSection.add(_fields, "Stores", open_stores)
 	var grid := PropertyForm.new()
 	_ammo.clear()
 	for type: Ammo.Type in Ammo.Type.values():
@@ -184,15 +172,29 @@ func _build_supplies(u: UnitData, was_open: Dictionary[String, bool]) -> void:
 			continue
 		var spin := SpinBox.new()
 		spin.max_value = 100000
-		spin.value = u.ammo_caps.get(type, 0)
+		spin.value = u.stores.get(type, 0)
 		spin.value_changed.connect(_on_ammo.unbind(1))
 		var name := ScenarioEdits.label(Ammo.Type.keys(), type + 1)
-		grid.add_field("%s rounds" % name, "Rounds of this kind the unit carries.", spin)
+		grid.add_field(
+			"%s" % name, "Carried besides its weapons' rounds (stores, smoke, flares).", spin
+		)
 		_ammo[type] = spin
 	carried.body.add_child(grid)
 
 
-## Ask for the essentials of a new unit (name, type, echelon, movement) and open it.
+## "4x M60A3": vehicles of a type as the list shows them.
+static func vehicle_title(v: UnitVehicle) -> String:
+	var known := v.vehicle_id in Content.ids("vehicles")
+	var name := Content.vehicle(v.vehicle_id).title if known else v.vehicle_id
+	return "%dx %s" % [v.count, name if name != "" else "(no vehicle)"]
+
+
+## "Scout team 1: 3 men, rides M113A2": a team as the list shows it.
+static func team_title(t: UnitTeam) -> String:
+	return "%s: %d men, %s" % [t.title, t.men, "rides " + t.rides if t.rides else "on foot"]
+
+
+## Ask for the essentials of a new unit (name, type, echelon) and open it.
 func ask_new() -> void:
 	var u := new_unit()
 	var category := FactionDialog.choice(u.category_id)
@@ -244,16 +246,14 @@ func _on_category(i: int) -> void:
 	_change("Edit Category", func(u: UnitData) -> void: u.category_id = id, false)
 
 
-func _on_equipment() -> void:
-	var items := _equipment.items
-	_change(
-		"Edit Equipment",
-		func(u: UnitData) -> void:
-			u.equipment.clear()
-			for e in items:
-				u.equipment.append(e.duplicate() as EquipmentItem),
-		false
-	)
+func _on_vehicles() -> void:
+	var items := _vehicles.items
+	_change("Edit Vehicles", func(u: UnitData) -> void: u.vehicles.assign(items), false)
+
+
+func _on_teams() -> void:
+	var items := _teams.items
+	_change("Edit Teams", func(u: UnitData) -> void: u.teams.assign(items), false)
 
 
 func _on_ammo() -> void:
@@ -261,7 +261,25 @@ func _on_ammo() -> void:
 	for type in _ammo:
 		if _ammo[type].value > 0:
 			caps[type] = int(_ammo[type].value)
-	_change("Edit Ammunition", func(u: UnitData) -> void: u.ammo_caps = caps)
+	_change("Edit Stores", func(u: UnitData) -> void: u.stores = caps)
+
+
+## What the side panel says about [param u]: what its vehicles and teams add up to.
+static func summary(u: UnitData) -> String:
+	u.resolve(Content.library())
+	var lines := PackedStringArray()
+	lines.append(
+		(
+			"%d soldiers, %s, %.0f km/h"
+			% [u.strength, str(Mobility.Profile.find_key(u.mobility)).to_lower(), u.speed_kph]
+		)
+	)
+	lines.append("Reach %.0f m, spots %.0f m" % [u.range_m, u.spot_m])
+	for type: Ammo.Type in u.ammo_caps:
+		lines.append("%s: %d" % [Ammo.type_name(type), u.ammo_caps[type]])
+	for p in u.problems:
+		lines.append("Problem: " + p)
+	return "\n".join(lines)
 
 
 func _restore(state: Dictionary) -> void:
@@ -280,8 +298,6 @@ func _on_changed() -> void:
 		var s := MilSymbol.for_unit(u, Stance.Side.FRIEND)
 		s.affiliation = sides[i]
 		_symbols[i].texture = s.texture(96)
-	_attack.text = (
-		"Attack (fresh, full strength): %.1f" % CombatSystem.fresh_attack(u, Content.ammo_damage())
-	)
+	_attack.text = summary(u)
 	var title := u.id if u.id else "new unit"
 	(%DocTitle as Label).text = "%s%s" % [title, " *" if doc.dirty() else ""]

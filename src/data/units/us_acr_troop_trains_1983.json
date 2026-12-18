@@ -1,5 +1,5 @@
 {
-	"schema_version": 1,
+	"schema_version": 2,
 	"id": "us_acr_troop_trains_1983",
 	"title": "Troop Trains (M548 / M49A2C)",
 	"role": "LOGI",
@@ -7,46 +7,34 @@
 		"LOGI"
 	],
 	"cost": 30,
-	"mobility": "WHEELED",
 	"size": "SECTION",
 	"kind": "SUPPLY",
 	"modifier_1": "NONE",
 	"modifier_2": "SUPPLY",
-	"strength": 10,
 	"is_engineer": false,
 	"is_medical": false,
-	"equipment": [
+	"vehicles": [
 		{
-			"name": "M548 cargo carrier",
-			"category": "VEHICLE",
-			"count": 2,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
+			"vehicle_id": "m548",
+			"count": 2
 		},
 		{
-			"name": "M49A2C fuel tanker",
-			"category": "VEHICLE",
-			"count": 2,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
-		},
+			"vehicle_id": "m49a2c",
+			"count": 2
+		}
+	],
+	"teams": [
 		{
-			"name": "M16A1",
-			"category": "WEAPON",
-			"count": 10,
-			"ammo": "SMALL_ARMS",
-			"burst": 0,
-			"range_m": 460.0
-		},
-		{
-			"name": "AN/VRC-46",
-			"category": "RADIO",
-			"count": 2,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
+			"title": "Supply section",
+			"men": 6,
+			"rides": "m548",
+			"weapons": [
+				{
+					"weapon_id": "m16a1",
+					"count": 6,
+					"rounds": 1260
+				}
+			]
 		}
 	],
 	"base_experience": 0.0,
@@ -57,18 +45,12 @@
 		"MILES"
 	],
 	"stats": {
-		"attack": 0,
-		"defense": 8,
-		"spot_m": 1000,
-		"range_m": 460.0,
+		"foot_spot_m": 1500,
 		"morale": 0.8,
-		"speed_kph": 40,
 		"understrength_threshold": 0.8
 	},
 	"logistics": {
-		"ammo_caps": {
-			"SMALL_ARMS": 2100
-		},
+		"stores": {},
 		"ammo_low_threshold": 0.25,
 		"ammo_critical_threshold": 0.1,
 		"throughput": {

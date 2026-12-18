@@ -1,5 +1,5 @@
 {
-	"schema_version": 1,
+	"schema_version": 2,
 	"id": "frg_pz_zug_leopard1_1983",
 	"title": "Panzerzug (Leopard 1A1A1)",
 	"role": "ARMOR",
@@ -7,56 +7,19 @@
 		"ARMOR"
 	],
 	"cost": 80,
-	"mobility": "TRACKED",
 	"size": "PLATOON",
 	"kind": "ARMOR",
 	"modifier_1": "NONE",
 	"modifier_2": "NONE",
-	"strength": 16,
 	"is_engineer": false,
 	"is_medical": false,
-	"equipment": [
+	"vehicles": [
 		{
-			"name": "Leopard 1A1A1",
-			"category": "VEHICLE",
-			"count": 4,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
-		},
-		{
-			"name": "L7A3 105 mm",
-			"category": "WEAPON",
-			"count": 4,
-			"ammo": "TANK_GUN",
-			"burst": 0,
-			"range_m": 2500.0
-		},
-		{
-			"name": "MG3 coax",
-			"category": "WEAPON",
-			"count": 4,
-			"ammo": "SMALL_ARMS",
-			"burst": 20,
-			"range_m": 1200.0
-		},
-		{
-			"name": "MG3 AA",
-			"category": "WEAPON",
-			"count": 4,
-			"ammo": "SMALL_ARMS",
-			"burst": 20,
-			"range_m": 1200.0
-		},
-		{
-			"name": "SEM 25",
-			"category": "RADIO",
-			"count": 4,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
+			"vehicle_id": "leopard_1a1a1",
+			"count": 4
 		}
 	],
+	"teams": [],
 	"base_experience": 0.0,
 	"category_id": "frg_bw",
 	"doctrine": "nato_inf_1983",
@@ -66,19 +29,12 @@
 		"MILES"
 	],
 	"stats": {
-		"attack": 0,
-		"defense": 50,
-		"spot_m": 2000,
-		"range_m": 2500.0,
+		"foot_spot_m": 1500,
 		"morale": 0.9,
-		"speed_kph": 65,
 		"understrength_threshold": 0.8
 	},
 	"logistics": {
-		"ammo_caps": {
-			"TANK_GUN": 220,
-			"SMALL_ARMS": 22000
-		},
+		"stores": {},
 		"ammo_low_threshold": 0.25,
 		"ammo_critical_threshold": 0.1,
 		"throughput": {},

@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "rh202_20",
+	"title": "Rh 202 20 mm (DM43 APDS)",
+	"ammo": "AUTOCANNON",
+	"penetrator": "KE",
+	"penetration_mm": 40,
+	"penetration_loss_per_km": 20,
+	"lethal_radius_m": 0,
+	"effective_range_m": 1500,
+	"max_range_m": 2000,
+	"min_range_m": 0,
+	"shots_per_minute": 12,
+	"rounds_per_shot": 5,
+	"fire_control": "OPTICAL",
+	"missile_speed_mps": 0,
+	"notes": "Sources: Wikipedia Marder (IFV): front proof against 20 mm APDS; hull front 32 mm; War Thunder wiki (game figures, cross-checked). Marder 1A1 turret is not stabilised."
+}

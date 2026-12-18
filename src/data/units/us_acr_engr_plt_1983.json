@@ -1,5 +1,5 @@
 {
-	"schema_version": 1,
+	"schema_version": 2,
 	"id": "us_acr_engr_plt_1983",
 	"title": "Engineer Platoon, 58th Engineer Co. (M113A2 / AVLB)",
 	"role": "ENG",
@@ -7,78 +7,110 @@
 		"ENG"
 	],
 	"cost": 60,
-	"mobility": "TRACKED",
 	"size": "PLATOON",
 	"kind": "ENGINEER",
 	"modifier_1": "BRIDGE",
 	"modifier_2": "NONE",
-	"strength": 32,
 	"is_engineer": true,
 	"is_medical": false,
-	"equipment": [
+	"vehicles": [
 		{
-			"name": "M113A2",
-			"category": "VEHICLE",
-			"count": 4,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
+			"vehicle_id": "m113a2",
+			"count": 4
 		},
 		{
-			"name": "M60 AVLB",
-			"category": "VEHICLE",
-			"count": 1,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
+			"vehicle_id": "m60_avlb",
+			"count": 1
+		}
+	],
+	"teams": [
+		{
+			"title": "Squad 1",
+			"men": 5,
+			"rides": "m113a2",
+			"weapons": [
+				{
+					"weapon_id": "m16a1",
+					"count": 4,
+					"rounds": 840
+				},
+				{
+					"weapon_id": "m60_mg",
+					"count": 1,
+					"rounds": 600
+				},
+				{
+					"weapon_id": "m72_law",
+					"count": 1,
+					"rounds": 1
+				}
+			]
 		},
 		{
-			"name": "M2HB .50 cal",
-			"category": "WEAPON",
-			"count": 4,
-			"ammo": "HEAVY_WEAPONS",
-			"burst": 0,
-			"range_m": 1800.0
+			"title": "Squad 2",
+			"men": 5,
+			"rides": "m113a2",
+			"weapons": [
+				{
+					"weapon_id": "m16a1",
+					"count": 4,
+					"rounds": 840
+				},
+				{
+					"weapon_id": "m60_mg",
+					"count": 1,
+					"rounds": 600
+				},
+				{
+					"weapon_id": "m72_law",
+					"count": 1,
+					"rounds": 1
+				}
+			]
 		},
 		{
-			"name": "M60 7.62 mm",
-			"category": "WEAPON",
-			"count": 3,
-			"ammo": "SMALL_ARMS",
-			"burst": 20,
-			"range_m": 1100.0
+			"title": "Squad 3",
+			"men": 6,
+			"rides": "m113a2",
+			"weapons": [
+				{
+					"weapon_id": "m16a1",
+					"count": 5,
+					"rounds": 1050
+				},
+				{
+					"weapon_id": "m60_mg",
+					"count": 1,
+					"rounds": 600
+				},
+				{
+					"weapon_id": "m72_law",
+					"count": 1,
+					"rounds": 1
+				}
+			]
 		},
 		{
-			"name": "M16A1",
-			"category": "WEAPON",
-			"count": 24,
-			"ammo": "SMALL_ARMS",
-			"burst": 0,
-			"range_m": 460.0
-		},
-		{
-			"name": "M72 LAW",
-			"category": "WEAPON",
-			"count": 4,
-			"ammo": "AT_ROCKET",
-			"burst": 0,
-			"range_m": 200.0
-		},
-		{
-			"name": "AN/VRC-46",
-			"category": "RADIO",
-			"count": 4,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
-		},
-		{
-			"name": "AN/PRC-77",
-			"category": "RADIO",
-			"count": 2,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
+			"title": "Squad 4",
+			"men": 6,
+			"rides": "m113a2",
+			"weapons": [
+				{
+					"weapon_id": "m16a1",
+					"count": 5,
+					"rounds": 1050
+				},
+				{
+					"weapon_id": "m60_mg",
+					"count": 1,
+					"rounds": 600
+				},
+				{
+					"weapon_id": "m72_law",
+					"count": 1,
+					"rounds": 1
+				}
+			]
 		}
 	],
 	"base_experience": 0.0,
@@ -90,22 +122,15 @@
 		"MILES"
 	],
 	"stats": {
-		"attack": 0,
-		"defense": 25,
-		"spot_m": 1500,
-		"range_m": 1800.0,
+		"foot_spot_m": 1500,
 		"morale": 0.9,
-		"speed_kph": 48,
 		"understrength_threshold": 0.8
 	},
 	"logistics": {
-		"ammo_caps": {
+		"stores": {
 			"ENGINEER_BRIDGE": 1,
 			"ENGINEER_DEMO": 6,
-			"ENGINEER_MINE": 3,
-			"HEAVY_WEAPONS": 8000,
-			"SMALL_ARMS": 9540,
-			"AT_ROCKET": 4
+			"ENGINEER_MINE": 3
 		},
 		"ammo_low_threshold": 0.25,
 		"ammo_critical_threshold": 0.1,

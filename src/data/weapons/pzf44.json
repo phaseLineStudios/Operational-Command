@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "pzf44",
+	"title": "Panzerfaust 44 Lanze",
+	"ammo": "AT_ROCKET",
+	"penetrator": "HEAT",
+	"penetration_mm": 370,
+	"penetration_loss_per_km": 0,
+	"lethal_radius_m": 0,
+	"effective_range_m": 300,
+	"max_range_m": 400,
+	"min_range_m": 0,
+	"shots_per_minute": 4,
+	"rounds_per_shot": 1,
+	"fire_control": "HAND_HELD",
+	"missile_speed_mps": 0,
+	"notes": "Sources: Wikipedia Panzerfaust 44: 370 mm RHA, 300 m"
+}

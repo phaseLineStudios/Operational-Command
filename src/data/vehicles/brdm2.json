@@ -1,0 +1,33 @@
+{
+	"schema_version": 1,
+	"id": "brdm2",
+	"title": "BRDM-2",
+	"crew": 4,
+	"seats": 0,
+	"armour": {
+		"front_ke_mm": 10,
+		"front_heat_mm": 10,
+		"side_ke_mm": 7,
+		"side_heat_mm": 7
+	},
+	"weapons": [
+		{
+			"weapon_id": "kpvt_145",
+			"count": 1,
+			"rounds": 500
+		},
+		{
+			"weapon_id": "pkt_762",
+			"count": 1,
+			"rounds": 2000
+		}
+	],
+	"mobility": "WHEELED",
+	"road_speed_kph": 95,
+	"country_speed_kph": 40,
+	"spot_m": 2500,
+	"night_sight": "NONE",
+	"height_m": 2.31,
+	"noise": "NORMAL",
+	"notes": "Sources: TRADOC OEA BRDM-2 threat report (community.apan.org); hull nose 14 mm, upper 5 mm at 80 deg, sides ~7 mm"
+}

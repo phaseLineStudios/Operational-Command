@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "kpvt_145",
+	"title": "KPVT 14.5 mm",
+	"ammo": "HEAVY_WEAPONS",
+	"penetrator": "KE",
+	"penetration_mm": 20,
+	"penetration_loss_per_km": 20,
+	"lethal_radius_m": 0,
+	"effective_range_m": 2000,
+	"max_range_m": 2000,
+	"min_range_m": 0,
+	"shots_per_minute": 12,
+	"rounds_per_shot": 8,
+	"fire_control": "OPTICAL",
+	"missile_speed_mps": 0,
+	"notes": "Sources: armyrecognition.com BRDM-2: KPVT 20 mm at 1000 m, 30 mm at 500 m"
+}

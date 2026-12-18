@@ -29,14 +29,14 @@ func _move(pos: Vector2) -> void:
 
 
 func test_places_a_unit_with_tasks_and_undoes() -> void:
-	_editor.place_unit(Content.unit("infantry_plt_1"), Stance.Side.FRIEND, Vector2(500, 500))
+	_editor.place_unit(Content.unit("us_acr_scout_plt_1983"), Stance.Side.FRIEND, Vector2(500, 500))
 	_editor.place_task(func() -> ScenarioTask: return MoveTask.new(), Vector2(800, 500))
 	_editor.place_task(func() -> ScenarioTask: return WaitTask.new(), Vector2(900, 500))
 	assert_array(ScenarioEdits.unit_chain(_data, 0)).is_equal([0, 1])
 	assert_array(_editor.doc.past()).is_equal(["Place unit", "Place task", "Place task"])
 	_editor.doc.history.undo()
 	assert_int(_data.tasks.size()).is_equal(1)
-	_editor.place_unit(Content.unit("infantry_plt_1"), Stance.Side.FRIEND, Vector2(10, 10))
+	_editor.place_unit(Content.unit("us_acr_scout_plt_1983"), Stance.Side.FRIEND, Vector2(10, 10))
 	assert_int(_data.units.size()).is_equal(1)
 
 
@@ -59,7 +59,7 @@ func test_drag_moves_as_one_undo_step() -> void:
 
 
 func test_ctrl_drag_links_a_trigger_to_a_unit() -> void:
-	_editor.place_unit(Content.unit("infantry_plt_1"), Stance.Side.FRIEND, Vector2(500, 500))
+	_editor.place_unit(Content.unit("us_acr_scout_plt_1983"), Stance.Side.FRIEND, Vector2(500, 500))
 	_editor.place_trigger(Vector2(1500, 1500))
 	_mouse(Vector2(1500, 1500), true, true)
 	_move(Vector2(500, 500))
@@ -73,7 +73,7 @@ func test_ctrl_drag_links_a_trigger_to_a_unit() -> void:
 
 func test_the_tree_lists_everything() -> void:
 	_editor.place_slot(Vector2(100, 100))
-	_editor.place_unit(Content.unit("infantry_plt_1"), Stance.Side.ENEMY, Vector2(500, 500))
+	_editor.place_unit(Content.unit("us_acr_scout_plt_1983"), Stance.Side.ENEMY, Vector2(500, 500))
 	_editor.place_task(func() -> ScenarioTask: return MoveTask.new(), Vector2(800, 500))
 	var tree := _editor.get_node("%SceneTree") as Tree
 	var groups := tree.get_root().get_children()

@@ -85,7 +85,7 @@ func _result() -> MissionResult:
 	o.state = MissionObjectives.State.SUCCESS
 	r.objectives.append(o)
 	var u := MissionResult.UnitResult.new()
-	u.template_id = "scout_plt_1a111_acr"
+	u.template_id = "us_acr_scout_plt_1983"
 	u.title = "Scouts"
 	u.kills = 3
 	u.experience_gained = 25.0
@@ -97,11 +97,11 @@ func test_the_debrief_shows_the_result_and_awards_one_commendation() -> void:
 	var save := CampaignSave.new()
 	var state := UnitState.new()
 	state.experience = 5.0
-	save.unit_states["scout_plt_1a111_acr"] = state
+	save.unit_states["us_acr_scout_plt_1983"] = state
 	Session.save = save
 	Session.saves = SaveStore.new("user://test_debrief_saves")
 	Session.result = _result()
-	Session.states = {"scout_plt_1a111_acr": state}
+	Session.states = {"us_acr_scout_plt_1983": state}
 	var screen: Control = auto_free(DEBRIEF.instantiate())
 	add_child(screen)
 	var title: Label = screen.get_node("Root/BottomBar/Title")

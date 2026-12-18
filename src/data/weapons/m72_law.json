@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "m72_law",
+	"title": "M72 LAW",
+	"ammo": "AT_ROCKET",
+	"penetrator": "HEAT",
+	"penetration_mm": 300,
+	"penetration_loss_per_km": 0,
+	"lethal_radius_m": 0,
+	"effective_range_m": 200,
+	"max_range_m": 220,
+	"min_range_m": 0,
+	"shots_per_minute": 2,
+	"rounds_per_shot": 1,
+	"fire_control": "HAND_HELD",
+	"missile_speed_mps": 0,
+	"notes": "Sources: Wikipedia M72 LAW: M72A2/A3 ~300 mm RHA, 200 m effective. One rocket per tube; each round is a tube."
+}

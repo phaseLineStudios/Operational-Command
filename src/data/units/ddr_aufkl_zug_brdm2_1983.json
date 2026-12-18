@@ -1,5 +1,5 @@
 {
-	"schema_version": 1,
+	"schema_version": 2,
 	"id": "ddr_aufkl_zug_brdm2_1983",
 	"title": "Aufklärungszug (SPW-40P2 / BRDM-2)",
 	"role": "RECON",
@@ -7,64 +7,19 @@
 		"RECON"
 	],
 	"cost": 40,
-	"mobility": "WHEELED",
 	"size": "PLATOON",
 	"kind": "RECON",
 	"modifier_1": "NONE",
 	"modifier_2": "NONE",
-	"strength": 12,
 	"is_engineer": false,
 	"is_medical": false,
-	"equipment": [
+	"vehicles": [
 		{
-			"name": "SPW-40P2 (BRDM-2)",
-			"category": "VEHICLE",
-			"count": 3,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
-		},
-		{
-			"name": "KPVT 14.5 mm",
-			"category": "WEAPON",
-			"count": 3,
-			"ammo": "HEAVY_WEAPONS",
-			"burst": 0,
-			"range_m": 2000.0
-		},
-		{
-			"name": "PKT 7.62 mm",
-			"category": "WEAPON",
-			"count": 3,
-			"ammo": "SMALL_ARMS",
-			"burst": 20,
-			"range_m": 1000.0
-		},
-		{
-			"name": "AKM",
-			"category": "WEAPON",
-			"count": 6,
-			"ammo": "SMALL_ARMS",
-			"burst": 0,
-			"range_m": 350.0
-		},
-		{
-			"name": "RPG-7",
-			"category": "WEAPON",
-			"count": 1,
-			"ammo": "AT_ROCKET",
-			"burst": 0,
-			"range_m": 300.0
-		},
-		{
-			"name": "R-123M",
-			"category": "RADIO",
-			"count": 3,
-			"ammo": "",
-			"burst": 0,
-			"range_m": 0.0
+			"vehicle_id": "brdm2",
+			"count": 3
 		}
 	],
+	"teams": [],
 	"base_experience": 0.0,
 	"category_id": "ddr_nva",
 	"doctrine": "wp_1983",
@@ -73,20 +28,12 @@
 		"BRDM-2"
 	],
 	"stats": {
-		"attack": 0,
-		"defense": 15,
-		"spot_m": 2500,
-		"range_m": 2000.0,
+		"foot_spot_m": 2500,
 		"morale": 0.85,
-		"speed_kph": 95,
 		"understrength_threshold": 0.8
 	},
 	"logistics": {
-		"ammo_caps": {
-			"HEAVY_WEAPONS": 1500,
-			"SMALL_ARMS": 7800,
-			"AT_ROCKET": 4
-		},
+		"stores": {},
 		"ammo_low_threshold": 0.25,
 		"ammo_critical_threshold": 0.1,
 		"throughput": {},

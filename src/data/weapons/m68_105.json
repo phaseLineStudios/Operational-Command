@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "m68_105",
+	"title": "M68 105 mm (M774 APFSDS)",
+	"ammo": "TANK_GUN",
+	"penetrator": "KE",
+	"penetration_mm": 380,
+	"penetration_loss_per_km": 25,
+	"lethal_radius_m": 0,
+	"effective_range_m": 2500,
+	"max_range_m": 3000,
+	"min_range_m": 0,
+	"shots_per_minute": 6,
+	"rounds_per_shot": 1,
+	"fire_control": "COMPUTED",
+	"missile_speed_mps": 0,
+	"notes": "Sources: FAS DOD-101, 105-mm tank ammunition: man.fas.org/dod-101/sys/land/105t.htm; War Thunder wiki (game figures, cross-checked). M774 ~343 mm at 0 deg at 2000 m. M60A3: laser rangefinder, M21 ballistic computer."
+}

@@ -17,7 +17,34 @@ const _STAT_KEYS := [
 
 ## Migrator for unit template files.
 static func migrator() -> SchemaMigrator:
-	return SchemaMigrator.new("unit", [_unit_v0_to_v1])
+	return SchemaMigrator.new("unit", [_unit_v0_to_v1, _unit_v1_to_v2])
+
+
+## v1 (one equipment list, strength and stats typed in) -> v2 (vehicles and teams from the
+## library). Vehicles can't be told from free-text names, so the soldiers become one team on
+## foot and the ammunition becomes stores: the unit keeps its men and rounds until re-equipped.
+static func _unit_v1_to_v2(old: Dictionary) -> Dictionary:
+	var out := old.duplicate(true)
+	for key: String in ["equipment", "strength", "mobility"]:
+		out.erase(key)
+	var men: Variant = old.get("strength", 0)
+	out["vehicles"] = []
+	out["teams"] = []
+	if (men is int or men is float) and men > 0:
+		out["teams"] = [{"title": "Soldiers", "men": men, "rides": "", "weapons": []}]
+	var stats: Dictionary = old.get("stats", {})
+	var spot: Variant = stats.get("spot_m")
+	out["stats"] = {}
+	for key: String in ["morale", "understrength_threshold"]:
+		if stats.has(key):
+			out["stats"][key] = stats[key]
+	if spot != null:
+		out["stats"]["foot_spot_m"] = spot
+	var logistics: Dictionary = (old.get("logistics", {}) as Dictionary).duplicate()
+	logistics["stores"] = logistics.get("ammo_caps", {})
+	logistics.erase("ammo_caps")
+	out["logistics"] = logistics
+	return out
 
 
 ## Pre-rewrite file -> v1. Mirrors how the old loader read each field, and also

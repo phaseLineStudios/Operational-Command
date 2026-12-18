@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "l7a3_105",
+	"title": "L7A3 105 mm (DM23 APFSDS)",
+	"ammo": "TANK_GUN",
+	"penetrator": "KE",
+	"penetration_mm": 350,
+	"penetration_loss_per_km": 25,
+	"lethal_radius_m": 0,
+	"effective_range_m": 2500,
+	"max_range_m": 3000,
+	"min_range_m": 0,
+	"shots_per_minute": 6,
+	"rounds_per_shot": 1,
+	"fire_control": "STABILISED",
+	"missile_speed_mps": 0,
+	"notes": "Sources: FAS DOD-101, 105-mm tank ammunition: man.fas.org/dod-101/sys/land/105t.htm; War Thunder wiki (game figures, cross-checked). Leopard 1A1A1: stabilised gun, optical rangefinder."
+}

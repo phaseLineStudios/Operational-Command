@@ -1,0 +1,22 @@
+{
+	"schema_version": 1,
+	"id": "m60_avlb",
+	"title": "M60 AVLB",
+	"crew": 2,
+	"seats": 0,
+	"armour": {
+		"front_ke_mm": 200,
+		"front_heat_mm": 200,
+		"side_ke_mm": 70,
+		"side_heat_mm": 70
+	},
+	"weapons": [],
+	"mobility": "TRACKED",
+	"road_speed_kph": 48,
+	"country_speed_kph": 30,
+	"spot_m": 1500,
+	"night_sight": "NONE",
+	"height_m": 4.0,
+	"noise": "LOUD",
+	"notes": "Sources: afvdatabase.com/usa/m60.html; tanks-encyclopedia.com M60 (glacis 109 mm at 65 deg, ~257 mm LoS; turret ~250 mm). Turretless M60 hull with a scissors bridge."
+}
