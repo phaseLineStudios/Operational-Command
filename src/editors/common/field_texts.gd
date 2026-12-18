@@ -137,7 +137,7 @@ const TEXTS: Dictionary[String, Array] = {
 	[
 		"Supplies carried",
 		(
-			"Stock it hands out: fuel (tank fills x100) and rounds per ammunition type, e.g."
+			"Stock it hands out: fuel (100 = one full tank) and rounds per ammunition type, e.g."
 			+ " TANK_GUN=500. Empty for none."
 		),
 	],

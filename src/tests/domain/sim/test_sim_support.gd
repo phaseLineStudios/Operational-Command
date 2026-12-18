@@ -250,3 +250,20 @@ func test_resupply_moves_ammunition_by_weight_and_type() -> void:
 	truck.stock["TANK_GUN"] = 0.0
 	Fixture.run(w, 10.0)
 	assert_int(tank.ammo[Ammo.Type.TANK_GUN]).is_between(129, 130)
+
+
+func test_engineers_get_a_bridge_back_and_resupply_ends() -> void:
+	var w := fx.world()
+	var t := Fixture.supply()
+	t.supply_transfer_rate = 1000.0  # kg per second: a 13 t bridge takes 13 s
+	fx.add(w, t, Vector2(500, 1500))
+	var engr := fx.add(w, Fixture.engineers(), Vector2(510, 1500))
+	engr.ammo[Ammo.Type.ENGINEER_BRIDGE] = 1
+	var done: Array[SimUnit] = []
+	w.events.resupply_finished.connect(
+		func(_s: SimUnit, r: SimUnit, _f: bool) -> void: done.append(r)
+	)
+	Fixture.run(w, 20.0)
+	assert_int(engr.ammo[Ammo.Type.ENGINEER_BRIDGE]).is_equal(2)
+	assert_array(done).contains([engr])
+	assert_array(w.supply.links).is_empty()

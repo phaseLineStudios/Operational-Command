@@ -13,7 +13,8 @@ const FUEL_KEY := "fuel"
 ## Refuelling starts below this fuel fraction (idle burn would otherwise restart it constantly)
 ## and goes on until the tank is full.
 const REFUEL_BELOW := 0.95
-## Most unused ammunition budget (kg) kept between ticks: enough for the heaviest shell.
+## Most unused ammunition budget (kg) kept between ticks, unless the receiver carries something
+## heavier (a bridge), which then takes as long as its weight needs.
 const MAX_CARRY_KG := 50.0
 
 
@@ -38,7 +39,7 @@ func tick(world: SimWorld, dt: float) -> void:
 			continue
 		var budget := l.supplier.template.supply_transfer_rate * dt + l.carry
 		var given := _give_fuel(l, budget) if l.fuel else _give_ammo(world, l, budget)
-		l.carry = minf(budget - given, MAX_CARRY_KG) if not l.fuel else 0.0
+		l.carry = minf(budget - given, _carry_cap(l.receiver)) if not l.fuel else 0.0
 		if not _stock_left(l.supplier, l.fuel):
 			world.events.supplier_exhausted.emit(l.supplier, l.fuel)
 			_finish(world, l)
@@ -159,6 +160,13 @@ static func _give_ammo(world: SimWorld, l: Link, budget: float) -> float:
 				given += change_ammo(world, r, t, n) * kg
 				need -= n
 	return given
+
+
+static func _carry_cap(u: SimUnit) -> float:
+	var cap := MAX_CARRY_KG
+	for t: Ammo.Type in u.template.ammo_caps:
+		cap = maxf(cap, Ammo.round_kg(t))
+	return cap
 
 
 static func _dist(a: SimUnit, b: SimUnit) -> float:
