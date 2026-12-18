@@ -13,6 +13,8 @@ signal message_sent(message: RadioMessage)
 signal transmission_heard(text: String, orders: Array[RadioOrder])
 ## The player said a mission command's keyword.
 signal custom_command_heard(command: CustomCommand, text: String)
+## Jamming started ([code]true[/code]) or ended.
+signal jamming_changed(on: bool)
 
 ## Words understood on this net.
 var grammar := RadioGrammar.new()
@@ -29,6 +31,8 @@ var clock_s: float = 0.0
 var last_transmission: String = ""
 ## A message is still being spoken: the next one waits (the clock still runs).
 var on_air := false
+
+var _jammed_until_s := -1.0
 
 
 func _init(
@@ -48,6 +52,8 @@ func _init(
 
 ## Hear the player say [param text]: carry out its orders and queue the answers.
 func transmit(text: String) -> Array[RadioOrder]:
+	if is_jammed():
+		return []  # nobody hears it through the noise
 	last_transmission = text
 	replies.now_s = clock_s
 	var orders := parser.parse(text)
@@ -61,19 +67,38 @@ func transmit(text: String) -> Array[RadioOrder]:
 	return orders
 
 
-## Put [param text] on the net as written (scenario scripts). [param unit] speaks it; null
-## is HQ.
-func broadcast(text: String, unit: SimUnit = null) -> void:
+## Put [param text] on the net as written (scenario scripts). [param unit] speaks it; without
+## one, [param station] does (empty is HQ), in [param voice] if given.
+func broadcast(text: String, unit: SimUnit = null, station := "", voice := "") -> void:
 	var m := RadioMessage.new(unit, text, VoiceLine.Priority.HIGH, clock_s)
 	m.plain = true
+	m.station = station
+	m.voice = voice
 	queue.push(m)
+
+
+## Jam the net for [param seconds] of radio time (0 ends it): the player's transmissions are
+## lost and calls wait until it clears.
+func jam(seconds: float) -> void:
+	var was := is_jammed()
+	_jammed_until_s = clock_s + maxf(seconds, 0.0)
+	if is_jammed() != was:
+		jamming_changed.emit(not was)
+
+
+## The net is jammed now.
+func is_jammed() -> bool:
+	return clock_s < _jammed_until_s
 
 
 ## Advance the radio clock by [param real_dt] seconds and send a message if one is due.
 func update(real_dt: float) -> void:
+	var was := is_jammed()
 	clock_s += real_dt
 	replies.now_s = clock_s
-	if on_air:
+	if was and not is_jammed():
+		jamming_changed.emit(false)
+	if on_air or is_jammed():
 		return
 	var m := queue.pop(clock_s)
 	if m != null:

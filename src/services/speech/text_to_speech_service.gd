@@ -22,6 +22,11 @@ const _VOICE_FILES: Dictionary[Voice, String] = {
 	Voice.RYAN_MEDIUM: _VOICES + "/medium-en-us/ryan/en_US-ryan-medium.onnx",
 	Voice.NORMAN_MEDIUM: _VOICES + "/medium-en-us/norman/en_US-norman-medium.onnx",
 }
+## Voices scripts ask for by name ([code]radio(text, {voice: "norman"})[/code]).
+const VOICE_NAMES: Dictionary[String, Voice] = {
+	"ryan": Voice.RYAN_HIGH,
+	"norman": Voice.NORMAN_MEDIUM,
+}
 const _PROGRAMS: Dictionary[String, String] = {
 	"Windows": "res://third_party/piper/win64/piper.exe",
 	"Linux": "res://third_party/piper/linux/piper",
@@ -38,7 +43,8 @@ const _CATEGORY := "Speech"
 ## Voice used from the next [method attach] on.
 @export var voice: Voice = Voice.RYAN_HIGH
 
-var _piper: Object = null
+var _piper: Object = null  # the voice speaking now
+var _pipers: Dictionary[Voice, Object] = {}  # one Piper per voice used, started on first use
 var _stream := AudioStreamGenerator.new()
 var _playback: AudioStreamGeneratorPlayback = null
 var _speaking := false
@@ -61,32 +67,32 @@ func attach(player: AudioStreamPlayer3D) -> bool:
 	if not is_available():
 		error.emit("Text to speech is not available.")
 		return false
-	var model := _VOICE_FILES[voice]
-	var config := model + ".json"
 	_stream = AudioStreamGenerator.new()
-	_stream.mix_rate = _sample_rate(config)
+	_stream.mix_rate = _sample_rate(_VOICE_FILES[voice] + ".json")
 	_stream.buffer_length = BUFFER_S
-	if _piper == null:
-		_piper = ClassDB.instantiate("PiperTTS")
-	var started: bool = _piper.call(
-		"start_stream", _abs(_program()), _abs(model), _abs(config), int(_stream.mix_rate)
-	)
-	if not started:
-		Log.error(_CATEGORY, "Piper did not start.")
-		error.emit("Piper did not start.")
-		return false
 	player.stream = _stream
 	player.play()
 	_playback = player.get_stream_playback()
-	_piper.call("set_playback", _playback)
+	for p: Object in _pipers.values():
+		p.call("stop_stream")
+	_pipers.clear()
+	_piper = _start(voice)
+	if _piper == null:
+		error.emit("Piper did not start.")
+		return false
 	set_process(true)
 	return true
 
 
-## Speak [param text]; false if no voice is running.
-func say(text: String) -> bool:
+## Speak [param text] in the voice named [param voice_name] ([constant VOICE_NAMES]; empty
+## or unknown is [member voice]); false if no voice is running.
+func say(text: String, voice_name := "") -> bool:
 	if _piper == null or _playback == null:
 		return false
+	var wanted: Voice = VOICE_NAMES.get(voice_name, voice)
+	var p: Object = _pipers[wanted] if _pipers.has(wanted) else _start(wanted)
+	if p != null:
+		_piper = p
 	speaking_started.emit(text)
 	_speaking = true
 	_audio_started = false
@@ -101,7 +107,8 @@ func is_speaking() -> bool:
 
 
 func _process(_dt: float) -> void:
-	_piper.call("pump")
+	for p: Object in _pipers.values():
+		p.call("pump")
 	if not _speaking:
 		return
 	var free := _playback.get_frames_available()
@@ -123,8 +130,28 @@ func _process(_dt: float) -> void:
 
 
 func _exit_tree() -> void:
-	if _piper != null:
-		_piper.call("stop_stream")
+	for p: Object in _pipers.values():
+		p.call("stop_stream")
+
+
+# A Piper speaking [param v] into the shared stream, or null if it does not start (or its
+# model's sample rate differs from the stream's).
+func _start(v: Voice) -> Object:
+	var model := _VOICE_FILES[v]
+	var config := model + ".json"
+	if _sample_rate(config) != int(_stream.mix_rate):
+		Log.warn(_CATEGORY, "Voice %s has another sample rate; not used." % Voice.find_key(v))
+		return null
+	var p: Object = ClassDB.instantiate("PiperTTS")
+	var started: bool = p.call(
+		"start_stream", _abs(_program()), _abs(model), _abs(config), int(_stream.mix_rate)
+	)
+	if not started:
+		Log.error(_CATEGORY, "Piper did not start.")
+		return null
+	p.call("set_playback", _playback)
+	_pipers[v] = p
+	return p
 
 
 static func _program() -> String:

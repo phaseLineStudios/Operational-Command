@@ -95,6 +95,9 @@ func play(
 	world.events.contact_gained.connect(_on_contact_gained)
 	world.events.unit_joined.connect(_on_unit_joined)
 	combat_sounds.listen(world.events)
+	var script_sounds := ScriptSoundPlayer.new()
+	add_child(script_sounds)
+	script_sounds.listen(m.triggers.sounds)
 	world.events.minefield_changed.connect(_on_minefield_changed.unbind(1))
 	drawing.strokes_changed.connect(_on_strokes_changed)
 	counters.counter_made.connect(_on_counter_made)
@@ -186,7 +189,7 @@ func _on_transmission_heard(text: String, _orders: Array[RadioOrder]) -> void:
 
 
 func _on_message_sent(message: RadioMessage) -> void:
-	documents.add_transcript(message.unit.callsign if message.unit else "HQ", message.text)
+	documents.add_transcript(message.speaker() if message.speaker() else "HQ", message.text)
 
 
 func _on_talking(on: bool) -> void:

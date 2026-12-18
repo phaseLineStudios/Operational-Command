@@ -33,6 +33,11 @@ Start here: [Start here](start.md)
 
 ## Functions
 
+### Sounds
+
+- [playSound()](functions/playSound.md): Play a sound from the game's audio folder, named without folder or ending. Options: {loop: true} repeats it until stopSound, {volume: -6} in decibels.
+- [stopSound()](functions/stopSound.md): Stop a sound playSound started.
+
 ### Mission
 
 - [endMission()](functions/endMission.md): End the mission now; the outcome follows the objectives.
@@ -54,8 +59,10 @@ Start here: [Start here](start.md)
 
 ### Radio and dialogs
 
+- [isJammed()](functions/isJammed.md): True while the radio net is jammed.
+- [jamRadio()](functions/jamRadio.md): Jam the radio net: orders are lost in the noise and calls wait. 0 ends it.
 - [lastRadio()](functions/lastRadio.md): The player's last transmission in small letters; "" once every trigger has seen it.
-- [radio()](functions/radio.md): HQ says the text on the radio net. A unit speaks with unit(...).say(text).
+- [radio()](functions/radio.md): HQ says the text on the radio net. Options: {from: "RANGE CONTROL"} names another station, {voice: "norman"} speaks in another voice. A unit speaks with unit(...).say(text).
 - [showDialog()](functions/showDialog.md): Show a message. Options: {pause: true} stops the clock while it is up, {wait: true} holds the script until it is closed, {at: pos(x, y)} points it at the map, {pointAt: "%Radio"} at a table item.
 
 ### Waits and timers

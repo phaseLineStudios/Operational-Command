@@ -13,6 +13,10 @@ var queued_s: float
 var serial: int = 0
 ## Spoken as written, without the callsign first (scripted messages).
 var plain: bool = false
+## Who speaks when it is not a unit, e.g. "RANGE CONTROL"; empty is HQ.
+var station: String = ""
+## Voice to speak it in ([method TextToSpeech.voice_names]); empty is the usual one.
+var voice: String = ""
 
 
 func _init(p_unit: SimUnit, p_text: String, p_priority: VoiceLine.Priority, p_at: float) -> void:
@@ -20,6 +24,11 @@ func _init(p_unit: SimUnit, p_text: String, p_priority: VoiceLine.Priority, p_at
 	text = p_text
 	priority = p_priority
 	queued_s = p_at
+
+
+## Who is speaking, for the transcript: the unit's callsign or the station; empty for HQ.
+func speaker() -> String:
+	return unit.callsign if unit else station
 
 
 ## The full transmission: callsign first.

@@ -51,10 +51,14 @@ const ENTRIES: Array[Array] = [
 	],
 	[
 		"radio",
-		"text",
-		"HQ says the text on the radio net. A unit speaks with unit(...).say(text).",
+		"text, options?",
+		(
+			'HQ says the text on the radio net. Options: {from: "RANGE CONTROL"} names another'
+			+ ' station, {voice: "norman"} speaks in another voice. A unit speaks with'
+			+ " unit(...).say(text)."
+		),
 		"",
-		'radio("All units, hold your positions.")',
+		'radio("Sabre 6, radio check, over.", {from: "RANGE CONTROL", voice: "norman"})',
 		"Radio and dialogs"
 	],
 	[
@@ -77,6 +81,27 @@ const ENTRIES: Array[Array] = [
 		'showDialog("Welcome!", {pause: true, wait: true})',
 		"Radio and dialogs"
 	],
+	[
+		"jamRadio",
+		"seconds",
+		"Jam the radio net: orders are lost in the noise and calls wait. 0 ends it.",
+		"",
+		"jamRadio(60)",
+		"Radio and dialogs"
+	],
+	["isJammed", "", "True while the radio net is jammed.", "true/false", "", "Radio and dialogs"],
+	[
+		"playSound",
+		"name, options?",
+		(
+			"Play a sound from the game's audio folder, named without folder or ending."
+			+ " Options: {loop: true} repeats it until stopSound, {volume: -6} in decibels."
+		),
+		"",
+		'playSound("sfx_distant_artillery_impact")',
+		"Sounds"
+	],
+	["stopSound", "name", "Stop a sound playSound started.", "", 'stopSound("sirens")', "Sounds"],
 	["drawingCount", "", "Strokes the player drew on the map.", "number", "", "Player actions"],
 	[
 		"counterCount",
@@ -190,7 +215,35 @@ func call_function(run: ScriptRun, name: String, args: Array) -> Variant:
 		"trigger":
 			return s.host.trigger_object(ScriptValues.text(arg))
 		"radio":
-			s.radio.broadcast(ScriptValues.text(arg), null)
+			var o: Variant = _options(name, args)
+			if o is not Dictionary:
+				return o
+			var opts: Dictionary = o
+			var voice := ScriptValues.text(opts.get("voice", ""))
+			s.radio.broadcast(
+				ScriptValues.text(arg), null, ScriptValues.text(opts.get("from", "")), voice
+			)
+		"jamRadio":
+			if typeof(arg) not in [TYPE_INT, TYPE_FLOAT]:
+				return ScriptValues.fail("jamRadio needs a number of seconds")
+			var jam_s: float = arg
+			s.radio.jam(jam_s)
+		"isJammed":
+			return s.radio.is_jammed()
+		"playSound":
+			var o: Variant = _options(name, args)
+			if o is not Dictionary:
+				return o
+			var opts: Dictionary = o
+			var volume: float = (
+				opts["volume"] if typeof(opts.get("volume")) in [TYPE_INT, TYPE_FLOAT] else 0.0
+			)
+			if not s.sounds.play(
+				ScriptValues.text(arg), ScriptValues.truthy(opts.get("loop")), volume
+			):
+				return ScriptValues.fail('there is no sound named "%s"' % ScriptValues.text(arg))
+		"stopSound":
+			s.sounds.stop(ScriptValues.text(arg))
 		"lastRadio":
 			return s.last_radio_command
 		"showDialog":
@@ -221,10 +274,21 @@ func call_function(run: ScriptRun, name: String, args: Array) -> Variant:
 	return null
 
 
+# The options in { } after the first argument of [param fn_name]; {} when there are none, a
+# script failure when they are not in { }.
+func _options(fn_name: String, args: Array) -> Variant:
+	if args.size() < 2:
+		return {}
+	if args[1] is Dictionary:
+		return args[1]
+	return ScriptValues.fail("%s's options go in { }, e.g. {loop: true}" % fn_name)
+
+
 func _dialog(run: ScriptRun, args: Array) -> Variant:
-	var options: Dictionary = args[1] if args.size() > 1 and args[1] is Dictionary else {}
-	if args.size() > 1 and not args[1] is Dictionary:
-		return ScriptValues.fail("showDialog's options go in { }, e.g. {pause: true}")
+	var o: Variant = _options("showDialog", args)
+	if o is not Dictionary:
+		return o
+	var options: Dictionary = o
 	var at: Vector2 = options["at"] if options.get("at") is Vector2 else Vector2.INF
 	var d := ScriptDialog.new(
 		ScriptValues.text(args[0]),

@@ -26,11 +26,11 @@ var host: MissionHost
 var globals: Dictionary = {}
 ## Real seconds since the mission loaded; drives sleepReal.
 var real_clock_s: float = 0.0
-## Lower-case text of the last transmission; triggers are checked as soon as it is heard,
-## then it is cleared.
+## Lower-case last transmission; triggers see it as soon as it is heard, then it is cleared.
 var last_radio_command: String = ""
-## Strokes on the map and counters on the table; set by the HQ table.
-## onDrawing / onCounterPlaced fire only when a count goes up (erasing is not drawing).
+## Sounds scripts play, for the table to hear.
+var sounds := ScriptSounds.new()
+## Map strokes and table counters (set by the table); their events fire only when they rise.
 var drawings: int = 0:
 	set(v):
 		var more := v > drawings

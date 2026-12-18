@@ -24,6 +24,8 @@ const LOW_PASS := 1
 const DISTORTION := 2
 const BASE_CUTOFF_HZ := 2800.0
 const BASE_DRIVE := 0.15
+## How much louder the static is while the net is jammed, dB.
+const JAM_DB := 12.0
 
 ## Speaker for unit voices.
 @export var voice: AudioStreamPlayer3D
@@ -63,6 +65,7 @@ func apply_settings(cfg: ConfigFile) -> void:
 func tune(net: RadioNet) -> void:
 	_net = net
 	net.message_sent.connect(_on_message_sent)
+	net.jamming_changed.connect(_on_jamming)
 	if SpeechToText.is_available():
 		SpeechToText.set_vocabulary(net.grammar.vocabulary())
 	if TextToSpeech.is_available():
@@ -118,9 +121,8 @@ func _process(delta: float) -> void:
 
 
 func _on_message_sent(message: RadioMessage) -> void:
-	var speaker := "" if message.plain or message.unit == null else message.unit.callsign
-	replied.emit(speaker, message.text)
-	if not TextToSpeech.say(message.spoken()):
+	replied.emit(message.speaker(), message.text)
+	if not TextToSpeech.say(message.spoken(), message.voice):
 		return  # no voice: the message is only written down
 	_net.on_air = true
 	noise.play()
@@ -129,8 +131,20 @@ func _on_message_sent(message: RadioMessage) -> void:
 func _end_transmission() -> void:
 	if _net:
 		_net.on_air = false
-	noise.stop()
+	if _net == null or not _net.is_jammed():
+		noise.stop()
 	squelch.play()
+
+
+# Jamming: loud static over the net until it clears.
+func _on_jamming(on: bool) -> void:
+	if on:
+		noise.volume_db += JAM_DB
+		noise.play()
+	else:
+		noise.volume_db -= JAM_DB
+		if not (_net and _net.on_air):
+			noise.stop()
 
 
 func _on_partial(text: String) -> void:

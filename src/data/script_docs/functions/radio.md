@@ -1,13 +1,15 @@
 ## What it does
 
 HQ speaks the text on the radio net. The player hears it (with the radio's voice) and it is
-written in the transcript on the table.
+written in the transcript on the table. Another station can speak instead, such as a range
+control, a neighbouring unit or an umpire, in its own voice.
 
 ## Parameters
 
 | Name | Kind | What to put there |
 |---|---|---|
 | text | text | what HQ says |
+| options | object, optional | `{from: "RANGE CONTROL"}`: who speaks, shown in the transcript; `{voice: "norman"}`: the voice (`"ryan"` or `"norman"`) |
 
 ## Examples
 
@@ -33,6 +35,12 @@ sleep(20)
 radio("Shot, over.")
 ```
 
+### Example 4: another station, in another voice
+
+```
+radio("Sabre 6, this is Range Control, radio check, over.", {from: "RANGE CONTROL", voice: "norman"})
+```
+
 ## Notes
 
 - Messages queue up and are spoken one at a time, so several radio calls in a row are fine.
@@ -47,4 +55,4 @@ radio(All units hold)   // text needs quote marks
 
 ## See also
 
-[[Unit.say]], [[showDialog]], [[onRadio]], [[lastRadio]]
+[[Unit.say]], [[showDialog]], [[onRadio]], [[lastRadio]], [[jamRadio]]
