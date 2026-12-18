@@ -45,7 +45,8 @@ var _ask: OCMenuConfirmation
 var _replace: OCMenuConfirmation
 var _replace_id := ""
 var _discard: Button
-var _notice: Label
+var _notice: PanelContainer
+var _notice_text: Label
 var _after: Callable
 var _id_check := RegEx.create_from_string(ID_PATTERN)
 
@@ -93,12 +94,17 @@ func _ready() -> void:
 	var buttons := _ask.get_node("%OkButton").get_parent()
 	buttons.add_child(_discard)
 	buttons.move_child(_discard, _ask.get_node("%OkButton").get_index())
-	_notice = Label.new()
+	# a framed note low in the middle, above the status bar, where it is seen
+	_notice = PanelContainer.new()
+	_notice.theme_type_variation = &"EditorSide"
+	_notice_text = Label.new()
+	_notice.add_child(_notice_text)
 	_notice.set_anchors_and_offsets_preset(
-		Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24
+		Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 64
 	)
-	_notice.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_notice.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_notice.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_notice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_notice.visible = false
 	add_child(_notice)
 
@@ -169,7 +175,7 @@ func save_as() -> void:
 
 ## Show [param text] for a moment.
 func notify(text: String) -> void:
-	_notice.text = text
+	_notice_text.text = text
 	_notice.visible = true
 	_notice.modulate.a = 1.0
 	var tween := create_tween()

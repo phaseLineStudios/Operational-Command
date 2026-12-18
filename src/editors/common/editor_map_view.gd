@@ -205,6 +205,8 @@ func _process(delta: float) -> void:
 func _gui_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	var motion := event as InputEventMouseMotion
+	if not (mb or motion):
+		return  # keys go on to the editor (shortcuts, tool keys) even while the map has focus
 	if mb and mb.button_index == MOUSE_BUTTON_MIDDLE:
 		_panning = mb.pressed
 	elif mb and mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:

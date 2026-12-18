@@ -115,6 +115,20 @@ func test_save_as_writes_and_reopens() -> void:
 	assert_vector(back.elevation.get_size()).is_equal(_editor.data.elevation.get_size())
 
 
+func test_ctrl_s_saves_while_the_map_has_focus() -> void:
+	_editor.data.id = "editor_key_test"
+	_editor.doc.saved_before = true
+	_editor.view.grab_focus()
+	var key := InputEventKey.new()
+	key.keycode = KEY_S
+	key.ctrl_pressed = true
+	key.pressed = true
+	Input.parse_input_event(key)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(FileAccess.file_exists(DIR + "/terrains/editor_key_test.json")).is_true()
+
+
 func test_unsaved_changes_ask_before_going_on() -> void:
 	var went := [false]
 	_editor.shell.guard(func() -> void: went[0] = true)
