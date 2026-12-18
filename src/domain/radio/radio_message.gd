@@ -2,9 +2,6 @@ class_name RadioMessage
 extends RefCounted
 ## One transmission from a unit to the player: "ALPHA, moving out."
 
-## Voices a message can ask for; the speech service has one model for each.
-const VOICES: Array[String] = ["ryan", "norman"]
-
 ## The unit speaking; null for HQ (scripted messages).
 var unit: SimUnit
 ## What it says, without its callsign.
@@ -18,7 +15,8 @@ var serial: int = 0
 var plain: bool = false
 ## Who speaks when it is not a unit, e.g. "RANGE CONTROL"; empty is HQ.
 var station: String = ""
-## Voice to speak it in, one of [constant VOICES]; empty is the usual one.
+## Voice to speak it in, one of [method RadioVoices.ids]; empty until the net sends it, which
+## gives it the speaker's voice ([VoiceCast]).
 var voice: String = ""
 
 

@@ -31,6 +31,8 @@ var clock_s: float = 0.0
 var last_transmission: String = ""
 ## A message is still being spoken: the next one waits (the clock still runs).
 var on_air := false
+## Who speaks in which voice.
+var cast: VoiceCast
 
 var _jammed_until_s := -1.0
 
@@ -48,6 +50,11 @@ func _init(
 	reports = UnitReports.new(world, side)
 	replies = UnitReplies.new(world, lines, reports, queue, seed)
 	suggestions = RadioSuggestions.new(grammar, world, reports)
+	var speakers: Array[SimUnit] = []
+	for u in world.units + world.waiting:
+		if u.side == side:
+			speakers.append(u)
+	cast = VoiceCast.new(speakers)
 
 
 ## Hear the player say [param text]: carry out its orders and queue the answers.
@@ -102,4 +109,6 @@ func update(real_dt: float) -> void:
 		return
 	var m := queue.pop(clock_s)
 	if m != null:
+		if m.voice == "":
+			m.voice = cast.voice_for(m.unit, m.station)
 		message_sent.emit(m)

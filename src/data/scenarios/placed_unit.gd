@@ -28,6 +28,13 @@ enum RunBy { TASKS_THEN_COMMANDER, TASKS_ONLY, COMMANDER }
 ## Exercise gear: it fires blanks and laser hits (MILES) that only put other units with MILES
 ## out of action, never hurt anyone; see [member SimUnit.miles].
 @export var miles: bool = false
+## Voice it speaks in on the radio, one of [method RadioVoices.ids]; empty: one no other unit
+## has.
+@export var voice: String = ""
+
+
+func _validate_property(property: Dictionary) -> void:
+	RadioVoices.offer(property)
 
 
 func to_dict() -> Dictionary:
@@ -43,6 +50,7 @@ func to_dict() -> Dictionary:
 		"control": RunBy.find_key(control),
 		"stay_put": stay_put,
 		"miles": miles,
+		"voice": voice,
 	}
 
 
@@ -63,4 +71,5 @@ static func from_dict(r: DictReader) -> PlacedUnit:
 	u.control = r.enum_index("control", RunBy.keys(), u.control) as RunBy
 	u.stay_put = r.boolean("stay_put", u.stay_put)
 	u.miles = r.boolean("miles")
+	u.voice = r.string("voice")
 	return u

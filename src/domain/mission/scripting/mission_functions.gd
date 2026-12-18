@@ -231,11 +231,11 @@ func call_function(run: ScriptRun, name: String, args: Array) -> Variant:
 				return o
 			var opts: Dictionary = o
 			var voice := ScriptValues.text(opts.get("voice", ""))
-			if not voice.is_empty() and not voice in RadioMessage.VOICES:
+			if not voice.is_empty() and not voice in RadioVoices.ids():
 				return ScriptValues.fail(
 					(
-						'there is no voice named "%s" (try %s)'
-						% [voice, ", ".join(RadioMessage.VOICES)]
+						'there is no voice named "%s" (try %s, ...)'
+						% [voice, ", ".join(RadioVoices.ids().slice(0, 4))]
 					)
 				)
 			s.radio.broadcast(

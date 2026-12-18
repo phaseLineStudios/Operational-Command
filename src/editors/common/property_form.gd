@@ -98,6 +98,8 @@ func _field(info: Dictionary, current: Variant, is_script: bool) -> Control:
 			return check
 		TYPE_INT when hint == PROPERTY_HINT_ENUM:
 			return _enum(prop, hint_string, current)
+		TYPE_STRING when hint == PROPERTY_HINT_ENUM:
+			return _choice(prop, hint_string.split(","), str(current))
 		TYPE_INT, TYPE_FLOAT:
 			var spin := _spin(hint_string if hint == PROPERTY_HINT_RANGE else "", type == TYPE_INT)
 			spin.value = current
@@ -191,6 +193,18 @@ func _enum(prop: String, hint_string: String, current: Variant) -> OptionButton:
 	option.select(option.get_item_index(at))
 	_notify(option.item_selected, prop)
 	_read[prop] = func() -> int: return option.get_selected_id()
+	return option
+
+
+# One of [param words]; an empty word shows as "Automatic".
+func _choice(prop: String, words: PackedStringArray, current: String) -> OptionButton:
+	var option := OptionButton.new()
+	for w in words:
+		option.add_item(w if w != "" else "Automatic")
+		option.set_item_metadata(option.item_count - 1, w)
+	option.select(maxi(words.find(current), 0))
+	_notify(option.item_selected, prop)
+	_read[prop] = func() -> String: return str(option.get_selected_metadata())
 	return option
 
 

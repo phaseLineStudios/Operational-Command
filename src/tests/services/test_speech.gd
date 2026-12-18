@@ -55,5 +55,18 @@ func test_the_microphone_keeps_running_while_the_game_is_paused() -> void:
 	get_tree().paused = false
 
 
-func test_every_voice_scripts_name_has_a_model() -> void:
-	assert_array(TextToSpeechService.VOICE_NAMES.keys()).contains_exactly(RadioMessage.VOICES)
+func test_every_voice_has_a_model_speaking_at_one_rate() -> void:
+	var ids := RadioVoices.ids()
+	assert_int(ids.size()).is_greater(30)
+	assert_bool(RadioVoices.HQ in ids).is_true()
+	for v in RadioVoices.all():
+		var model := "res://third_party/piper/voices/" + str(v["model"])
+		assert_bool(FileAccess.file_exists(model)).override_failure_message(model).is_true()
+		var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(model + ".json"))
+		var audio: Dictionary = config["audio"]
+		var rate: int = audio["sample_rate"]
+		var speakers: int = config.get("num_speakers", 1)
+		var speaker: int = v.get("speaker", 0)
+		assert_int(rate).is_equal(22050)
+		assert_int(speaker).is_less(speakers)
+		assert_int(ids.count(v["id"])).is_equal(1)

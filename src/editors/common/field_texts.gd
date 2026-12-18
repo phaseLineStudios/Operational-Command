@@ -78,6 +78,11 @@ const TEXTS: Dictionary[String, Array] = {
 		"MILES (exercise)",
 		"Training gear: fires blanks; its hits only put units with MILES out of action.",
 	],
+	"voice":
+	[
+		"Radio voice",
+		"Voice it speaks in on the radio; empty picks one no other unit has.",
+	],
 	"stay_put":
 	[
 		"Stay put",

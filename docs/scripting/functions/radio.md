@@ -14,14 +14,15 @@ radio(text, options?)
 
 HQ speaks the text on the radio net. The player hears it (with the radio's voice) and it is
 written in the transcript on the table. Another station can speak instead, such as a range
-control, a neighbouring unit or an umpire, in its own voice.
+control, a neighbouring unit or an umpire. Each station gets a voice no unit or other station
+has, unless you choose one.
 
 ## Parameters
 
 | Name | Kind | What to put there |
 |---|---|---|
 | text | text | what HQ says |
-| options | object, optional | `{from: "RANGE CONTROL"}`: who speaks, shown in the transcript; `{voice: "norman"}`: the voice (`"ryan"` or `"norman"`) |
+| options | object, optional | `{from: "RANGE CONTROL"}`: who speaks, shown in the transcript; `{voice: "norman"}`: the voice, one of those in the editor's Radio voice list (`"ryan"` is HQ's) |
 
 ## Examples
 
@@ -57,6 +58,7 @@ radio("Sabre 6, this is Range Control, radio check, over.", {from: "RANGE CONTRO
 
 - Messages queue up and are spoken one at a time, so several radio calls in a row are fine.
 - To make one of the units speak instead of HQ, use [Unit.say()](../methods/Unit.say.md).
+- A unit's voice is set in the editor (Radio voice); left empty, it gets one no other unit has.
 - Numbers and other values are turned into text by themselves.
 
 ## Common mistakes

@@ -1,0 +1,210 @@
+[
+	{
+		"id": "ryan",
+		"model": "high-en-us/ryan/en_US-ryan-high.onnx"
+	},
+	{
+		"id": "norman",
+		"model": "medium-en-us/norman/en_US-norman-medium.onnx"
+	},
+	{
+		"id": "deep1",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 805
+	},
+	{
+		"id": "low13",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 902
+	},
+	{
+		"id": "deep2",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 743
+	},
+	{
+		"id": "mid1",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 225
+	},
+	{
+		"id": "deep3",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 544
+	},
+	{
+		"id": "mid2",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 34
+	},
+	{
+		"id": "deep4",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 332
+	},
+	{
+		"id": "mid3",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 804
+	},
+	{
+		"id": "deep5",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 435
+	},
+	{
+		"id": "mid4",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 685
+	},
+	{
+		"id": "deep6",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 5
+	},
+	{
+		"id": "mid5",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 392
+	},
+	{
+		"id": "deep7",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 187
+	},
+	{
+		"id": "mid6",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 53
+	},
+	{
+		"id": "deep8",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 847
+	},
+	{
+		"id": "mid7",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 401
+	},
+	{
+		"id": "low1",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 571
+	},
+	{
+		"id": "mid8",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 645
+	},
+	{
+		"id": "low2",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 496
+	},
+	{
+		"id": "mid9",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 889
+	},
+	{
+		"id": "low3",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 636
+	},
+	{
+		"id": "mid10",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 92
+	},
+	{
+		"id": "low4",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 246
+	},
+	{
+		"id": "mid11",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 802
+	},
+	{
+		"id": "low5",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 52
+	},
+	{
+		"id": "mid12",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 901
+	},
+	{
+		"id": "low6",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 385
+	},
+	{
+		"id": "mid13",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 608
+	},
+	{
+		"id": "low7",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 124
+	},
+	{
+		"id": "high1",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 275
+	},
+	{
+		"id": "low8",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 751
+	},
+	{
+		"id": "high2",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 308
+	},
+	{
+		"id": "low9",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 648
+	},
+	{
+		"id": "high3",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 816
+	},
+	{
+		"id": "low10",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 459
+	},
+	{
+		"id": "high4",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 508
+	},
+	{
+		"id": "low11",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 454
+	},
+	{
+		"id": "high5",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 221
+	},
+	{
+		"id": "low12",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 198
+	},
+	{
+		"id": "high6",
+		"model": "medium-en-us/libritts_r/en_US-libritts_r-medium.onnx",
+		"speaker": 84
+	}
+]

@@ -63,6 +63,8 @@ var surrendered: bool = false
 ## Exercise gear (MILES): it fires blanks, and a laser hit from another MILES unit counts in
 ## [member miles_loss] instead of hurting anyone.
 var miles: bool = false
+## Radio voice chosen in the editor; empty: [VoiceCast] picks one.
+var voice: String = ""
 ## Soldiers MILES counts as hit; at [member strength] the unit is out of the exercise.
 var miles_loss: float = 0.0
 ## Movement state and path.
@@ -98,6 +100,7 @@ static func create(placed: PlacedUnit, p_template: UnitData, state: UnitState = 
 	u.control = placed.control
 	u.stay_put = placed.stay_put
 	u.miles = placed.miles
+	u.voice = placed.voice
 	u.position_m = placed.position_m
 	u.combat_mode = placed.combat_mode
 	u.behaviour = placed.behaviour
