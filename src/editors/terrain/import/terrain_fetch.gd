@@ -28,6 +28,8 @@ const SEARCH_URL := "https://nominatim.openstreetmap.org/search?format=json&limi
 
 ## Why the last failed download failed.
 var last_error := ""
+## HTTP status of the last failed download (0 when no server answered).
+var last_code := 0
 
 var _running := 0
 
@@ -40,8 +42,9 @@ func received_bytes() -> int:
 	return total
 
 
-## The body at [param url] (sent [param post] as a form when given), or empty when it failed.
-func download(url: String, post := "") -> PackedByteArray:
+## The body at [param url] (sent [param post] as a form when given, with the [param extra]
+## headers, e.g. a Range), or empty when it failed.
+func download(url: String, post := "", extra := PackedStringArray()) -> PackedByteArray:
 	while _running >= PARALLEL:
 		await slot_free
 	_running += 1
@@ -49,7 +52,7 @@ func download(url: String, post := "") -> PackedByteArray:
 	http.timeout = TIMEOUT_S
 	http.use_threads = true
 	add_child(http)
-	var headers := PackedStringArray(["User-Agent: " + USER_AGENT])
+	var headers := PackedStringArray(["User-Agent: " + USER_AGENT]) + extra
 	var method := HTTPClient.METHOD_GET
 	if post != "":
 		headers.append("Content-Type: application/x-www-form-urlencoded")
@@ -57,13 +60,15 @@ func download(url: String, post := "") -> PackedByteArray:
 	var body := PackedByteArray()
 	if http.request(url, headers, method, post) != OK:
 		last_error = "Could not reach %s" % url.get_slice("/", 2)
+		last_code = 0
 	else:
 		var answer: Array = await http.request_completed
 		var result: int = answer[0]
 		var code: int = answer[1]
-		if result == HTTPRequest.RESULT_SUCCESS and code == 200:
+		if result == HTTPRequest.RESULT_SUCCESS and code in [200, 206]:
 			body = answer[3]
 		else:
+			last_code = code
 			last_error = (
 				"%s answered %d" % [url.get_slice("/", 2), code]
 				if result == HTTPRequest.RESULT_SUCCESS
@@ -76,13 +81,17 @@ func download(url: String, post := "") -> PackedByteArray:
 
 
 ## The bodies at [param urls], in order (empty where one failed); [signal fetched] counts them.
-func many(urls: PackedStringArray) -> Array[PackedByteArray]:
+## [param ranges] gives each a byte range ("first-last") to ask for, when not empty.
+func many(urls: PackedStringArray, ranges := PackedStringArray()) -> Array[PackedByteArray]:
 	var out: Array[PackedByteArray] = []
 	out.resize(urls.size())
 	var state := {"done": 0}
 	for i in urls.size():
 		var one := func() -> void:
-			out[i] = await download(urls[i])
+			var extra := PackedStringArray()
+			if not ranges.is_empty():
+				extra.append("Range: bytes=" + ranges[i])
+			out[i] = await download(urls[i], "", extra)
 			state["done"] += 1
 			fetched.emit(state["done"], urls.size())
 		one.call()

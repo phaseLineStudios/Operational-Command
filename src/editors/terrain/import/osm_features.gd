@@ -32,10 +32,10 @@ const LINES := {
 }
 ## Area features (closed ways and multipolygons).
 const AREAS := {
-	"natural": {"wood": "woodland", "scrub": "brushland", "wetland": "marsh", "water": "water"},
+	# woodland, brushland and marsh come from the land cover map (LandCover) instead
+	"natural": {"water": "water"},
 	"landuse":
 	{
-		"forest": "woodland",
 		"reservoir": "water",
 		"residential": "populated_sparse",
 		"commercial": "populated_area",
@@ -122,8 +122,8 @@ static func add_to(data: TerrainData, osm: Dictionary, area: TerrainImport) -> v
 				_label(data, tags["name"], shapes[0][0], PLACES.get(place, FEATURE_NAME_SIZE))
 			continue
 		var brush := _brush(POINTS, tags)
-		if tags.get("substation") == "minor_distribution":
-			brush = ""  # a street transformer box, not a map landmark
+		if brush == "substation" and not _transmission(tags):
+			brush = ""  # village transformers are not map landmarks
 		if brush != "":
 			var at := _middle(shapes[0])
 			if bounds.has_point(at):
@@ -281,48 +281,7 @@ static func _shapes(e: Dictionary, area: TerrainImport) -> Array[PackedVector2Ar
 		var part := _line(m.get("geometry", []), area)
 		if part.size() >= 2:
 			(inner if m.get("role") == "inner" else outer).append(part)
-	return cut_holes(rings(outer), rings(inner))
-
-
-## [param outlines] with [param holes] cut out. A surface has no holes, so a piece around a hole
-## is split in two through it; the map joins pieces of one kind back together when drawn.
-static func cut_holes(
-	outlines: Array[PackedVector2Array], holes: Array[PackedVector2Array]
-) -> Array[PackedVector2Array]:
-	var pieces := outlines
-	for hole in holes:
-		var box := Rect2(hole[0], Vector2.ZERO)
-		for p in hole:
-			box = box.expand(p)
-		var cut: Array[PackedVector2Array] = []
-		for piece in pieces:
-			var around := Rect2(piece[0], Vector2.ZERO)
-			for p in piece:
-				around = around.expand(p)
-			if not around.intersects(box):
-				cut.append(piece)
-				continue
-			# halves to the left and right of the hole's middle, so neither encloses the hole
-			around = around.grow(1.0)
-			var x := box.get_center().x
-			for half: Rect2 in [
-				Rect2(around.position, Vector2(x - around.position.x, around.size.y)),
-				Rect2(Vector2(x, around.position.y), Vector2(around.end.x - x, around.size.y)),
-			]:
-				var rect := PackedVector2Array(
-					[
-						half.position,
-						Vector2(half.end.x, half.position.y),
-						half.end,
-						Vector2(half.position.x, half.end.y)
-					]
-				)
-				for part in Geometry2D.intersect_polygons(piece, rect):
-					for left in Geometry2D.clip_polygons(part, hole):
-						if not Geometry2D.is_polygon_clockwise(left):
-							cut.append(left)
-		pieces = cut
-	return pieces
+	return SurfaceLayer.cut_holes(rings(outer), rings(inner))
 
 
 static func _line(geometry: Variant, area: TerrainImport) -> PackedVector2Array:
@@ -355,6 +314,12 @@ static func _brush(table: Dictionary, tags: Dictionary) -> String:
 		if values.has(tags.get(key, "")):
 			return values[tags[key]]
 	return ""
+
+
+# A substation of the grid's high-voltage lines (transmission, or 60 kV and more).
+static func _transmission(tags: Dictionary) -> bool:
+	var volts := str(tags.get("voltage", "0")).get_slice(";", 0)
+	return tags.get("substation") == "transmission" or volts.to_int() >= 60000
 
 
 static func _line_brush(tags: Dictionary) -> String:

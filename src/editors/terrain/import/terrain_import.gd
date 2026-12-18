@@ -82,7 +82,9 @@ static func geo_at(tile: Vector2, z: int) -> Vector2:
 
 ## The terrain: heights from [param tiles] (tile position -> Terrarium PNG image at
 ## [constant HEIGHT_ZOOM]) and features from [param osm] (Overpass JSON).
-func build(name: String, tiles: Dictionary[Vector2i, Image], osm: Dictionary) -> TerrainData:
+func build(
+	name: String, tiles: Dictionary[Vector2i, Image], osm: Dictionary, cover: Image = null
+) -> TerrainData:
 	var data := TerrainData.new()
 	data.name = name
 	data.width_m = size_m.x
@@ -102,6 +104,15 @@ func build(name: String, tiles: Dictionary[Vector2i, Image], osm: Dictionary) ->
 	data.grid_start_x = posmod(floori(easting / 100.0), 1000)
 	data.grid_start_y = posmod(floori(northing / 100.0), 1000)
 	_heights(data, tiles)
+	if cover:
+		var outlines := LandCover.surfaces(cover, Vector2(size_m))
+		for brush in outlines:
+			for poly: PackedVector2Array in outlines[brush]:
+				var s := TerrainSurface.new()
+				s.id = data.surfaces.size() + 1
+				s.brush_id = brush
+				s.points = poly
+				data.surfaces.append(s)
 	OsmFeatures.add_to(data, osm, self)
 	return data
 

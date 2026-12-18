@@ -52,7 +52,7 @@ func test_osm_features_become_clipped_terrain_features() -> void:
 			_way({"waterway": "stream"}, [Vector2(3000, 3000), Vector2(4000, 3000)]),
 			{
 				"type": "relation",
-				"tags": {"type": "multipolygon", "landuse": "forest"},
+				"tags": {"type": "multipolygon", "landuse": "industrial"},
 				"members":
 				[
 					_member([Vector2(200, 200), Vector2(600, 200), Vector2(600, 600)]),
@@ -70,7 +70,7 @@ func test_osm_features_become_clipped_terrain_features() -> void:
 	assert_float(road.width_px).is_equal(10.0)
 	assert_float(road.points[0].x).is_equal_approx(0.0, 0.5)
 	assert_int(data.surfaces.size()).is_equal(1)
-	assert_str(data.surfaces[0].brush_id).is_equal("woodland")
+	assert_str(data.surfaces[0].brush_id).is_equal("populated_area")
 	assert_float(_polygon_area(data.surfaces[0].points)).is_equal_approx(160000.0, 200.0)
 	assert_int(data.labels.size()).is_equal(1)
 	assert_str(data.labels[0].text).is_equal("Testdorf")
@@ -90,11 +90,14 @@ func test_buildings_become_rectangles_around_their_outlines() -> void:
 			_way({"building": "hall"}, _turned(_box(Vector2(-15, -5), Vector2(30, 10)), 30.0)),
 			_node({"natural": "peak", "name": "Wasserkuppe"}, Vector2(1200, 400)),
 			_node({"place": "hamlet", "name": "Weiler"}, Vector2(800, 900)),
-			_node({"power": "substation", "substation": "minor_distribution"}, Vector2(900, 900)),
+			_node({"power": "substation", "substation": "distribution"}, Vector2(900, 900)),
+			_node({"power": "substation", "voltage": "110000;20000"}, Vector2(950, 950)),
 		]
 	}
 	OsmFeatures.add_to(data, osm, _area)
-	assert_int(data.points.size()).is_equal(3)  # the shed is off the sheet
+	# the shed is off the sheet; the village transformer is left out
+	assert_int(data.points.size()).is_equal(4)
+	assert_str(data.points[3].brush_id).is_equal("substation")
 	var house := data.points[0]
 	assert_str(house.brush_id).is_equal("building")
 	assert_vector(house.pos).is_equal_approx(Vector2(210, 205), Vector2.ONE)
@@ -118,7 +121,7 @@ func test_holes_are_cut_out_of_areas() -> void:
 	var hole: Array[PackedVector2Array] = [
 		PackedVector2Array(_box(Vector2(40, 40), Vector2(20, 20)))
 	]
-	var pieces := OsmFeatures.cut_holes(square, hole)
+	var pieces := SurfaceLayer.cut_holes(square, hole)
 	var area := 0.0
 	var covers_middle := false
 	var covers_corner := false

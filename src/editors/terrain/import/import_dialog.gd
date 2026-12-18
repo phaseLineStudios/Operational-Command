@@ -1,14 +1,15 @@
 class_name TerrainImportDialog
 extends RefCounted
 ## File > Import Real Terrain: pick an area on the relief map (or search a place), size it within
-## the terrain limits, then download heights and OpenStreetMap features and open the result as a
-## new, unsaved terrain.
+## the terrain limits, then download heights, land cover and OpenStreetMap features and open the
+## result as a new, unsaved terrain.
 
 const WINDOW := preload("res://ui/controls/oc_menu_window.tscn")
 ## Credits shown while picking, as the data's licences ask.
 const CREDITS := (
 	"Map and features: (c) OpenStreetMap contributors, ODbL. Heights: AWS Terrain Tiles (Mapzen,"
-	+ " USGS, SRTM and others). OpenStreetMap is today's map: check it against the period."
+	+ " USGS, SRTM and others). Vegetation: ESA WorldCover 2021, CC BY 4.0. Both maps show today:"
+	+ " check them against the period."
 )
 
 var _editor: TerrainEditor
@@ -163,21 +164,34 @@ func _import() -> void:
 	_progress.max_value = urls.size()
 	_progress.value = 0
 	_status.text = "Downloading heights..."
+	var what := {"text": "heights"}
 	var count := func(done: int, total: int) -> void:
+		_progress.max_value = total
 		_progress.value = done
-		_status.text = "Downloading heights: %d of %d tiles..." % [done, total]
+		_status.text = "Downloading %s: %d of %d tiles..." % [what["text"], done, total]
 	_fetch.fetched.connect(count)
 	var bodies := await _fetch.many(urls)
 	if not is_instance_valid(_window):
 		return
-	_fetch.fetched.disconnect(count)
 	var tiles: Dictionary[Vector2i, Image] = {}
 	for i in keys.size():
 		var img := Image.new()
 		if bodies[i].is_empty() or img.load_png_from_buffer(bodies[i]) != OK:
+			_fetch.fetched.disconnect(count)
 			_fail("Heights could not be downloaded: %s" % _fetch.last_error)
 			return
 		tiles[keys[i]] = img
+	what["text"] = "land cover"
+	_progress.value = 0
+	_status.text = "Downloading land cover..."
+	var land_cover := LandCover.new()
+	var cover := await land_cover.download(_fetch, area)
+	if not is_instance_valid(_window):
+		return
+	_fetch.fetched.disconnect(count)
+	if not cover:
+		_fail(land_cover.error)
+		return
 	# the map server does not say how much is coming: a moving bar and the megabytes so far
 	_progress.indeterminate = true
 	_show_received()
@@ -196,14 +210,14 @@ func _import() -> void:
 		return
 	_status.text = "Building the terrain..."
 	await _editor.get_tree().process_frame  # let the message show before the work
-	var data := area.build(_name.text.strip_edges(), tiles, osm)
+	var data := area.build(_name.text.strip_edges(), tiles, osm, cover)
 	_editor.shell.open_document(EditorDocument.new("terrains", data))
 	_close()
 
 
 func _show_received() -> void:
 	_status.text = (
-		"Downloading roads, rivers, forests, towns and buildings (this can take a minute): %.1f MB"
+		"Downloading roads, rivers, towns and buildings (this can take a minute): %.1f MB"
 		% (_fetch.received_bytes() / 1048576.0)
 	)
 

@@ -21,8 +21,10 @@ class Group:
 	var brush: TerrainBrush
 	## Merged outlines (filled and stroked).
 	var outlines: Array[PackedVector2Array] = []
-	## Holes left inside merged outlines (stroked only).
+	## Holes left inside merged outlines (stroked).
 	var holes: Array[PackedVector2Array] = []
+	## The outlines cut around their holes (filled): a filled polygon cannot have holes.
+	var fills: Array[PackedVector2Array] = []
 
 
 var _groups: Array[Group] = []
@@ -87,6 +89,47 @@ static func union(polygons: Array[PackedVector2Array]) -> Array[Array]:
 	return [outlines, holes]
 
 
+## [param outlines] with [param holes] cut out. A surface has no holes, so a piece around a hole
+## is split in two through it.
+static func cut_holes(
+	outlines: Array[PackedVector2Array], holes: Array[PackedVector2Array]
+) -> Array[PackedVector2Array]:
+	var pieces := outlines
+	for hole in holes:
+		var box := Rect2(hole[0], Vector2.ZERO)
+		for p in hole:
+			box = box.expand(p)
+		var cut: Array[PackedVector2Array] = []
+		for piece in pieces:
+			var around := Rect2(piece[0], Vector2.ZERO)
+			for p in piece:
+				around = around.expand(p)
+			if not around.intersects(box):
+				cut.append(piece)
+				continue
+			# halves to the left and right of the hole's middle, so neither encloses the hole
+			around = around.grow(1.0)
+			var x := box.get_center().x
+			for half: Rect2 in [
+				Rect2(around.position, Vector2(x - around.position.x, around.size.y)),
+				Rect2(Vector2(x, around.position.y), Vector2(around.end.x - x, around.size.y)),
+			]:
+				var rect := PackedVector2Array(
+					[
+						half.position,
+						Vector2(half.end.x, half.position.y),
+						half.end,
+						Vector2(half.position.x, half.end.y)
+					]
+				)
+				for part in Geometry2D.intersect_polygons(piece, rect):
+					for left in Geometry2D.clip_polygons(part, hole):
+						if not Geometry2D.is_polygon_clockwise(left):
+							cut.append(left)
+		pieces = cut
+	return pieces
+
+
 func _rebuild() -> void:
 	_groups.clear()
 	if model == null:
@@ -104,6 +147,7 @@ func _rebuild() -> void:
 		g.brush = brush
 		g.outlines.assign(parts[0])
 		g.holes.assign(parts[1])
+		g.fills = cut_holes(g.outlines, g.holes) if not g.holes.is_empty() else g.outlines
 		_groups.append(g)
 	_groups.sort_custom(func(a: Group, b: Group) -> bool: return a.brush.z_index < b.brush.z_index)
 
@@ -118,7 +162,7 @@ func _draw() -> void:
 	for g in _groups:
 		var b := g.brush
 		var tex: Texture2D = b.symbol if b.draw_mode == TerrainBrush.DrawMode.SYMBOL_TILED else null
-		for poly in g.outlines:
+		for poly in g.fills:
 			if Geometry2D.triangulate_polygon(poly).is_empty():
 				continue
 			if b.fill_color.a > 0.0 and b.fill_screen > 0.0:
