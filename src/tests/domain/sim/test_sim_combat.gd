@@ -266,6 +266,10 @@ func test_miles_hits_count_only_between_miles_units_and_hurt_nobody() -> void:
 	assert_float(d.equipment).is_equal(1.0)
 	assert_int(a.ammo[Ammo.Type.TANK_GUN]).is_equal(160)
 	assert_array(killed).contains_exactly([d])
+	assert_int(Casualties.apply(w, d, 3, SimEvents.Cause.DIRECT_FIRE, a)).is_equal(0)
+	var tiger := fx.add(w, Fixture.tanks(), Vector2(150, 1500))  # live rounds still hit it
+	assert_int(Casualties.apply(w, d, 3, SimEvents.Cause.DIRECT_FIRE, tiger)).is_equal(3)
+	d.strength = 36.0
 	d.miles_loss = 0.0  # the umpire's reset
 	assert_bool(d.is_active()).is_true()
 	a.miles = false  # live rounds hurt units with MILES too

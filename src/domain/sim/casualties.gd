@@ -15,7 +15,7 @@ const EQUIPMENT_PER_LOSS := 0.01
 static func apply(
 	world: SimWorld, u: SimUnit, n: int, cause: SimEvents.Cause, source: SimUnit = null
 ) -> int:
-	if n <= 0 or not u.is_active():
+	if n <= 0 or not u.is_alive() or (u.miles_out() and source and source.miles):
 		return 0
 	if source and source.miles:
 		return _miles_hit(world, u, n, source)

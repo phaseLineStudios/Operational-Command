@@ -25,14 +25,16 @@ func tick(world: SimWorld, _dt: float) -> void:
 			_seen[obs] = {}
 		var seen: Dictionary = _seen[obs]
 		for t: SimUnit in seen.keys():
-			if not obs.is_active() or not t.is_active():
+			if not obs.is_active() or not t.is_alive():
 				_lose(world, obs, t)
 		if not obs.is_active():
 			continue
 		# Each observer gets its full check on its own tick, so the work is spread out.
 		var full := refresh or (world.ticks + i) % full_ticks == 0
 		var my_turn := (world.ticks + i) % MOVED_CHECK_TICKS == 0
-		for t in world.enemies_of(obs):
+		for t in world.units:
+			if t.side == obs.side or not t.is_alive():
+				continue
 			if full or (my_turn and _moved_recently(obs, t)):
 				var now := world.los.can_see(obs, t)
 				if now and not seen.has(t):

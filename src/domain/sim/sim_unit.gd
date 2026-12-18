@@ -131,7 +131,13 @@ func to_state() -> UnitState:
 
 ## Still fighting: not destroyed, not surrendered and not put out by MILES.
 func is_active() -> bool:
-	return strength > 0.0 and not surrendered and not miles_out()
+	return is_alive() and not miles_out()
+
+
+## Not destroyed and not surrendered; a unit put out by MILES is still alive, and live
+## rounds can still hit it.
+func is_alive() -> bool:
+	return strength > 0.0 and not surrendered
 
 
 ## Put out of the exercise by MILES hits (an umpire can reset it).

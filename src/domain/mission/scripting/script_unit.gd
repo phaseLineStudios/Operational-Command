@@ -13,7 +13,8 @@ const FIELDS: Dictionary[String, Array] = {
 	"position": ["Where it is.", "Position"],
 	"grid": ["Its 6-digit grid reference.", "text"],
 	"strength": ["Soldiers or vehicles left.", "number"],
-	"isDestroyed": ["True once it is destroyed or has surrendered.", "true/false"],
+	"isDestroyed":
+	["True once it is destroyed, has surrendered or is out of the exercise (MILES).", "true/false"],
 	"inCombat": ["True while it sees an enemy.", "true/false"],
 	"morale": ['"steady", "shaken" or "broken".', "text"],
 	"fuel": ["Fuel left, in percent.", "number"],

@@ -164,7 +164,8 @@ func _pick_target(world: SimWorld, a: SimUnit) -> SimUnit:
 	var best_d := INF
 	for d in world.spotting.targets_of(a):
 		var dist := a.position_m.distance_to(d.position_m)
-		if dist <= reach and dist < best_d and d.is_active() and may_fire_at(world, a, d):
+		var hittable := d.is_active() or (d.is_alive() and not a.miles)  # live rounds hit MILES-out
+		if dist <= reach and dist < best_d and hittable and may_fire_at(world, a, d):
 			best = d
 			best_d = dist
 	return best
@@ -207,7 +208,7 @@ func _pick_ammo(world: SimWorld, a: SimUnit, d: SimUnit) -> Vector2i:
 
 # Armour damage from the ammunition actually fired; rifles (NONE) and soft rounds do none.
 func _damage_vehicles(world: SimWorld, a: SimUnit, d: SimUnit, hit: float, ammo: Ammo.Type) -> void:
-	if not d.is_active() or not d.is_vehicle() or ammo == Ammo.Type.NONE or a.miles:
+	if not d.is_alive() or not d.is_vehicle() or ammo == Ammo.Type.NONE or a.miles:
 		return
 	var e := world.ammo_table.effect(ammo)
 	if not e.anti_vehicle or e.vehicle_damage <= 0.0:

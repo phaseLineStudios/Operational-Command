@@ -122,7 +122,7 @@ func _blast(world: SimWorld, m: FireMission, at: Vector2) -> void:
 	var vehicle := world.ammo_table.effect(m.ammo).vehicle_damage * 0.01
 	for u in world.units:
 		var d := u.position_m.distance_to(at)
-		if not u.is_active() or d > BLAST_RADIUS_M:
+		if not u.is_alive() or d > BLAST_RADIUS_M:
 			continue
 		var falloff := 1.0 - d / BLAST_RADIUS_M
 		var brush := world.terrain.area_brush_at(u.position_m)
