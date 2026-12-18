@@ -22,7 +22,8 @@ const _VOICE_FILES: Dictionary[Voice, String] = {
 	Voice.RYAN_MEDIUM: _VOICES + "/medium-en-us/ryan/en_US-ryan-medium.onnx",
 	Voice.NORMAN_MEDIUM: _VOICES + "/medium-en-us/norman/en_US-norman-medium.onnx",
 }
-## Voices scripts ask for by name ([code]radio(text, {voice: "norman"})[/code]).
+## Voices scripts ask for by name ([code]radio(text, {voice: "norman"})[/code]); the names
+## are [constant RadioMessage.VOICES].
 const VOICE_NAMES: Dictionary[String, Voice] = {
 	"ryan": Voice.RYAN_HIGH,
 	"norman": Voice.NORMAN_MEDIUM,

@@ -53,3 +53,7 @@ func test_the_microphone_keeps_running_while_the_game_is_paused() -> void:
 	get_tree().paused = true
 	assert_bool(SpeechToText.can_process()).is_true()
 	get_tree().paused = false
+
+
+func test_every_voice_scripts_name_has_a_model() -> void:
+	assert_array(TextToSpeechService.VOICE_NAMES.keys()).contains_exactly(RadioMessage.VOICES)

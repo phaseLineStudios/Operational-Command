@@ -88,3 +88,13 @@ func test_a_missing_sound_is_a_mistake() -> void:
 	w.start()
 	_play(m, 0.5)
 	assert_str(" ".join(failed)).contains("no sound named")
+
+
+func test_an_unknown_voice_is_a_mistake() -> void:
+	_trigger("go", "", 'radio("Hello", {voice: "nroman"})')
+	var m := _mission()
+	var failed: Array[String] = []
+	m.triggers.script_failed.connect(func(_l: String, msg: String) -> void: failed.append(msg))
+	w.start()
+	_play(m, 0.5)
+	assert_str(" ".join(failed)).contains('no voice named "nroman"')

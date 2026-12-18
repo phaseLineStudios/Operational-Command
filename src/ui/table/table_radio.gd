@@ -41,6 +41,7 @@ var _target := 1.0
 var _fade_s := 0.0
 var _bus := -1
 var _noise_db := 0.0
+var _static_db := 0.0  # the static's volume from the settings, before any jamming
 
 
 func _ready() -> void:
@@ -57,8 +58,9 @@ func _ready() -> void:
 ## Take the static level from [param cfg].
 func apply_settings(cfg: ConfigFile) -> void:
 	var pct: float = SettingsFile.value(cfg, "audio/radio_static")
+	_static_db = _noise_db + linear_to_db(maxf(pct / 100.0, 0.0001))
 	if noise:
-		noise.volume_db = _noise_db + linear_to_db(maxf(pct / 100.0, 0.0001))
+		noise.volume_db = _static_db + (JAM_DB if _net and _net.is_jammed() else 0.0)
 
 
 ## Put the radio on [param net]: speech recognition learns its words, unit voices start.
@@ -138,13 +140,11 @@ func _end_transmission() -> void:
 
 # Jamming: loud static over the net until it clears.
 func _on_jamming(on: bool) -> void:
+	noise.volume_db = _static_db + (JAM_DB if on else 0.0)
 	if on:
-		noise.volume_db += JAM_DB
 		noise.play()
-	else:
-		noise.volume_db -= JAM_DB
-		if not (_net and _net.on_air):
-			noise.stop()
+	elif not (_net and _net.on_air):
+		noise.stop()
 
 
 func _on_partial(text: String) -> void:
