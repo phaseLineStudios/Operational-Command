@@ -4,8 +4,8 @@ const DIR := "res://data/terrains"
 const BRUSH_DIR := "res://assets/terrain_brushes"
 
 
-func _load(file: String) -> TerrainData:
-	var result := DataFile.read("%s/%s" % [DIR, file], TerrainData.migrator())
+func _load(file: String, dir := DIR) -> TerrainData:
+	var result := DataFile.read("%s/%s" % [dir, file], TerrainData.migrator())
 	assert_str(result.error).is_empty()
 	var terrain := TerrainData.from_dict(result.reader)
 	assert_array(result.reader.issues).is_empty()
@@ -73,7 +73,7 @@ func test_every_brush_loads_with_its_values() -> void:
 
 
 func test_point_rotation_is_kept() -> void:
-	var t := _load("wildflecken_training_area.json")
+	var t := _load("wildflecken_training_area.json", "res://tests/data/legacy")
 	var rotated := t.points.filter(func(p: TerrainPoint) -> bool: return p.rot != 0.0)
 	assert_int(rotated.size()).is_greater(0)
 

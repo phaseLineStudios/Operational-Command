@@ -254,7 +254,7 @@ func test_survey_matches_looking_up_each_cell() -> void:
 
 
 func test_water_crossings_match_sampling_every_road() -> void:
-	for id: String in ["fulda_gap", "rhine_bridge", "wildflecken_training_area"]:
+	for id: String in ["fulda_gap", "rhine_bridge", "wildflecken_sinn_valley"]:
 		var model := TerrainModel.new(
 			Content.fresh("terrains", id) as TerrainData, Content.all_brushes()
 		)

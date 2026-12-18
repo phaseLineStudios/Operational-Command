@@ -1055,7 +1055,7 @@
   },
   "preview_path": "res://assets/textures/scenarios/nato_crested_cap.png",
   "scenario_order": 0,
-  "terrain_id": "wildflecken_training_area",
+  "terrain_id": "wildflecken_sinn_valley",
   "title": "Crested Cap Checkride",
   "units": {
     "ammo_pools": {
