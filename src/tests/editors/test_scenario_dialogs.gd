@@ -243,3 +243,16 @@ func test_briefing_has_every_smeac_paragraph() -> void:
 func test_a_new_faction_gets_a_free_id() -> void:
 	assert_str(FactionDialog.id_for("Polish Army!")).is_equal("polish_army")
 	assert_str(FactionDialog.id_for("US Army")).is_equal("us_army_2")
+
+
+func test_a_units_voice_is_picked_from_the_list() -> void:
+	var u := PlacedUnit.new()
+	var form: PropertyForm = auto_free(PropertyForm.new())
+	form.build(u, ["voice"])
+	var pick := form.get_child(1) as OptionButton
+	assert_str(pick.get_item_text(0)).is_equal("Automatic")
+	assert_int(pick.item_count).is_equal(RadioVoices.ids().size() + 1)
+	pick.select(2)
+	form.apply(u)
+	assert_str(u.voice).is_equal(RadioVoices.ids()[1])
+	assert_str(PlacedUnit.from_dict(DictReader.new(u.to_dict())).voice).is_equal(u.voice)

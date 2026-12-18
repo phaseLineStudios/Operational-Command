@@ -67,6 +67,11 @@ func attach(player: AudioStreamPlayer3D) -> bool:
 	if _piper == null:
 		error.emit("Piper did not start.")
 		return false
+	# Start the other models now: loading one takes seconds, too long for a unit's first call.
+	for v in RadioVoices.all():
+		var model := _MODELS + str(v.get("model", ""))
+		if not _pipers.has(model):
+			_start(model)
 	set_process(true)
 	return true
 
