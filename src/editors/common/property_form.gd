@@ -16,6 +16,8 @@ const LABEL_WIDTH := 220
 var script_setup := Callable()
 ## Hover text per property, over the help in [FieldTexts].
 var tooltips: Dictionary[String, String] = {}
+## Words a text property may take, picked from a list (e.g. weapon ids); set before building.
+var choices: Dictionary[String, PackedStringArray] = {}
 var _read: Dictionary[String, Callable] = {}
 
 
@@ -100,6 +102,8 @@ func _field(info: Dictionary, current: Variant, is_script: bool) -> Control:
 			return _enum(prop, hint_string, current)
 		TYPE_STRING when hint == PROPERTY_HINT_ENUM:
 			return _choice(prop, hint_string.split(","), str(current))
+		TYPE_STRING when choices.has(prop):
+			return _choice(prop, choices[prop], str(current))
 		TYPE_INT, TYPE_FLOAT:
 			var spin := _spin(hint_string if hint == PROPERTY_HINT_RANGE else "", type == TYPE_INT)
 			spin.value = current
@@ -204,7 +208,8 @@ func _choice(prop: String, words: PackedStringArray, current: String) -> OptionB
 		option.set_item_metadata(option.item_count - 1, w)
 	option.select(maxi(words.find(current), 0))
 	_notify(option.item_selected, prop)
-	_read[prop] = func() -> String: return str(option.get_selected_metadata())
+	_read[prop] = func() -> String:
+		return str(option.get_selected_metadata()) if option.selected >= 0 else ""
 	return option
 
 

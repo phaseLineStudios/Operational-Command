@@ -10,6 +10,8 @@ signal changed
 var items: Array[Resource] = []
 ## Optional picture beside each item: takes the item, returns a [Texture2D] or null.
 var icon_of := Callable()
+## Passed to each item's form: words a text property may take ([member PropertyForm.choices]).
+var choices: Dictionary[String, PackedStringArray] = {}
 var _host: Control
 var _make: Callable
 var _title_of: Callable
@@ -92,6 +94,7 @@ func _open(r: Resource, is_new: bool) -> void:
 			return true
 	)
 	dialog.form.script_setup = _script_setup
+	dialog.form.choices = choices
 	dialog.form.build(r, _props, _scripts)
 	dialog.show()
 

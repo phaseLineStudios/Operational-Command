@@ -23,6 +23,8 @@ var save_to := ""
 ## Each content kind (its folder under [member data_dir]) -> [its migrator, its builder].
 var _kinds: Dictionary[String, Array] = {
 	"units": [UnitData.migrator, UnitData.from_dict],
+	"vehicles": [VehicleData.migrator, VehicleData.from_dict],
+	"weapons": [WeaponData.migrator, WeaponData.from_dict],
 	"unit_categories": [UnitCategory.migrator, UnitCategory.from_dict],
 	"campaigns": [CampaignData.migrator, CampaignData.from_dict],
 	"scenarios": [ScenarioData.migrator, ScenarioData.from_dict],
@@ -54,6 +56,32 @@ func all_units() -> Array[UnitData]:
 	var out: Array[UnitData] = []
 	out.assign(_all("units"))
 	out.sort_custom(func(a: UnitData, b: UnitData) -> bool: return a.title < b.title)
+	return out
+
+
+## The vehicle type [param id], or null.
+func vehicle(id: String) -> VehicleData:
+	return _fetch("vehicles", id)
+
+
+## Every vehicle type, sorted by title.
+func all_vehicles() -> Array[VehicleData]:
+	var out: Array[VehicleData] = []
+	out.assign(_all("vehicles"))
+	out.sort_custom(func(a: VehicleData, b: VehicleData) -> bool: return a.title < b.title)
+	return out
+
+
+## The weapon type [param id], or null.
+func weapon(id: String) -> WeaponData:
+	return _fetch("weapons", id)
+
+
+## Every weapon type, sorted by title.
+func all_weapons() -> Array[WeaponData]:
+	var out: Array[WeaponData] = []
+	out.assign(_all("weapons"))
+	out.sort_custom(func(a: WeaponData, b: WeaponData) -> bool: return a.title < b.title)
 	return out
 
 

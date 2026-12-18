@@ -40,6 +40,8 @@ func _build_editor_menu() -> void:
 		"Campaign Editor": Session.Screen.CAMPAIGN_EDITOR,
 		"Scenario Editor": Session.Screen.SCENARIO_EDITOR,
 		"Unit Editor": Session.Screen.UNIT_EDITOR,
+		"Vehicle Editor": Session.Screen.VEHICLE_EDITOR,
+		"Weapon Editor": Session.Screen.WEAPON_EDITOR,
 		"Terrain Editor": Session.Screen.TERRAIN_EDITOR,
 	}
 	for title in editors:

@@ -21,6 +21,8 @@ enum Screen {
 	SCENARIO_EDITOR,
 	UNIT_EDITOR,
 	CAMPAIGN_EDITOR,
+	VEHICLE_EDITOR,
+	WEAPON_EDITOR,
 }
 
 const SCENES: Dictionary[Screen, String] = {
@@ -38,6 +40,8 @@ const SCENES: Dictionary[Screen, String] = {
 	Screen.SCENARIO_EDITOR: "res://editors/scenario/scenario_editor.tscn",
 	Screen.UNIT_EDITOR: "res://editors/unit/unit_editor.tscn",
 	Screen.CAMPAIGN_EDITOR: "res://editors/campaign/campaign_editor.tscn",
+	Screen.VEHICLE_EDITOR: "res://editors/library/vehicle_editor.tscn",
+	Screen.WEAPON_EDITOR: "res://editors/library/weapon_editor.tscn",
 }
 
 var saves := SaveStore.new()
