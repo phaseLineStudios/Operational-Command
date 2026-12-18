@@ -70,14 +70,6 @@ const FEATURE_NAME_SIZE := 30
 const NAMED_LAKE_M2 := 20000.0
 ## Smallest building side drawn, in metres, so sheds still show.
 const MIN_BUILDING_M := 4.0
-## Drawn width of road lines (others use their brush's width).
-const LINE_WIDTH_PX := {
-	"divided_highway": 14.0,
-	"primary_road": 10.0,
-	"secondary_road": 4.0,
-	"loose_surface_road": 3.0,
-	"trail": 1.5,
-}
 ## Points closer to a straight run than this are dropped, in metres.
 const SIMPLIFY_M := 2.0
 
@@ -164,7 +156,8 @@ static func add_to(data: TerrainData, osm: Dictionary, area: TerrainImport) -> v
 				line.id = data.lines.size() + 1
 				line.brush_id = brush
 				line.points = part
-				line.width_px = LINE_WIDTH_PX.get(brush, 0.0)
+				var b := Content.brush(brush)
+				line.width_px = b.line_width_px if b else 0.0
 				data.lines.append(line)
 
 

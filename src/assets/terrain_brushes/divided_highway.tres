@@ -9,6 +9,7 @@ legend_group = 1
 feature_type = 0
 z_index = 3
 stroke_color = Color(0.55, 0.2, 0.19, 1)
+line_width_px = 14.0
 stroke_width_px = 1.2
 fill_color = Color(0.99, 0.98, 0.95, 1)
 centre_color = Color(0, 0, 0, 0)

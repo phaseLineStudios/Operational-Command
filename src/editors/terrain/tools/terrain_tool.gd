@@ -86,6 +86,25 @@ static func slider(
 	return s
 
 
+## A row of buttons in [param box], one per name in [param names], [param current] pressed;
+## [param picked] gets the index of the one pressed.
+static func mode_bar(box: Container, names: Array[String], current: int, picked: Callable) -> void:
+	EditorShell.section(box, "Mode")
+	var row := HFlowContainer.new()
+	var group := ButtonGroup.new()
+	for i in names.size():
+		var b := Button.new()
+		b.text = names[i]
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = i == current
+		b.focus_mode = Control.FOCUS_NONE
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(picked.bind(i))
+		row.add_child(b)
+	box.add_child(row)
+
+
 ## A list of the brushes of [param type] in [param box]; [param picked] gets the brush id.
 static func brush_list(
 	box: Container,

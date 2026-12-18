@@ -42,7 +42,10 @@ func _rebuild() -> void:
 		return
 	for p in model.data.points:
 		var brush := model.find_brush(p.brush_id)
-		var shows := brush and (brush.symbol or brush.label_elevation or brush.point_label != "")
+		var shows := (
+			brush
+			and (brush.symbol or brush.label_elevation or brush.point_label != "" or p.label != "")
+		)
 		if not shows or not model.contains(p.pos):
 			continue
 		var item := Item.new()
@@ -79,11 +82,13 @@ func _add_spot_heights() -> void:
 		marked.add(pos)
 
 
-## The lines of text beside a point of [param brush] on ground [param ground_m] high.
-static func label_lines(brush: TerrainBrush, ground_m: float) -> PackedStringArray:
+## The lines of text beside a point of [param brush] on ground [param ground_m] high;
+## [param own] is the point's own label, in place of the brush's.
+static func label_lines(brush: TerrainBrush, ground_m: float, own := "") -> PackedStringArray:
 	var out: PackedStringArray = []
-	if brush.point_label != "":
-		out.append(brush.point_label)
+	var name := own if own != "" else brush.point_label
+	if name != "":
+		out.append(name)
 	if brush.label_elevation:
 		out.append(brush.label_format % roundi(ground_m + brush.height_m))
 		if brush.height_m > 0.0:
@@ -106,7 +111,7 @@ func _draw_text() -> void:
 	var font := get_theme_default_font()
 	for it in _items:
 		var b := it.brush
-		var lines := label_lines(b, model.elevation_m_at(it.point.pos))
+		var lines := label_lines(b, model.elevation_m_at(it.point.pos), it.point.label)
 		var fs := roundi(label_size * b.label_scale)
 		var size := it.point.footprint(b.symbol_size_m)
 		var at := it.point.pos + Vector2(size.x * 0.6, font.get_ascent(fs) * 0.4)

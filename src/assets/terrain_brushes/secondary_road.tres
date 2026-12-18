@@ -10,6 +10,7 @@ feature_type = 0
 draw_mode = 0
 z_index = 1
 stroke_color = Color(0.55, 0.2, 0.19, 1)
+line_width_px = 4.0
 stroke_width_px = 0.5
 dash_px = 8.0
 gap_px = 6.0

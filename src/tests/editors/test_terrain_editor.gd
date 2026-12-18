@@ -45,7 +45,7 @@ func _area_brush() -> String:
 
 
 func test_draws_an_area_with_undo_and_redo() -> void:
-	var tool := _editor.tools[1] as PolylineTool
+	var tool := _editor.tools[2] as PolylineTool
 	_editor.select(tool)
 	tool.brush_id = _area_brush()
 	for p: Vector2 in [Vector2(100, 100), Vector2(400, 100), Vector2(400, 400)]:
@@ -62,7 +62,7 @@ func test_draws_an_area_with_undo_and_redo() -> void:
 
 
 func test_an_area_with_too_few_points_is_dropped() -> void:
-	var tool := _editor.tools[1] as PolylineTool
+	var tool := _editor.tools[2] as PolylineTool
 	_editor.select(tool)
 	tool.brush_id = _area_brush()
 	_click(tool, Vector2(100, 100))
@@ -72,7 +72,7 @@ func test_an_area_with_too_few_points_is_dropped() -> void:
 
 
 func test_dragging_a_point_is_one_undo_step() -> void:
-	var tool := _editor.tools[4] as LabelTool
+	var tool := _editor.tools[5] as LabelTool
 	_editor.select(tool)
 	_click(tool, Vector2(500, 500))
 	_click(tool, Vector2(500, 500), false)
@@ -88,7 +88,7 @@ func test_dragging_a_point_is_one_undo_step() -> void:
 
 
 func test_elevation_stroke_raises_and_undoes() -> void:
-	var tool := _editor.tools[0] as ElevationTool
+	var tool := _editor.tools[1] as ElevationTool
 	_editor.select(tool)
 	var centre := Vector2(1000, 1000)
 	var before := _editor.model.elevation_m_at(centre)
@@ -100,7 +100,7 @@ func test_elevation_stroke_raises_and_undoes() -> void:
 
 
 func test_save_as_writes_and_reopens() -> void:
-	var tool := _editor.tools[3] as PointTool
+	var tool := _editor.tools[4] as PointTool
 	for id: String in _editor.brushes:
 		if _editor.brushes[id].feature_type == TerrainBrush.FeatureType.POINT:
 			tool.brush_id = id
@@ -140,7 +140,7 @@ func test_unsaved_changes_ask_before_going_on() -> void:
 
 
 func test_dragging_an_area_point_undoes_to_where_it_was() -> void:
-	var tool := _editor.tools[1] as PolylineTool
+	var tool := _editor.tools[2] as PolylineTool
 	_editor.select(tool)
 	tool.brush_id = _area_brush()
 	for p: Vector2 in [Vector2(100, 100), Vector2(900, 100), Vector2(900, 900)]:
@@ -175,11 +175,129 @@ func test_settings_refuse_a_shape_out_of_bounds() -> void:
 	assert_str(TerrainData.shape_problem(20000, 10000)).is_empty()
 	assert_str(TerrainData.shape_problem(3000, 1400)).contains("twice")
 	assert_str(TerrainData.shape_problem(21000, 15000)).contains("20000")
-	_editor.call("_open_settings", true)
-	var fields: Dictionary = _editor.get("_fields")
-	var ok: Button = (_editor.get("_settings") as Node).get_node("%OkButton")
+	_editor.settings.open(true)
+	var fields := _editor.settings.fields
+	var ok: Button = _editor.settings.window.get_node("%OkButton")
 	(fields["width_m"] as SpinBox).value = 8000
 	(fields["height_m"] as SpinBox).value = 2000
 	assert_bool(ok.disabled).is_true()
 	(fields["height_m"] as SpinBox).value = 4000
 	assert_bool(ok.disabled).is_false()
+
+
+func _drag(tool: TerrainTool, path: Array[Vector2]) -> void:
+	_click(tool, path[0])
+	for p: Vector2 in path.slice(1):
+		var move := InputEventMouseMotion.new()
+		move.button_mask = MOUSE_BUTTON_MASK_LEFT
+		tool.mouse(move, p)
+	_click(tool, path[-1], false)
+
+
+func _point_brush() -> String:
+	return "building"
+
+
+func test_freehand_and_rectangle_areas_are_one_step_each() -> void:
+	var tool := _editor.tools[2] as PolylineTool
+	_editor.select(tool)
+	tool.brush_id = _area_brush()
+	tool.mode = PolylineTool.Mode.FREEHAND
+	var stroke: Array[Vector2] = []
+	for i in 40:  # round a circle of 300 m
+		stroke.append(Vector2(1000, 1000) + Vector2.from_angle(TAU * i / 40) * 300)
+	_drag(tool, stroke)
+	assert_int(_editor.data.surfaces.size()).is_equal(1)
+	assert_int(_editor.data.surfaces[0].points.size()).is_greater(4)
+	tool.mode = PolylineTool.Mode.RECTANGLE
+	_drag(tool, [Vector2(200, 1400), Vector2(800, 1800)])
+	assert_int(_editor.data.surfaces.size()).is_equal(2)
+	var box := _editor.data.surfaces[1].points
+	assert_array(Array(box)).contains_exactly(
+		[Vector2(200, 1400), Vector2(800, 1400), Vector2(800, 1800), Vector2(200, 1800)]
+	)
+	_editor.doc.history.undo()
+	_editor.doc.history.undo()
+	assert_array(_editor.data.surfaces).is_empty()
+
+
+func test_a_click_on_a_side_inserts_a_point() -> void:
+	var tool := _editor.tools[3] as PolylineTool
+	_editor.select(tool)
+	tool.brush_id = "primary_road"
+	for p: Vector2 in [Vector2(100, 1000), Vector2(1900, 1000)]:
+		_click(tool, p)
+		_click(tool, p, false)
+	_click(tool, Vector2(1000, 1000))
+	_click(tool, Vector2(1000, 1000), false)
+	assert_array(Array(_editor.data.lines[0].points)).is_equal(
+		[Vector2(100, 1000), Vector2(1000, 1000), Vector2(1900, 1000)]
+	)
+	assert_float(tool.width_for("primary_road")).is_equal(10.0)
+
+
+func test_scatter_keeps_its_spacing_and_undoes_in_one_step() -> void:
+	var tool := _editor.tools[4] as PointTool
+	_editor.select(tool)
+	tool.brush_id = _point_brush()
+	tool.mode = PointTool.Mode.SCATTER
+	tool.radius_m = 200
+	tool.spacing_m = 40
+	_drag(tool, [Vector2(1000, 1000), Vector2(1100, 1000), Vector2(1200, 1000)])
+	var points := _editor.data.points
+	assert_int(points.size()).is_greater(3)
+	for a in points:
+		for b in points:
+			if a != b:
+				assert_float(a.pos.distance_to(b.pos)).is_greater_equal(40.0)
+	_editor.doc.history.undo()
+	assert_array(_editor.data.points).is_empty()
+
+
+func test_points_along_a_path_follow_its_turns() -> void:
+	var spots := PointTool.along(
+		PackedVector2Array([Vector2(0, 0), Vector2(100, 0), Vector2(100, 100)]), 50.0
+	)
+	(
+		assert_array(spots)
+		. is_equal(
+			[
+				Vector3(0, 0, 0),
+				Vector3(50, 0, 0),
+				Vector3(100, 0, 0),
+				Vector3(100, 50, 90),
+				Vector3(100, 100, 90),
+			]
+		)
+	)
+
+
+func test_select_moves_changes_and_deletes_with_undo() -> void:
+	var place := _editor.tools[4] as PointTool
+	_editor.select(place)
+	place.brush_id = _point_brush()
+	for p: Vector2 in [Vector2(500, 500), Vector2(1500, 1500)]:
+		_click(place, p)
+		_click(place, p, false)
+	var tool := _editor.tools[0] as TerrainSelectTool
+	_editor.select(tool)
+	_drag(tool, [Vector2(500, 500), Vector2(700, 600)])
+	assert_vector(_editor.data.points[0].pos).is_equal(Vector2(700, 600))
+	tool.change_picked("Change label", _labelled(tool.picked[0] as TerrainPoint, "Kirche"))
+	assert_str(_editor.data.points[0].label).is_equal("Kirche")
+	_editor.doc.history.undo()
+	_editor.doc.history.undo()
+	assert_vector(_editor.data.points[0].pos).is_equal(Vector2(500, 500))
+	assert_str(_editor.data.points[0].label).is_empty()
+	_drag(tool, [Vector2(100, 100), Vector2(1900, 1900)])  # a box round both
+	assert_int(tool.picked.size()).is_equal(2)
+	_key(tool, KEY_DELETE)
+	assert_array(_editor.data.points).is_empty()
+	_editor.doc.history.undo()
+	assert_int(_editor.data.points.size()).is_equal(2)
+
+
+func _labelled(p: TerrainPoint, text: String) -> TerrainPoint:
+	var out := TerrainSelectTool.copy_of(p) as TerrainPoint
+	out.label = text
+	return out

@@ -3,31 +3,6 @@ extends Control
 ## The terrain editor: paint elevation, draw areas and lines, place symbols and labels on a map,
 ## with undo / redo, terrain settings and the usual file handling (see [EditorShell]).
 
-## Terrain settings the form edits: property, label, and [min, max] (and a step) for numbers.
-const SETTINGS: Array[Array] = [
-	["name", "Name", []],
-	["width_m", "Width (m)", [TerrainData.MIN_SIDE_M, TerrainData.MAX_SIDE_M, 100]],
-	["height_m", "Height (m)", [TerrainData.MIN_SIDE_M, TerrainData.MAX_SIDE_M, 100]],
-	["grid_start_x", "Grid start X", [0, 999]],
-	["grid_start_y", "Grid start Y", [0, 999]],
-	["base_elevation_m", "Base elevation (m)", [-500, 5000]],
-	["contour_interval_m", "Contour interval (m)", [1, 100]],
-	["country", "Country", []],
-	["map_scale", "Map scale", []],
-	["edition", "Edition", []],
-	["series", "Series", []],
-	["sheet", "Sheet", []],
-	["latitude", "Latitude, top (deg N)", [-80, 84, 0.0001]],
-	["longitude", "Longitude, left (deg E)", [-180, 180, 0.0001]],
-	["grid_zone", "Grid zone", []],
-	["grid_square", "100 km square", []],
-	["gm_angle_mils", "G-M angle (mils, east +)", [-400, 400]],
-	["datum", "Datum", []],
-	["ellipsoid", "Ellipsoid", []],
-	["adjoining_sheets", "Adjoining sheets (NW..SE, 8, commas)", []],
-]
-const WINDOW := preload("res://ui/controls/oc_menu_window.tscn")
-
 ## The open document and the terrain in it.
 var doc: EditorDocument
 var data: TerrainData
@@ -36,14 +11,11 @@ var brushes: Dictionary[String, TerrainBrush] = {}
 var tools: Array[TerrainTool] = []
 ## The tool in use; null for none.
 var active: TerrainTool
+## The terrain settings and New Terrain form.
+var settings: TerrainSettings
 var _refresh_pending := false
 # Map layers a drag changed (redrawn alone); empty with a refresh pending: all of them.
 var _refresh_only: Array[StringName] = []
-var _settings: OCMenuWindow
-var _fields: Dictionary[String, Control] = {}
-var _creating := false
-# Under the settings form: what is wrong with the size, if anything.
-var _shape_note := Label.new()
 
 @onready var shell: EditorShell = $Shell
 @onready var view: EditorMapView = %MapView
@@ -59,6 +31,7 @@ func _ready() -> void:
 	Audio.stop_music()
 	brushes = Content.all_brushes()
 	tools = [
+		TerrainSelectTool.new(self),
 		ElevationTool.new(self),
 		PolylineTool.new(self, true),
 		PolylineTool.new(self, false),
@@ -85,7 +58,7 @@ func _ready() -> void:
 	_menu(%Edit as MenuButton, ["Terrain Settings", "Undo", "Redo"], _on_edit)
 	view.map_input.connect(_on_map_input)
 	view.draw_overlay.connect(_draw_tool)
-	_build_settings()
+	settings = TerrainSettings.new(self)
 	shell.opened.connect(_on_opened)
 	shell.open_document(EditorDocument.new("terrains", new_terrain({})))
 
@@ -105,13 +78,18 @@ func select(tool: TerrainTool) -> void:
 	if active:
 		active.deactivate()
 	active = tool
+	rebuild_options()
+	view.redraw_overlay()
+
+
+## Build the active tool's options and hints again (its state changed, e.g. a new selection).
+func rebuild_options() -> void:
 	for c in _options.get_children():
 		c.queue_free()
-	if tool:
-		tool.build_options(_options)
-	_hint.text = "   ".join(tool.hints) if tool else "MMB drag - Pan   Wheel - Zoom"
+	if active:
+		active.build_options(_options)
+	_hint.text = "   ".join(active.hints) if active else "MMB drag - Pan   Wheel - Zoom"
 	show_info()
-	view.redraw_overlay()
 
 
 ## Show the active tool's info.
@@ -143,10 +121,36 @@ func terrain_clamp(pos_m: Vector2) -> Vector2:
 
 ## Record [param action_name]: in [param list], [param before] becomes [param after] (matched by
 ## id; null [param before] adds, null [param after] deletes). [param done] when already made.
+## With [param merge] it joins a change of the same name right before it (a field being typed).
 func change_feature(
-	action_name: String, list: Array, before: Resource, after: Resource, done := false
+	action_name: String,
+	list: Array,
+	before: Resource,
+	after: Resource,
+	done := false,
+	merge := false
 ) -> void:
-	doc.act(action_name, _put.bind(list, before, after), _put.bind(list, after, before), done)
+	doc.act(
+		action_name, _put.bind(list, before, after), _put.bind(list, after, before), done, merge
+	)
+
+
+## Record many changes as one step: each of [param befores] becomes the [param afters] entry
+## at the same index (null adds or deletes, as in [method change_feature]); each feature goes
+## to the list of its kind ([method list_of]).
+func change_features(action_name: String, befores: Array, afters: Array, done := false) -> void:
+	doc.act(action_name, _put_all.bind(befores, afters), _put_all.bind(afters, befores), done)
+
+
+## The list of [member data] that features like [param f] live in.
+func list_of(f: Resource) -> Array:
+	if f is TerrainPoint:
+		return data.points
+	if f is TerrainLine:
+		return data.lines
+	if f is TerrainLabel:
+		return data.labels
+	return data.surfaces
 
 
 ## Redraw the map at the end of this frame (many changes in one frame redraw once). While a
@@ -179,6 +183,32 @@ func _put(list: Array, old: Resource, new: Resource) -> void:
 		list.append(new)
 	else:
 		list[at] = new
+
+
+# Every list once, whatever the number of changes (deleting thousands of buildings stays quick).
+func _put_all(olds: Array, news: Array) -> void:
+	var by_list := {}
+	for i in olds.size():
+		var any: Resource = olds[i] if olds[i] else news[i]
+		var list := list_of(any)
+		if not by_list.has(list):
+			by_list[list] = {}
+		var id: int = any.get("id")
+		by_list[list][id] = news[i]
+	for list: Array in by_list:
+		var swap: Dictionary = by_list[list]
+		var kept := []
+		for f: Resource in list:
+			var id: int = f.get("id")
+			if not swap.has(id):
+				kept.append(f)
+			elif swap[id]:
+				kept.append(swap[id])
+			swap.erase(id)
+		for id: int in swap:
+			if swap[id]:
+				kept.append(swap[id])
+		list.assign(kept)
 
 
 func _on_opened(p_doc: EditorDocument) -> void:
@@ -229,7 +259,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _on_file(id: int) -> void:
 	match id:
 		0:
-			shell.guard(_open_settings.bind(true))
+			shell.guard(settings.open.bind(true))
 		1:
 			shell.guard(TerrainImportDialog.open.bind(self))
 		2:
@@ -245,7 +275,7 @@ func _on_file(id: int) -> void:
 func _on_edit(id: int) -> void:
 	match id:
 		0:
-			_open_settings(false)
+			settings.open(false)
 		1:
 			doc.history.undo()
 		2:
@@ -257,111 +287,3 @@ static func _menu(button: MenuButton, items: Array[String], pressed: Callable) -
 	for i in items.size():
 		popup.add_item(items[i], i)
 	popup.id_pressed.connect(pressed)
-
-
-func _build_settings() -> void:
-	_settings = WINDOW.instantiate()
-	_settings.visible = false
-	add_child(_settings)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	(_settings.get_node("%Slot") as Control).add_child(grid)
-	for row in SETTINGS:
-		var label := Label.new()
-		label.text = row[1]
-		grid.add_child(label)
-		var limits: Array = row[2]
-		var field: Control
-		if limits.is_empty():
-			field = LineEdit.new()
-		else:
-			var spin := SpinBox.new()
-			spin.min_value = limits[0]
-			spin.max_value = limits[1]
-			if limits.size() > 2:
-				spin.step = limits[2]
-			field = spin
-		field.custom_minimum_size.x = 240
-		grid.add_child(field)
-		_fields[row[0]] = field
-	_shape_note.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
-	_shape_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(_settings.get_node("%Slot") as Control).add_child(_shape_note)
-	for key: String in ["width_m", "height_m"]:
-		(_fields[key] as SpinBox).value_changed.connect(_check_shape.unbind(1))
-	_settings.ok_pressed.connect(_apply_settings)
-	_settings.cancel_pressed.connect(_settings.hide)
-	_settings.close_pressed.connect(_settings.hide)
-
-
-func _open_settings(creating: bool) -> void:
-	_creating = creating
-	_settings.window_title = "New Terrain" if creating else "Terrain Settings"
-	var source := TerrainData.new() if creating else data
-	if creating:
-		source.name = "New Terrain"
-	for key in _fields:
-		var field := _fields[key]
-		if field is SpinBox:
-			(field as SpinBox).value = source.get(key)
-		else:
-			(field as LineEdit).text = source.get(key)
-	_check_shape()
-	_settings.popup_centered()
-
-
-# Say what is wrong with the size in the form, and allow OK only when nothing is.
-func _check_shape() -> void:
-	var problem := TerrainData.shape_problem(
-		roundi((_fields["width_m"] as SpinBox).value),
-		roundi((_fields["height_m"] as SpinBox).value)
-	)
-	_shape_note.text = problem
-	_shape_note.visible = problem != ""
-	(_settings.get_node("%OkButton") as Button).disabled = problem != ""
-
-
-func _form_values() -> Dictionary:
-	var out := {}
-	var kinds := TerrainData.new()  # which numbers are whole
-	for key in _fields:
-		var field := _fields[key]
-		if field is SpinBox:
-			var value := (field as SpinBox).value
-			out[key] = value if kinds.get(key) is float else value as int
-		else:
-			out[key] = (field as LineEdit).text
-	return out
-
-
-func _apply_settings() -> void:
-	if (_settings.get_node("%OkButton") as Button).disabled:
-		return
-	_settings.hide()
-	var values := _form_values()
-	if _creating:
-		shell.open_document(EditorDocument.new("terrains", new_terrain(values)))
-		return
-	var before := _snapshot()
-	_restore(values)
-	doc.act("Terrain settings", _restore.bind(_snapshot()), _restore.bind(before), true)
-
-
-func _snapshot() -> Dictionary:
-	var out := {"elevation": data.elevation.duplicate()}
-	for key in _fields:
-		out[key] = data.get(key)
-	return out
-
-
-func _restore(values: Dictionary) -> void:
-	for key: String in values:
-		if key == "elevation":
-			continue
-		data.set(key, values[key])
-	data.fit_elevation()
-	if values.has("elevation"):
-		var img: Image = values["elevation"]
-		data.elevation.copy_from(img)
-	model.refresh()
-	view.show_terrain(model)

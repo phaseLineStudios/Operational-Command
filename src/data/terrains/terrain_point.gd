@@ -11,6 +11,9 @@ extends Resource
 ## Rotation in degrees.
 @export var rot: float = 0.0
 @export var scale: float = 1.0
+## Text beside the symbol, in place of the brush's [member TerrainBrush.point_label] (a church's
+## or a farm's name); empty for the brush's.
+@export var label: String = ""
 ## Footprint in metres (along [member rot], across), e.g. an imported building's; zero to use
 ## the brush's symbol size times [member scale].
 @export var size_m: Vector2 = Vector2.ZERO
@@ -24,6 +27,7 @@ func to_dict() -> Dictionary:
 		"rot": rot,
 		"scale": scale,
 		"size_m": DictReader.vec2_to_dict(size_m),
+		"label": label,
 	}
 
 
@@ -35,6 +39,7 @@ static func from_dict(r: DictReader) -> TerrainPoint:
 	p.rot = r.number("rot")
 	p.scale = r.number("scale", p.scale)
 	p.size_m = r.vec2("size_m")
+	p.label = r.string("label")
 	return p
 
 

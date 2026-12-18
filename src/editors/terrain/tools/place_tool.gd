@@ -72,9 +72,15 @@ func key(event: InputEventKey) -> bool:
 
 func draw(canvas: Control) -> void:
 	var width := 2.0 * editor.view.metres_per_pixel()
+	# only those in view: an imported terrain has tens of thousands of buildings
+	var seen := Rect2(editor.view.to_terrain(Vector2.ZERO), Vector2.ZERO).expand(
+		editor.view.to_terrain(editor.view.size)
+	)
 	for f: Resource in features():
-		var color := HOVER_COLOR if f == _hover else HANDLE_COLOR
 		var spot: Vector2 = f.get("pos")
+		if not seen.grow(reach_m(f)).has_point(spot):
+			continue
+		var color := HOVER_COLOR if f == _hover else HANDLE_COLOR
 		canvas.draw_arc(spot, reach_m(f), 0, TAU, 24, color, width)
 
 

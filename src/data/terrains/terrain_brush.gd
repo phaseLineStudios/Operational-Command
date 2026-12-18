@@ -75,7 +75,11 @@ enum LegendGroup {
 ## Points: height of the feature above the ground in m (obstructions); the label then gives the
 ## top's elevation and, below it, this height in brackets.
 @export var height_m: float = 0.0
-## Points: text printed beside the symbol ("Tower", "Substation"); empty for none.
+## Lines: width new lines of this brush get, in map px (roads: the road's width on the sheet);
+## 0 draws them in the brush's own stroke.
+@export var line_width_px: float = 0.0
+## Points: text printed beside the symbol ("Tower", "Substation"); empty for none. A point's own
+## [member TerrainPoint.label] replaces it.
 @export var point_label: String = ""
 ## Points: colour of the label text.
 @export var label_color: Color = Color(0.1, 0.09, 0.09)
