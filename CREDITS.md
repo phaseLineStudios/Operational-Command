@@ -71,7 +71,8 @@ From Freesound, all CC0. Originals in `extras/assets/sounds/sfx`, made into the 
   https://freesound.org/people/qubodup/sounds/189446/
 - `sfx_helicopter_flyby`, `sfx_distant_helicopter`: "UH-1 helicopter", Rmutt:
   https://freesound.org/people/Rmutt/sounds/156906/
-- `sfx_distant_siren_nbc_alarm`: "Siren warning: NBC Alarm", Breviceps:
+- `sfx_distant_siren_air_raid` (the NBC alarm with its breaks cut out): "Siren warning: NBC
+  Alarm", Breviceps:
   https://freesound.org/people/Breviceps/sounds/533588/
 - `sfx_distant_siren_all_clear`: "Siren warning: All-clear signal", Breviceps:
   https://freesound.org/people/Breviceps/sounds/533589/
