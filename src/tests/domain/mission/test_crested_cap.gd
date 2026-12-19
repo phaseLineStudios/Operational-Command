@@ -87,6 +87,10 @@ func _ok(id: String, limit_s: float) -> void:
 
 func test_a_player_gets_through_every_lane() -> void:
 	_wait(5.0)
+	m.triggers.camera_moved_m = 2.0  # the camera lesson waits for the player to look around
+	_wait(2.0)
+	m.triggers.camera_zooms = 2
+	_wait(5.0)
 	_say("All stations, this is Sabre 6, radio check, over")
 	_ok("lane1_radio", 120.0)
 	m.triggers.drawings = 3

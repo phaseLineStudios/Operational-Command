@@ -21,8 +21,11 @@ var mission: Mission
 var current_scenario: ScenarioData
 
 var _spotted: Dictionary[SimUnit, bool] = {}
+var _hints: Array[ScriptDialog] = []  # every dialog shown, for the recall_hint key
+var _recalled := -1  # the hint shown again now; -1 when none is
 
 @onready var map: TableMap = %MapController
+@onready var camera: TableCamera = %CameraController
 @onready var sky: SkyController = %EnvironmentController
 @onready var clock: TableClock = %Clock
 @onready var drawing: MapDrawing = %Drawing
@@ -133,6 +136,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause_menu") and mission:
 		get_viewport().set_input_as_handled()
 		pause.open()
+	elif event.is_action_pressed(&"recall_hint") and mission:
+		get_viewport().set_input_as_handled()
+		_recall_hint()
 
 
 func _on_mission_ended() -> void:
@@ -146,6 +152,8 @@ func _on_mission_ended() -> void:
 func _process(delta: float) -> void:
 	if mission == null:
 		return
+	mission.triggers.camera_moved_m = camera.moved_m
+	mission.triggers.camera_zooms = camera.zooms
 	mission.update(delta)
 	sky.time_of_day = mission.world.time_of_day_s()
 
@@ -203,6 +211,22 @@ func _on_talking(on: bool) -> void:
 
 
 func _on_dialog_opened(d: ScriptDialog) -> void:
+	_hints.append(d)
+	_recalled = -1
+	documents.add_transcript(TableDocuments.HINT, d.text)
+	_show_dialog(d)
+
+
+## Show the last hint again, or one older each press while one is shown again; not over a
+## dialog the mission is waiting on.
+func _recall_hint() -> void:
+	if _hints.is_empty() or (_recalled < 0 and mission.triggers.current_dialog() != null):
+		return
+	_recalled = _hints.size() - 1 if _recalled < 0 else maxi(_recalled - 1, 0)
+	_show_dialog(_hints[_recalled])
+
+
+func _show_dialog(d: ScriptDialog) -> void:
 	var item: Node = null
 	if d.target != "":
 		item = get_node_or_null(d.target)
@@ -221,14 +245,17 @@ func _on_dialog_opened(d: ScriptDialog) -> void:
 func _screen_point(item: Node, at_m: Vector2) -> Vector2:
 	if item is Control:
 		return (item as Control).get_global_rect().get_center()
-	var camera := get_viewport().get_camera_3d()
+	var view := get_viewport().get_camera_3d()
 	if item is Node3D:
 		var p := (item as Node3D).global_position
-		return camera.unproject_position(p) if not camera.is_position_behind(p) else Vector2.INF
+		return view.unproject_position(p) if not view.is_position_behind(p) else Vector2.INF
 	return map.terrain_to_screen(at_m)
 
 
 ## The dialog went away: the triggers go on, and the mission runs or stands as the clock says.
 func _on_dialog_closed() -> void:
+	if _recalled >= 0:  # a hint shown again: the mission is not waiting on it
+		_recalled = -1
+		return
 	mission.triggers.close_dialog()
 	clock.apply()

@@ -26,6 +26,13 @@ const QUIET_S := 1.0
 ## Seconds to wait for a line's first audio before giving it up (Piper made none).
 const START_TIMEOUT_S := 5.0
 const _CATEGORY := "Speech"
+const _DIGITS: PackedStringArray = [
+	"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"
+]
+
+# The digit groups after "grid", and words the voices say badly (with how to spell them).
+static var _grid := RegEx.create_from_string("(?i)\\bgrid((?: +\\d+)+)")
+static var _lima := RegEx.create_from_string("(?i)\\blima\\b")
 
 ## Voice ([method RadioVoices.ids]) of lines that name none or an unknown one.
 @export var voice: String = RadioVoices.HQ
@@ -89,13 +96,32 @@ func say(text: String, voice_name := "") -> bool:
 	if p != null:
 		_piper = p
 	var speaker: int = v.get("speaker", -1)
-	var line := JSON.stringify({"text": text, "speaker": speaker}) if speaker >= 0 else text
+	var said := spoken_form(text)
+	var line := JSON.stringify({"text": said, "speaker": speaker}) if speaker >= 0 else said
 	speaking_started.emit(text)
 	_speaking = true
 	_audio_started = false
 	_said_s = Time.get_ticks_msec() / 1000.0
 	var ok: bool = _piper.call("say_stream", line.replace("\n", " "))
 	return ok
+
+
+## [param text] as a voice should read it: a grid reference digit by digit ("grid 652 819" is
+## "grid six five two, eight one nine", not "six hundred and fifty-two"), and "Lima" spelt so
+## the voices do not break it in two ("Lee... ma").
+static func spoken_form(text: String) -> String:
+	var out := ""
+	var at := 0
+	for m in _grid.search_all(text):
+		var groups := PackedStringArray()
+		for g in m.get_string(1).split(" ", false):
+			var digits := PackedStringArray()
+			for i in g.length():
+				digits.append(_DIGITS[g.unicode_at(i) - 48])
+			groups.append(" ".join(digits))
+		out += text.substr(at, m.get_start(1) - at) + " " + ", ".join(groups)
+		at = m.get_end(1)
+	return _lima.sub(out + text.substr(at), "Leemah", true)
 
 
 ## A voice is playing now.

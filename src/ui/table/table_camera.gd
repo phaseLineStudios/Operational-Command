@@ -33,6 +33,9 @@ const SOLID_MASK := 1
 ## While true (a prop is held up to read in front of the camera) the camera stays on its plane
 ## and the wheel does not zoom; the zoom comes back after.
 var zoom_paused := false
+## Metres the player moved the view, and zoom steps in or out, since the table opened.
+var moved_m := 0.0
+var zooms := 0
 
 var _half := Vector2.ZERO
 # The camera's place on the bounds plane, smoothed; the zoom moves it off the plane.
@@ -66,6 +69,7 @@ func _physics_process(delta: float) -> void:
 		input = Vector2.ZERO  # the keys are typing
 	var step := Vector3(input.x * move_speed.x, 0.0, input.y * move_speed.y) * _speed * delta
 	_target += step
+	moved_m += step.length()
 	_target.y = bounds.position.y
 	_target = _clamped(_target)
 	var k := _damp(move_smooth if _smooth else 0.0, delta)
@@ -92,6 +96,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Move a [member zoom_step] of the way towards what is under [param screen], stopping
 ## [member zoom_min_distance_m] short of it and [member zoom_max_m] from the plane.
 func zoom_in(screen: Vector2) -> void:
+	zooms += 1
 	var from := camera.project_ray_origin(screen)
 	var dir := camera.project_ray_normal(screen)
 	var params := PhysicsRayQueryParameters3D.create(from, from + dir * 10.0)
@@ -107,6 +112,7 @@ func zoom_in(screen: Vector2) -> void:
 
 ## Move a [member zoom_step] of the way back to the plane.
 func zoom_out() -> void:
+	zooms += 1
 	_zoom *= 1.0 - zoom_step
 	if _zoom.length() < 0.005:
 		_zoom = Vector3.ZERO

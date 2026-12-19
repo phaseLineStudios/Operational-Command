@@ -115,6 +115,22 @@ const ENTRIES: Array[Array] = [
 	["stopSound", "name", "Stop a sound playSound started.", "", 'stopSound("sirens")', "Sounds"],
 	["drawingCount", "", "Strokes the player drew on the map.", "number", "", "Player actions"],
 	[
+		"cameraMoved",
+		"",
+		"Metres the player moved the view over the table (W A S D keys); 1 is a short move.",
+		"number",
+		"",
+		"Player actions"
+	],
+	[
+		"cameraZooms",
+		"",
+		"Times the player zoomed the view in or out.",
+		"number",
+		"",
+		"Player actions"
+	],
+	[
 		"counterCount",
 		"",
 		"Unit counters the player placed on the table.",
@@ -275,6 +291,10 @@ func call_function(run: ScriptRun, name: String, args: Array) -> Variant:
 			return s.drawings
 		"counterCount":
 			return s.counters
+		"cameraMoved":
+			return s.camera_moved_m
+		"cameraZooms":
+			return s.camera_zooms
 		"bridgesBuilt":
 			return s.bridges_built
 		"artilleryCalls":

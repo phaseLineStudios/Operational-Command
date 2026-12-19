@@ -92,3 +92,16 @@ func test_every_voice_has_a_model_speaking_at_one_rate() -> void:
 		assert_int(rate).is_equal(22050)
 		assert_int(speaker).is_less(speakers)
 		assert_int(ids.count(v["id"])).is_equal(1)
+
+
+func test_voices_read_grids_digit_by_digit_and_lima_whole() -> void:
+	var f := TextToSpeechService.spoken_form
+	assert_str(f.call("Move to grid 652 819.")).is_equal(
+		"Move to grid six five two, eight one nine."
+	)
+	assert_str(f.call("Grid 0346, over")).is_equal("Grid zero three four six, over")
+	assert_str(f.call("Sabre 6, ALPHA, Lima Charlie, over.")).is_equal(
+		"Sabre 6, ALPHA, Leemah Charlie, over."
+	)
+	assert_str(f.call("300 metres, grid 1 at 2 grid")).is_equal("300 metres, grid one at 2 grid")
+	assert_str(f.call("Limabean, gridiron 12")).is_equal("Limabean, gridiron 12")

@@ -158,3 +158,36 @@ func test_a_dialog_the_mission_closes_leaves_the_table() -> void:
 	assert_bool(dialog.visible).is_true()
 	_table.mission.triggers.close_dialog()
 	assert_bool(dialog.visible).is_false()
+
+
+func test_hints_come_back_on_the_recall_key_and_stay_on_the_transcript() -> void:
+	var dialog: MissionDialog = _table.get_node("%MissionDialog")
+	var text: RichTextLabel = dialog.get_node("%DialogText")
+	var ok: Button = dialog.get_node("%OkButton")
+	var triggers := _table.mission.triggers
+	for hint: String in ["First hint.", "Second hint."]:
+		triggers.open_dialog(ScriptDialog.new(hint, false, Vector2.INF, ""))
+		ok.pressed.emit()
+	var recall := func() -> void:
+		var ev := InputEventAction.new()
+		ev.action = &"recall_hint"
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		Input.flush_buffered_events()
+	recall.call()
+	assert_bool(dialog.visible).is_true()
+	assert_str(text.text).is_equal("Second hint.")
+	recall.call()
+	assert_str(text.text).is_equal("First hint.")
+	ok.pressed.emit()  # a hint shown again closes on its own: the mission waits on nothing
+	assert_bool(dialog.visible).is_false()
+	recall.call()
+	var real := ScriptDialog.new("Third hint.", false, Vector2.INF, "")
+	triggers.open_dialog(real)  # the mission's own dialog takes the box over
+	assert_str(text.text).is_equal("Third hint.")
+	recall.call()  # and is not covered while the mission waits on it
+	assert_str(text.text).is_equal("Third hint.")
+	ok.pressed.emit()
+	assert_bool(real.closed).is_true()
+	var log := " ".join(_table.documents.transcript_entries())
+	assert_str(log).contains("[HINT]\nSecond hint.")

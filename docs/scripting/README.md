@@ -80,6 +80,8 @@ Start here: [Start here](start.md)
 
 - [artilleryCalls()](functions/artilleryCalls.md): Fire missions the player had confirmed.
 - [bridgesBuilt()](functions/bridgesBuilt.md): Bridges the player's engineers finished.
+- [cameraMoved()](functions/cameraMoved.md): Metres the player moved the view over the table (W A S D keys); 1 is a short move.
+- [cameraZooms()](functions/cameraZooms.md): Times the player zoomed the view in or out.
 - [counterCount()](functions/counterCount.md): Unit counters the player placed on the table.
 - [drawingCount()](functions/drawingCount.md): Strokes the player drew on the map.
 

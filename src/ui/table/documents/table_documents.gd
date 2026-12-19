@@ -16,8 +16,10 @@ const HINGE_AHEAD_M := 0.001
 const CLIP_CLEAR_M := 0.0025
 ## The board's surface of the clipboard model.
 const BOARD_SURFACE := 0
-## Transcript entries kept; older ones drop off.
+## Transcript entries kept; older ones drop off, but hints stay.
 const MAX_TRANSCRIPT := 50
+## Speaker of the mission's hints (its dialogs) on the transcript.
+const HINT := "HINT"
 const INTEL_HEADER := "[center][b]INTELLIGENCE SUMMARY[/b][/center]\n"
 ## Width of intel images on the page, in page pixels.
 const INTEL_IMAGE_PX := 1400
@@ -86,8 +88,16 @@ func add_transcript(speaker: String, text: String) -> void:
 	var t := int(_mission.world.time_s) if _mission else 0
 	_entries.append("[b]%02d:%02d[/b] [%s]\n%s\n" % [t / 60, t % 60, speaker, text])
 	if _entries.size() > MAX_TRANSCRIPT:
-		_entries.remove_at(0)
+		for i in _entries.size():
+			if not _entries[i].contains("[%s]" % HINT):
+				_entries.remove_at(i)
+				break
 	_draw_transcript()
+
+
+## The radio transcript's entries, oldest first.
+func transcript_entries() -> PackedStringArray:
+	return _entries
 
 
 ## The briefing as FRAGO pages in the five paragraphs (SMEAC): situation, mission with

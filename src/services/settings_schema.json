@@ -117,6 +117,8 @@
 		{"id": "controls/move_right", "category": "CONTROLS", "type": "binding", "label": "Move view right", "default": null,
 			"help": "Moves the view to the right."},
 		{"id": "controls/pause_menu", "category": "CONTROLS", "type": "binding", "label": "Pause menu", "default": null,
-			"help": "Pauses the mission and opens the menu."}
+			"help": "Pauses the mission and opens the menu."},
+		{"id": "controls/recall_hint", "category": "CONTROLS", "type": "binding", "label": "Show last hint", "default": null,
+			"help": "Shows the mission's last hint again; press again for older ones. Every hint is also on the radio transcript."}
 	]
 }

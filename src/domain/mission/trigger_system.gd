@@ -18,6 +18,15 @@ signal end_requested
 ## A script stopped on a mistake while running.
 signal script_failed(label: String, message: String)
 
+const _PRESENCE := {
+	ScenarioTrigger.Presence.PLAYER_INSIDE: ["player", true],
+	ScenarioTrigger.Presence.FRIEND_INSIDE: ["friend", true],
+	ScenarioTrigger.Presence.ENEMY_INSIDE: ["enemy", true],
+	ScenarioTrigger.Presence.PLAYER_NOT_INSIDE: ["player", false],
+	ScenarioTrigger.Presence.FRIEND_NOT_INSIDE: ["friend", false],
+	ScenarioTrigger.Presence.ENEMY_NOT_INSIDE: ["enemy", false],
+}
+
 var objectives: MissionObjectives
 var radio: RadioNet
 ## Set by the mission, for the commander functions.
@@ -45,6 +54,9 @@ var counters: int = 0:
 		counters = v
 		if more:
 			fire_event("onCounterPlaced", [v])
+## How the player used the view (set by the table): metres moved and zoom steps.
+var camera_moved_m := 0.0
+var camera_zooms := 0
 var bridges_built: int = 0
 var artillery_calls: int = 0
 ## "mission script: line N: ..." / "trigger <id> <box>: line N: ..." for every mistake.
@@ -363,20 +375,8 @@ func _presence(t: ScenarioTrigger) -> bool:
 		if u.is_active() and TriggerSystem.inside(u.position_m, t.center_m, t.size_m, circle):
 			counts["friend" if u.side == Stance.Side.FRIEND else "enemy"] += 1
 			counts["player"] += int(u.playable)
-	match t.presence:
-		ScenarioTrigger.Presence.PLAYER_INSIDE:
-			return counts["player"] > 0
-		ScenarioTrigger.Presence.FRIEND_INSIDE:
-			return counts["friend"] > 0
-		ScenarioTrigger.Presence.ENEMY_INSIDE:
-			return counts["enemy"] > 0
-		ScenarioTrigger.Presence.PLAYER_NOT_INSIDE:
-			return counts["player"] == 0
-		ScenarioTrigger.Presence.FRIEND_NOT_INSIDE:
-			return counts["friend"] == 0
-		ScenarioTrigger.Presence.ENEMY_NOT_INSIDE:
-			return counts["enemy"] == 0
-	return true
+	var rule: Array = _PRESENCE[t.presence]  # [who is counted, whether they must be inside]
+	return (counts[rule[0]] > 0) == rule[1]
 
 
 func _on_engineer_done(task: EngineerTask) -> void:
