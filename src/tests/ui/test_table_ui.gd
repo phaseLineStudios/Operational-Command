@@ -32,7 +32,7 @@ func test_briefing_marks_objective_states() -> void:
 	assert_str("\n".join(pages[0])).contains("FRAGMENTARY ORDER")
 
 
-func test_transcript_pages_follow_new_entries() -> void:
+func test_transcript_shows_the_newest_first_and_a_reader_stays_put() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var docs: TableDocuments = _table.get_node("%Documents")
@@ -41,10 +41,15 @@ func test_transcript_pages_follow_new_entries() -> void:
 	for i in 30:
 		docs.add_transcript("ALPHA", "moving out, entry %d" % i)
 	assert_int(face.page_count()).is_greater(1)
-	assert_int(face.page).is_equal(face.page_count() - 1)
-	face.turn(-1)
+	assert_int(face.page).is_equal(0)
+	var page: RichTextLabel = face.get_node("%PaperContent")
+	assert_str(page.text).contains("entry 29")  # the newest first
+	assert_str(face.pages()[-1]).contains("entry 0")
+	face.turn(1)
 	docs.add_transcript("BRAVO", "contact")
-	assert_int(face.page).is_equal(face.page_count() - 2)  # a reader of old pages stays put
+	assert_int(face.page).is_equal(1)  # a reader of old pages stays put
+	face.turn(-1)
+	assert_str(page.text.split("[BRAVO]")[0]).not_contains("entry")  # on top
 
 
 func test_typed_order_goes_out_and_is_written_down() -> void:
@@ -52,7 +57,7 @@ func test_typed_order_goes_out_and_is_written_down() -> void:
 	await get_tree().process_frame
 	var paper: TableProp = _table.get_node("%TranscriptDoc")
 	var face: DocumentFace = paper.document_viewport.get_child(0)
-	face.turn(face.page_count())  # follow the newest page
+	face.turn(-face.page_count())  # the newest page
 	var subtitles: RadioSubtitles = _table.get_node("%RadioSubtitles")
 	subtitles.typed.emit("Alpha move north five hundred meters")
 	assert_str(_table.mission.radio.last_transmission).is_equal(

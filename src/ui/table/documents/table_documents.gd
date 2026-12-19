@@ -249,12 +249,12 @@ func _draw_transcript() -> void:
 	if not _ready_to_draw:
 		return
 	var face := _faces[transcript]
-	var following := face.page == face.page_count() - 1
 	var blocks := PackedStringArray([TRANSCRIPT_HEADER])
 	if _entries.is_empty():
 		blocks.append("[i]No communications recorded.[/i]")
-	blocks.append_array(_entries)
-	face.show_pages(face.paginate(blocks), -1 if following else face.page)
+	for i in range(_entries.size() - 1, -1, -1):  # newest on top of the first page
+		blocks.append(_entries[i])
+	face.show_pages(face.paginate(blocks), face.page)
 	_draw(transcript)
 
 
