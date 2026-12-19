@@ -127,7 +127,7 @@ func _process(delta: float) -> void:
 
 
 func _on_message_sent(message: RadioMessage) -> void:
-	replied.emit(message.speaker(), message.text)
+	replied.emit(message.speaker(), message.written())
 	if not TextToSpeech.say(message.spoken(), message.voice):
 		return  # no voice: the message is only written down
 	_net.on_air = true

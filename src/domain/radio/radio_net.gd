@@ -77,7 +77,7 @@ func transmit(text: String) -> Array[RadioOrder]:
 ## Put [param text] on the net as written (scenario scripts). [param unit] speaks it; without
 ## one, [param station] does (empty is HQ), in [param voice] if given.
 func broadcast(text: String, unit: SimUnit = null, station := "", voice := "") -> void:
-	var m := RadioMessage.new(unit, text, VoiceLine.Priority.HIGH, clock_s)
+	var m := RadioMessage.new(unit, text, VoiceLine.Priority.PRIORITY, clock_s)
 	m.plain = true
 	m.station = station
 	m.voice = voice

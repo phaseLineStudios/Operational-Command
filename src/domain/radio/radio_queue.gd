@@ -2,7 +2,9 @@ class_name RadioQueue
 extends RefCounted
 ## Messages waiting to go out on the net: the most urgent first, oldest first among equals,
 ## with a pause between any two transmissions and a longer one between two from the same
-## unit. When full, the least urgent message is dropped.
+## unit. When full, the least urgent message is dropped. A unit's [code]IMMEDIATE[/code] call
+## that goes out ahead of older routine or deferred traffic says "break, break, break" first;
+## artillery ([code]FLASH[/code]) goes ahead without it.
 
 ## Most messages waiting at once.
 const MAX_WAITING := 10
@@ -42,6 +44,7 @@ func pop(now_s: float) -> RadioMessage:
 		var m := _waiting[i]
 		if m.unit == null or now_s - _unit_last_s.get(m.unit, -INF) >= UNIT_GAP_S:
 			_waiting.remove_at(i)
+			m.breaking = _cuts_in(m)
 			_last_s = now_s
 			if m.unit:
 				_unit_last_s[m.unit] = now_s
@@ -57,6 +60,16 @@ func size() -> int:
 ## Forget every waiting message.
 func clear() -> void:
 	_waiting.clear()
+
+
+# [param m] is a unit's IMMEDIATE call going out ahead of older ROUTINE or DEFERRED traffic.
+func _cuts_in(m: RadioMessage) -> bool:
+	if m.unit == null or m.plain or m.priority != VoiceLine.Priority.IMMEDIATE:
+		return false
+	return _waiting.any(
+		func(w: RadioMessage) -> bool:
+			return w.serial < m.serial and w.priority <= VoiceLine.Priority.ROUTINE
+	)
 
 
 static func _before(a: RadioMessage, b: RadioMessage) -> bool:

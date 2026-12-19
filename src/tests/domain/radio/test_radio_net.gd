@@ -244,16 +244,16 @@ func test_queue_sends_urgent_first_and_spaces_transmissions() -> void:
 	var a := _unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
 	var b := _unit(Fixture.infantry(), Vector2(600, 1500), "BRAVO")
 	var q := RadioQueue.new()
-	q.push(RadioMessage.new(a, "low", VoiceLine.Priority.LOW, 0.0))
-	q.push(RadioMessage.new(a, "urgent", VoiceLine.Priority.URGENT, 0.0))
-	q.push(RadioMessage.new(b, "normal", VoiceLine.Priority.NORMAL, 0.0))
+	q.push(RadioMessage.new(a, "low", VoiceLine.Priority.DEFERRED, 0.0))
+	q.push(RadioMessage.new(a, "urgent", VoiceLine.Priority.IMMEDIATE, 0.0))
+	q.push(RadioMessage.new(b, "normal", VoiceLine.Priority.ROUTINE, 0.0))
 	assert_str(q.pop(0.0).text).is_equal("urgent")
 	assert_object(q.pop(0.5)).is_null()  # overall gap
 	assert_str(q.pop(1.0).text).is_equal("normal")  # ALPHA is still inside its own gap
 	assert_object(q.pop(2.0)).is_null()
 	assert_str(q.pop(3.0).text).is_equal("low")
 	b.strength = 0.0
-	q.push(RadioMessage.new(b, "gone", VoiceLine.Priority.URGENT, 3.0))
+	q.push(RadioMessage.new(b, "gone", VoiceLine.Priority.IMMEDIATE, 3.0))
 	assert_object(q.pop(10.0)).is_null()
 
 
@@ -345,3 +345,37 @@ func test_supply_is_called_once_for_every_unit_served_and_when_they_are_full() -
 	assert_str(sent[1]).contains("ALPHA and BRAVO")
 	assert_bool(golf.is_active()).is_true()
 	assert_str(UnitReplies.spoken_list(PackedStringArray(["A", "B", "C"]))).is_equal("A, B and C")
+
+
+func test_danger_breaks_in_ahead_of_routine_traffic_and_artillery_goes_first_quietly() -> void:
+	var a := _unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
+	var b := _unit(Fixture.infantry(), Vector2(600, 1500), "BRAVO")
+	var c := _unit(Fixture.infantry(), Vector2(700, 1500), "CHARLIE")
+	var q := RadioQueue.new()
+	q.push(RadioMessage.new(a, "Status green.", VoiceLine.Priority.ROUTINE, 0.0))
+	q.push(RadioMessage.new(b, "Contact!", VoiceLine.Priority.IMMEDIATE, 0.0))
+	q.push(RadioMessage.new(c, "Splash!", VoiceLine.Priority.FLASH, 0.0))
+	var splash := q.pop(0.0)
+	assert_str(splash.spoken()).is_equal("CHARLIE, Splash!")  # artillery never says break
+	var contact := q.pop(1.0)
+	assert_str(contact.spoken()).is_equal("Break, break, break. BRAVO, Contact!")
+	assert_str(contact.written()).is_equal("Break, break, break. Contact!")
+	assert_str(q.pop(2.0).spoken()).is_equal("ALPHA, Status green.")
+	q.push(RadioMessage.new(b, "Taking fire!", VoiceLine.Priority.IMMEDIATE, 9.0))
+	assert_str(q.pop(9.0).spoken()).is_equal("BRAVO, Taking fire!")  # nothing to cut past
+
+
+func test_every_voice_line_sits_in_the_agreed_tier() -> void:
+	var lines := Content.voice_lines()
+	var tier := func(event: String) -> VoiceLine.Priority: return lines.events[event].priority
+	for e: String in ["MISSION_CONFIRMED", "ROUNDS_SHOT", "ROUNDS_SPLASH", "ROUNDS_IMPACT"]:
+		assert_int(tier.call(e)).override_failure_message(e).is_equal(VoiceLine.Priority.FLASH)
+	for e: String in ["CONTACT_NEW", "CONTACT_KNOWN", "TAKING_FIRE", "FRIENDLY_DOWN"]:
+		assert_int(tier.call(e)).override_failure_message(e).is_equal(VoiceLine.Priority.IMMEDIATE)
+	for e: String in ["ENEMY_DESTROYED", "CONTACT_HEARD", "CASUALTIES_TAKEN", "STUCK"]:
+		assert_int(tier.call(e)).override_failure_message(e).is_equal(VoiceLine.Priority.PRIORITY)
+	for e: String in ["POSITION_REACHED", "ENGAGING_TARGET", "AMMO_LOW", "REFUEL_STARTED"]:
+		assert_int(tier.call(e)).override_failure_message(e).is_equal(VoiceLine.Priority.DEFERRED)
+	var old := {"schema_version": 1, "events": {"X": {"phrases": ["x"], "priority": "HIGH"}}}
+	var up := VoiceLines.migrator().migrate(old)
+	assert_str(up.data["events"]["X"]["priority"]).is_equal("PRIORITY")

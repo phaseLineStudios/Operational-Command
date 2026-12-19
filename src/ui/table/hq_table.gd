@@ -201,7 +201,7 @@ func _on_transmission_heard(text: String, _orders: Array[RadioOrder]) -> void:
 
 
 func _on_message_sent(message: RadioMessage) -> void:
-	documents.add_transcript(message.speaker() if message.speaker() else "HQ", message.text)
+	documents.add_transcript(message.speaker() if message.speaker() else "HQ", message.written())
 
 
 func _on_talking(on: bool) -> void:

@@ -2,6 +2,9 @@ class_name RadioMessage
 extends RefCounted
 ## One transmission from a unit to the player: "ALPHA, moving out."
 
+## Said first by a message that cuts in ahead of routine traffic.
+const BREAK := "Break, break, break."
+
 ## The unit speaking; null for HQ (scripted messages).
 var unit: SimUnit
 ## What it says, without its callsign.
@@ -18,6 +21,8 @@ var station: String = ""
 ## Voice to speak it in, one of [method RadioVoices.ids]; empty until the net sends it, which
 ## gives it the speaker's voice ([VoiceCast]).
 var voice: String = ""
+## It cut in ahead of routine traffic, so it starts with [constant BREAK].
+var breaking: bool = false
 
 
 func _init(p_unit: SimUnit, p_text: String, p_priority: VoiceLine.Priority, p_at: float) -> void:
@@ -32,8 +37,14 @@ func speaker() -> String:
 	return unit.callsign if unit else station
 
 
-## The full transmission: callsign first.
+## The full transmission: callsign first, after [constant BREAK] when [member breaking].
 func spoken() -> String:
 	if plain or unit == null:
 		return text
-	return "%s, %s" % [unit.callsign, text]
+	return "%s%s, %s" % [BREAK + " " if breaking else "", unit.callsign, text]
+
+
+## What the subtitles and transcript show: [member text], after [constant BREAK] when
+## [member breaking].
+func written() -> String:
+	return BREAK + " " + text if breaking else text

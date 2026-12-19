@@ -1,5 +1,5 @@
 {
-	"schema_version": 1,
+	"schema_version": 2,
 	"acknowledgements": {
 		"MOVE": [
 			"Moving out.",
@@ -101,7 +101,7 @@
 				"Almost out of ammunition!",
 				"We need resupply!"
 			],
-			"priority": "URGENT",
+			"priority": "PRIORITY",
 			"cooldown_s": 60.0
 		},
 		"AMMO_LOW": {
@@ -110,14 +110,14 @@
 				"Ammo running low.",
 				"We're low on ammunition."
 			],
-			"priority": "HIGH",
+			"priority": "DEFERRED",
 			"cooldown_s": 60.0
 		},
 		"BATTLE_DAMAGE_ASSESSMENT": {
 			"phrases": [
 				"{assessment} At grid {grid}."
 			],
-			"priority": "HIGH",
+			"priority": "FLASH",
 			"cooldown_s": 10.0
 		},
 		"BOGGED": {
@@ -125,7 +125,7 @@
 				"We're bogged down!",
 				"Vehicles stuck in the mud!"
 			],
-			"priority": "HIGH",
+			"priority": "PRIORITY",
 			"cooldown_s": 60
 		},
 		"BROKEN": {
@@ -133,7 +133,7 @@
 				"We can't hold, falling back!",
 				"We're breaking, pulling out!"
 			],
-			"priority": "URGENT",
+			"priority": "IMMEDIATE",
 			"cooldown_s": 60
 		},
 		"CASUALTIES_TAKEN": {
@@ -143,7 +143,7 @@
 				"Taking losses!",
 				"Man down!"
 			],
-			"priority": "HIGH",
+			"priority": "PRIORITY",
 			"cooldown_s": 30.0
 		},
 		"COMBAT_INEFFECTIVE": {
@@ -153,14 +153,14 @@
 				"We can't hold!",
 				"We need immediate reinforcement!"
 			],
-			"priority": "URGENT",
+			"priority": "IMMEDIATE",
 			"cooldown_s": 120.0
 		},
 		"COMMAND_CHANGE": {
 			"phrases": [
 				"This is {name} taking command of {unit}."
 			],
-			"priority": "URGENT",
+			"priority": "PRIORITY",
 			"cooldown_s": 120.0
 		},
 		"CONTACT_HEARD": {
@@ -169,14 +169,14 @@
 				"Hearing {kind} {direction}, about {distance}. No visual.",
 				"Engine noise {direction} of us, about {distance}."
 			],
-			"priority": "NORMAL",
+			"priority": "PRIORITY",
 			"cooldown_s": 60.0
 		},
 		"CONTACT_KNOWN": {
 			"phrases": [
 				"Contact! {target} at grid {grid}."
 			],
-			"priority": "HIGH",
+			"priority": "IMMEDIATE",
 			"cooldown_s": 0
 		},
 		"CONTACT_LOST": {
@@ -186,21 +186,21 @@
 				"Lost visual.",
 				"Target out of sight."
 			],
-			"priority": "LOW",
+			"priority": "DEFERRED",
 			"cooldown_s": 20.0
 		},
 		"CONTACT_NEW": {
 			"phrases": [
 				"Contact! {description} at grid {grid}, designated {target}."
 			],
-			"priority": "HIGH",
+			"priority": "IMMEDIATE",
 			"cooldown_s": 0
 		},
 		"ENEMY_DESTROYED": {
 			"phrases": [
 				"{target} is destroyed."
 			],
-			"priority": "HIGH",
+			"priority": "PRIORITY",
 			"cooldown_s": 0
 		},
 		"ENEMY_SURRENDERED": {
@@ -208,7 +208,7 @@
 				"{target} has surrendered.",
 				"{target} is giving up."
 			],
-			"priority": "HIGH",
+			"priority": "DEFERRED",
 			"cooldown_s": 0
 		},
 		"ENGAGING_TARGET": {
@@ -218,7 +218,7 @@
 				"Engaging hostile forces!",
 				"Opening fire!"
 			],
-			"priority": "HIGH",
+			"priority": "DEFERRED",
 			"cooldown_s": 15.0
 		},
 		"ENGINEER_DONE_BRIDGE": {
@@ -226,7 +226,7 @@
 				"Bridge is up.",
 				"Crossing in place."
 			],
-			"priority": "NORMAL",
+			"priority": "ROUTINE",
 			"cooldown_s": 0
 		},
 		"ENGINEER_DONE_CLEAR": {
@@ -234,7 +234,7 @@
 				"Minefield cleared.",
 				"Mines removed, the area is clear."
 			],
-			"priority": "NORMAL",
+			"priority": "ROUTINE",
 			"cooldown_s": 0
 		},
 		"ENGINEER_DONE_DEMOLITION": {
@@ -242,7 +242,7 @@
 				"Charges blown, bridge is down.",
 				"Demolition complete."
 			],
-			"priority": "NORMAL",
+			"priority": "ROUTINE",
 			"cooldown_s": 0
 		},
 		"ENGINEER_DONE_MINE": {
@@ -250,7 +250,7 @@
 				"Minefield laid.",
 				"Mines are in."
 			],
-			"priority": "NORMAL",
+			"priority": "ROUTINE",
 			"cooldown_s": 0
 		},
 		"ENGINEER_FAILED": {
@@ -258,21 +258,21 @@
 				"Unable to complete the task here.",
 				"Negative, nothing to work on here."
 			],
-			"priority": "NORMAL",
+			"priority": "ROUTINE",
 			"cooldown_s": 0
 		},
 		"FRIENDLY_DOWN": {
 			"phrases": [
 				"{target} is down."
 			],
-			"priority": "HIGH",
+			"priority": "IMMEDIATE",
 			"cooldown_s": 0
 		},
 		"FRIENDLY_SURRENDERED": {
 			"phrases": [
 				"{target} has surrendered."
 			],
-			"priority": "HIGH",
+			"priority": "IMMEDIATE",
 			"cooldown_s": 0
 		},
 		"FUEL_CRITICAL": {
@@ -281,7 +281,7 @@
 				"Almost out of fuel!",
 				"We're running on fumes!"
 			],
-			"priority": "URGENT",
+			"priority": "PRIORITY",
 			"cooldown_s": 60.0
 		},
 		"FUEL_LOW": {
@@ -290,7 +290,7 @@
 				"Low on fuel.",
 				"We need to refuel soon."
 			],
-			"priority": "HIGH",
+			"priority": "DEFERRED",
 			"cooldown_s": 60.0
 		},
 		"LOST": {
@@ -298,7 +298,7 @@
 				"We've lost our bearings.",
 				"Not sure where we are, stand by."
 			],
-			"priority": "HIGH",
+			"priority": "PRIORITY",
 			"cooldown_s": 60
 		},
 		"MISSION_CONFIRMED": {
@@ -308,7 +308,7 @@
 				"Mission confirmed, preparing rounds.",
 				"Roger, fire mission acknowledged."
 			],
-			"priority": "NORMAL",
+			"priority": "FLASH",
 			"cooldown_s": 5.0
 		},
 		"MOVEMENT_BLOCKED": {
@@ -320,7 +320,7 @@
 				"Terrain is impassable!",
 				"Can't move through here!"
 			],
-			"priority": "HIGH",
+			"priority": "PRIORITY",
 			"cooldown_s": 10.0
 		},
 		"POSITION_REACHED": {
@@ -330,7 +330,7 @@
 				"Arrived at waypoint.",
 				"We're here."
 			],
-			"priority": "NORMAL",
+			"priority": "DEFERRED",
 			"cooldown_s": 5.0
 		},
 		"REFUEL_EXHAUSTED": {
@@ -339,7 +339,7 @@
 				"Fuel supply exhausted.",
 				"No more fuel to transfer."
 			],
-			"priority": "HIGH",
+			"priority": "DEFERRED",
 			"cooldown_s": 60.0
 		},
 		"REFUEL_FINISHED": {
@@ -348,14 +348,14 @@
 				"{receiver} topped off.",
 				"{receiver} full on fuel."
 			],
-			"priority": "NORMAL",
+			"priority": "DEFERRED",
 			"cooldown_s": 30.0
 		},
 		"REFUEL_STARTED": {
 			"phrases": [
 				"Refueling {receiver}."
 			],
-			"priority": "NORMAL",
+			"priority": "DEFERRED",
 			"cooldown_s": 30.0
 		},
 		"RESUPPLY_EXHAUSTED": {
@@ -364,7 +364,7 @@
 				"Ammunition supply exhausted.",
 				"No more rounds to transfer."
 			],
-			"priority": "HIGH",
+			"priority": "DEFERRED",
 			"cooldown_s": 60.0
 		},
 		"RESUPPLY_FINISHED": {
@@ -373,14 +373,14 @@
 				"{receiver} fully rearmed.",
 				"{receiver} topped off on ammunition."
 			],
-			"priority": "NORMAL",
+			"priority": "DEFERRED",
 			"cooldown_s": 30.0
 		},
 		"RESUPPLY_STARTED": {
 			"phrases": [
 				"Resupplying {receiver}."
 			],
-			"priority": "NORMAL",
+			"priority": "DEFERRED",
 			"cooldown_s": 30.0
 		},
 		"ROUNDS_IMPACT": {
@@ -390,7 +390,7 @@
 				"Rounds complete.",
 				"Impact, out."
 			],
-			"priority": "NORMAL",
+			"priority": "FLASH",
 			"cooldown_s": 5.0
 		},
 		"ROUNDS_SHOT": {
@@ -399,7 +399,7 @@
 				"Rounds away!",
 				"Shot, out!"
 			],
-			"priority": "HIGH",
+			"priority": "FLASH",
 			"cooldown_s": 5.0
 		},
 		"ROUNDS_SPLASH": {
@@ -408,7 +408,7 @@
 				"Splash, out!",
 				"Splash in 5!"
 			],
-			"priority": "HIGH",
+			"priority": "FLASH",
 			"cooldown_s": 5.0
 		},
 		"SHAKEN": {
@@ -416,21 +416,21 @@
 				"Morale is shaky here.",
 				"The men are rattled."
 			],
-			"priority": "NORMAL",
+			"priority": "DEFERRED",
 			"cooldown_s": 120
 		},
 		"STRENGTH_REPORT": {
 			"phrases": [
 				"{unit} is {strength} men strong."
 			],
-			"priority": "HIGH",
+			"priority": "ROUTINE",
 			"cooldown_s": 60.0
 		},
 		"STUCK": {
 			"phrases": [
 				"We're stuck fast, need recovery!"
 			],
-			"priority": "URGENT",
+			"priority": "PRIORITY",
 			"cooldown_s": 60
 		},
 		"TAKING_FIRE": {
@@ -440,7 +440,7 @@
 				"Incoming fire!",
 				"Contact, contact!"
 			],
-			"priority": "URGENT",
+			"priority": "IMMEDIATE",
 			"cooldown_s": 20.0
 		},
 		"UNDERWAY_AGAIN": {
@@ -448,7 +448,7 @@
 				"We're moving again.",
 				"Back on track."
 			],
-			"priority": "NORMAL",
+			"priority": "DEFERRED",
 			"cooldown_s": 30
 		}
 	},

@@ -81,7 +81,7 @@ func answer(o: RadioOrder, u: SimUnit, failure: OrderExecutor.Failure) -> void:
 	elif o.kind != RadioOrder.Kind.FIRE:  # fire missions answer with "mission confirmed"
 		text = _pick(_lines.acknowledgements_for(o.kind_name()))
 	if not text.is_empty():
-		_queue.push(RadioMessage.new(u, text, VoiceLine.Priority.URGENT, now_s))
+		_queue.push(RadioMessage.new(u, text, VoiceLine.Priority.ROUTINE, now_s))
 
 
 ## Say the supply calls gathered since the last flush, one per supplier and line for all the

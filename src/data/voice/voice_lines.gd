@@ -62,6 +62,18 @@ static func from_dict(r: DictReader) -> VoiceLines:
 
 
 ## Schema history of the voice lines file. v1 is the first version (merged from the
-## old acknowledgement and auto-response files).
+## old acknowledgement and auto-response files); v2 has five priorities, not four.
 static func migrator() -> SchemaMigrator:
-	return SchemaMigrator.new("voice lines", [func(d: Dictionary) -> Dictionary: return d])
+	return SchemaMigrator.new(
+		"voice lines", [func(d: Dictionary) -> Dictionary: return d, _five_priorities]
+	)
+
+
+static func _five_priorities(d: Dictionary) -> Dictionary:
+	var names := {"LOW": "DEFERRED", "NORMAL": "ROUTINE", "HIGH": "PRIORITY", "URGENT": "IMMEDIATE"}
+	var events: Dictionary = d.get("events", {})
+	for line: Variant in events.values():
+		if line is Dictionary:
+			var l: Dictionary = line
+			l["priority"] = names.get(l.get("priority", "NORMAL"), "ROUTINE")
+	return d
