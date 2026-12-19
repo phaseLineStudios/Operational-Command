@@ -41,6 +41,18 @@ func test_numbers() -> void:
 	assert_float(_one("alpha move north 750 m").distance).is_equal(750.0)
 
 
+func test_words_the_speech_model_mishears() -> void:
+	assert_float(_one("alpha move north free hundred metres").distance).is_equal(300.0)
+	assert_float(_one("alpha move north tree hundred metres").distance).is_equal(300.0)
+	assert_float(_one("alpha move north fife hundred metres").distance).is_equal(500.0)
+	assert_str(_one("bravo fire grid free free four fife two free").grid).is_equal("334523")
+	assert_int(_one("delta weapons free").kind).is_equal(RadioOrder.Kind.OPEN_FIRE)
+	assert_str(_one("alpha move two kleine sinn").place_name).is_equal("Kleine Sinn")
+	assert_str(_one("alpha move two bravo").target_callsign).is_equal("BRAVO")
+	assert_str(_one("alpha move two grid one two three four five six").grid).is_equal("123456")
+	assert_float(_one("alpha move north two hundred metres").distance).is_equal(200.0)
+
+
 func test_grid_keeps_leading_zeros() -> void:
 	assert_str(_one("charlie move to grid zero four five six seven eight").grid).is_equal("045678")
 	assert_str(_one("charlie move grid 123456").grid).is_equal("123456")

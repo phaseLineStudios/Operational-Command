@@ -31,7 +31,12 @@ const RECOGNISER_RATE := 44100.0
 const GATE_MAX_DB := -20.0
 ## The noise gate just above 0%, in dB.
 const GATE_MIN_DB := -60.0
+## Where [member save_transmissions] writes: one WAV per transmission plus [code]heard.tsv[/code].
+const RECORD_DIR := "user://speech_recordings"
 const _CATEGORY := "Speech"
+
+## Debug: save each transmission's microphone sound (before the gate) to [constant RECORD_DIR].
+var save_transmissions := false
 
 var _recogniser: Object = null
 var _mic: AudioStreamPlayback = null
@@ -44,6 +49,7 @@ var _level := 0.0
 var _talk_peak := 0.0
 var _talk_start_ms := 0
 var _heard_frames := 0
+var _recording := PackedFloat32Array()
 
 
 func _ready() -> void:
@@ -125,6 +131,7 @@ func start() -> void:
 	_talk_peak = 0.0
 	_talk_start_ms = Time.get_ticks_msec()
 	_heard_frames = 0
+	_recording.clear()
 	_listening = true
 
 
@@ -154,6 +161,8 @@ func stop() -> void:
 			)
 		)
 	)
+	if save_transmissions:
+		_save_recording(text)
 	if not text.is_empty():
 		result.emit(text)
 
@@ -178,6 +187,9 @@ func _process(_dt: float) -> void:
 		return
 	_talk_peak = maxf(_talk_peak, _level)
 	_heard_frames += buffer.size()
+	if save_transmissions:
+		for f in buffer:
+			_recording.append((f.x + f.y) * 0.5)
 	if _level < _gate:
 		buffer.fill(Vector2.ZERO)  # below the gate: silence
 	var before := _transcript.text()
@@ -220,6 +232,30 @@ static func peak(buffer: PackedVector2Array) -> float:
 	for f in buffer:
 		top = maxf(top, maxf(absf(f.x), absf(f.y)))
 	return top
+
+
+# One transmission as 16-bit mono WAV, and a line naming it and what was heard.
+func _save_recording(heard: String) -> void:
+	DirAccess.make_dir_recursive_absolute(RECORD_DIR)
+	var name := "%s.wav" % Time.get_datetime_string_from_system().replace(":", "-")
+	var pcm := PackedByteArray()
+	pcm.resize(_recording.size() * 2)
+	for i in _recording.size():
+		pcm.encode_s16(i * 2, clampi(roundi(_recording[i] * 32767.0), -32768, 32767))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = roundi(AudioServer.get_mix_rate())
+	wav.data = pcm
+	wav.save_to_wav(RECORD_DIR.path_join(name))
+	var index_path := RECORD_DIR.path_join("heard.tsv")
+	var index := FileAccess.open(
+		index_path,
+		FileAccess.READ_WRITE if FileAccess.file_exists(index_path) else FileAccess.WRITE
+	)
+	index.seek_end()
+	index.store_line("%s\t%s" % [name, heard])
+	Log.info(_CATEGORY, "Saved %s" % ProjectSettings.globalize_path(RECORD_DIR.path_join(name)))
+	_recording.clear()
 
 
 # The microphone is opened by the first push-to-talk or level meter and stays open.

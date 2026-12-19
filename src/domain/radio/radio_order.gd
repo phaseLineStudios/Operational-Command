@@ -86,7 +86,7 @@ func has_destination() -> bool:
 func _to_string() -> String:
 	var parts: Array[String] = [callsign, kind_name()]
 	if direction != Vector2.ZERO:
-		parts.append(RadioGrammar.direction_name(direction))
+		parts.append(RadioOrder.direction_name(direction))
 	if distance > 0.0:
 		parts.append("%s%s" % [distance, ["m", "km", "sq"][measure]])
 	if not grid.is_empty():
@@ -96,3 +96,11 @@ func _to_string() -> String:
 	if not place_name.is_empty():
 		parts.append("@ " + place_name)
 	return " ".join(parts)
+
+
+## Spoken name of the compass point closest to [param dir] ("north east").
+static func direction_name(dir: Vector2) -> String:
+	const NAMES: Array[String] = [
+		"east", "south east", "south", "south west", "west", "north west", "north", "north east"
+	]
+	return NAMES[posmod(roundi(dir.angle() / (PI / 4.0)), 8)]

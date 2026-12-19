@@ -1,7 +1,8 @@
 class_name DebugMenu
 extends Window
 ## The debug menu ([code]open_debug_menu[/code], F3): Log, General (metrics display, scene
-## loader), Scene (debug switches of the running scene), Save Editor and Mission tabs.
+## loader, saving speech transmissions), Scene (debug switches of the running scene), Save
+## Editor and Mission tabs.
 
 ## Folders the scene loader does not list.
 const SKIP_DIRS: Array[String] = ["addons", ".godot", "tests"]
@@ -74,6 +75,11 @@ func _general() -> VBoxContainer:
 	load_button.pressed.connect(_load_scene)
 	scene_row.add_child(load_button)
 	box.add_child(scene_row)
+	var record := CheckButton.new()
+	record.text = "Save speech transmissions (%s)" % SpeechToText.RECORD_DIR
+	record.button_pressed = SpeechToText.save_transmissions
+	record.toggled.connect(func(on: bool) -> void: SpeechToText.save_transmissions = on)
+	box.add_child(record)
 	return box
 
 

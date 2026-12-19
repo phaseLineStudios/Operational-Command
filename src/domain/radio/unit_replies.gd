@@ -140,7 +140,7 @@ func _on_contact_heard(obs: SimUnit, t: SimUnit) -> void:
 	var tracks := noisy != null and noisy.data.mobility == Mobility.Profile.TRACKED
 	var args := {
 		"kind": "tracks" if tracks else "engines",
-		"direction": RadioGrammar.direction_name(to),
+		"direction": RadioOrder.direction_name(to),
 		"distance": distance_words(to.length()),
 	}
 	if say(obs, "CONTACT_HEARD", args):

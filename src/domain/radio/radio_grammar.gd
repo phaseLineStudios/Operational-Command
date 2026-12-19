@@ -102,8 +102,11 @@ const NUMBERS: Dictionary[String, int] = {
 	"one": 1,
 	"two": 2,
 	"three": 3,
+	"tree": 3,  # radio pronunciation
+	"free": 3,  # how the speech model hears many speakers' "three"; "weapons free" is a phrase
 	"four": 4,
 	"five": 5,
+	"fife": 5,  # radio pronunciation
 	"six": 6,
 	"seven": 7,
 	"eight": 8,
@@ -343,6 +346,11 @@ func tokens(text: String) -> PackedStringArray:
 		if not joined:
 			out.append(words[i])
 			i += 1
+	# The speech model hears "to" before a name as "two" ("move two checkpoint kilo").
+	for k in out.size() - 1:
+		var next := out[k + 1]
+		if out[k] == "two" and (callsigns.has(next) or places.has(next) or next == "grid"):
+			out[k] = "to"
 	return out
 
 
@@ -385,14 +393,6 @@ static func split(text: String) -> PackedStringArray:
 		if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") or ch == " ":
 			cleaned += ch
 	return cleaned.split(" ", false)
-
-
-## Spoken name of the compass point closest to [param dir] ("north east").
-static func direction_name(dir: Vector2) -> String:
-	const NAMES: Array[String] = [
-		"east", "south east", "south", "south west", "west", "north west", "north", "north east"
-	]
-	return NAMES[posmod(roundi(dir.angle() / (PI / 4.0)), 8)]
 
 
 func _add_phrase(words: PackedStringArray, token: String) -> void:

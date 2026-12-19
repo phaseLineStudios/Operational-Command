@@ -100,7 +100,7 @@ func position_report(u: SimUnit) -> String:
 	var text := "Position grid %s. " % grid_words(u.position_m)
 	if u.is_moving():
 		var speed := roundi(_world.movement.speed_mps(_world, u) * 3.6)
-		var heading := RadioGrammar.direction_name(u.mover.destination_m - u.position_m)
+		var heading := RadioOrder.direction_name(u.mover.destination_m - u.position_m)
 		return text + "Moving %s, %d kilometres per hour." % [heading, speed]
 	return text + "Stationary."
 
@@ -140,7 +140,7 @@ func supply_report(u: SimUnit) -> String:
 func task(u: SimUnit) -> String:
 	match u.mover.state:
 		UnitMover.State.MOVING:
-			return "moving " + RadioGrammar.direction_name(u.mover.destination_m - u.position_m)
+			return "moving " + RadioOrder.direction_name(u.mover.destination_m - u.position_m)
 		UnitMover.State.PAUSED:
 			return "movement paused"
 		UnitMover.State.BLOCKED:
