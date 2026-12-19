@@ -122,8 +122,9 @@ noted with its source.
 Anything a step leaves undone goes here, and is checked before each step is closed. Fixed
 items are removed.
 
-- Step 9: how far engines are heard (`Sights.HEARD_M`), the night-sight light levels
-  (`Sights.INTENSIFIER_LIGHT`, `THERMAL_LIGHT`) and the vehicle signature are rough; research
-  them.
+- Measured figures for `Sights` (night-sight light levels, vehicle signature, hearing
+  distances): kept as labelled estimates (user's choice, 2026-12-19). They are in DTIC reports
+  ADA051650 and ADA205591, which refuse automated downloads; swap them in if the PDFs are
+  supplied.
 - Optimisation pass: `test_contours` `test_real_maps_build_quickly` and the pathfinding timing
   test fail under load (pass alone).

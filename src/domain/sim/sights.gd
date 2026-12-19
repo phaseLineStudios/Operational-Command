@@ -3,6 +3,11 @@ extends RefCounted
 ## How a unit looks out and how it shows, from what it has left: each manned vehicle's sights,
 ## night sight and height, its soldiers' eyes, and its engines' noise. A vehicle left without
 ## a crew or destroyed sees nothing and shows nothing (it is a wreck or was left behind).
+## The light levels, signature and hearing below are estimates: the measured figures are in
+## US Army test reports (DTIC ADA051650 on the tank thermal sight, ADA205591) not read yet.
+## What was found: a first-generation intensifier showed a tank at about 600 m by starlight;
+## the M60A3's thermal sight was rated past the gun's range; FM 21-75 says sound carries
+## further at night and in wet weather. Swap in measured figures when the reports are read.
 
 ## Light an image intensifier sees by at night: starlight gives about half its day range.
 const INTENSIFIER_LIGHT := 0.5
@@ -12,8 +17,8 @@ const THERMAL_LIGHT := 0.9
 const VEHICLE_SIGNATURE := 1.2
 ## Height of a typical armoured vehicle, metres.
 const STANDARD_HEIGHT_M := 2.5
-## How far a moving vehicle is heard, metres, per [enum VehicleData.EngineNoise].
-## shortcut: rough figures (a tank's tracks carry about 1.5 km); researched in step 9.
+## How far a moving vehicle is heard, metres, per [enum VehicleData.EngineNoise]: estimates
+## (a tank's tracks carry about 1.5 km).
 const HEARD_M: Array[float] = [500.0, 1000.0, 1500.0]
 ## Share of its hearing a unit keeps while its own vehicles drive.
 const HEARING_WHILE_DRIVING := 0.3
