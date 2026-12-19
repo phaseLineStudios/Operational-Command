@@ -17,6 +17,8 @@ var route := PathGrid.Route.ROADS
 var direct: bool = false
 ## Estimated seconds to the destination at the last tick.
 var eta_s: float = 0.0
+## Falling back: the move goes on under fire.
+var withdrawing := false
 
 
 ## Follow [param p_path] to [param destination].
@@ -28,6 +30,7 @@ func start(
 	destination_m = destination
 	route = p_route
 	direct = p_direct
+	withdrawing = false
 	state = State.MOVING
 
 

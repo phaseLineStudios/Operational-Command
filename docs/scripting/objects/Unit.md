@@ -49,6 +49,7 @@ Fields are read with a dot and no brackets (`alpha.strength`); methods have brac
 - [Unit.setAmmo()](../methods/Unit.setAmmo.md): Set every kind of ammunition it carries, 0 to 100.
 - [Unit.resetMiles()](../methods/Unit.resetMiles.md): The umpire puts it back in the exercise: its MILES hits are cleared.
 - [Unit.removeMiles()](../methods/Unit.removeMiles.md): Take off its MILES gear: from now on it fires live rounds.
+- [Unit.withdraw()](../methods/Unit.withdraw.md): Take it off the map: it leaves the mission (an exercise enemy sent home).
 - [Unit.dismount()](../methods/Unit.dismount.md): Its troops get out and stay on foot until mountUp().
 - [Unit.mountUp()](../methods/Unit.mountUp.md): Its troops get in where there is room, until it next moves.
 - [Unit.distanceTo()](../methods/Unit.distanceTo.md): Metres to another unit or a position.

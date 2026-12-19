@@ -99,6 +99,8 @@ var climb_m: float = 0.0
 var stationary_s: float = 0.0
 ## Mission time this unit was last hit, or -INF.
 var last_hit_s: float = -INF
+## Mission time it was last shot at, hit or not, or -INF.
+var shot_at_s: float = -INF
 ## Mission time each enemy last fired at this unit, by unit id (return fire).
 var fired_on_by: Dictionary[String, float] = {}
 ## Mission time the first of its weapons may fire again.
@@ -176,6 +178,13 @@ func is_alive() -> bool:
 ## Put out of the exercise by MILES hits (an umpire can reset it).
 func miles_out() -> bool:
 	return miles and miles_loss >= strength
+
+
+## The umpire's reset: every MILES hit on it is cleared.
+func reset_miles() -> void:
+	miles_loss = 0.0
+	for v in vehicles:
+		v.miles_out = false
 
 
 ## Strength left as a fraction of the template's, 0–1.

@@ -94,7 +94,9 @@ func retreat(u: SimUnit, distance_m: float = RETREAT_M, to_m := Vector2.INF) -> 
 	if r != Result.OK:
 		return r
 	u.posture = SimUnit.Posture.NONE
-	return move(u, to_m if to_m.is_finite() else retreat_point(u, distance_m))
+	r = move(u, to_m if to_m.is_finite() else retreat_point(u, distance_m))
+	u.mover.withdrawing = r == Result.OK
+	return r
 
 
 ## Fire [param rounds] of [param kind] at [param target_m].

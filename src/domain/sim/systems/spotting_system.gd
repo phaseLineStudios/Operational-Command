@@ -82,6 +82,19 @@ func targets_of(observer: SimUnit) -> Array[SimUnit]:
 	return out
 
 
+## Drop every contact with [param u] and its own, as it leaves the mission.
+func forget(world: SimWorld, u: SimUnit) -> void:
+	for obs: SimUnit in _seen.keys():
+		if _seen[obs].has(u):
+			_lose(world, obs, u)
+		_heard[obs].erase(u)
+	if _seen.has(u):
+		for t: SimUnit in _seen[u].keys():
+			_lose(world, u, t)
+	_seen.erase(u)
+	_heard.erase(u)
+
+
 ## Some enemy unit can see [param target] (whether its side knows where it is).
 func is_spotted(target: SimUnit) -> bool:
 	for obs: SimUnit in _seen:

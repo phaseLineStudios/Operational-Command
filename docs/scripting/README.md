@@ -114,6 +114,7 @@ Start here: [Start here](start.md)
 - [Unit.setAmmo()](methods/Unit.setAmmo.md): Set every kind of ammunition it carries, 0 to 100.
 - [Unit.setFuel()](methods/Unit.setFuel.md): Set its fuel, 0 to 100.
 - [Unit.takeFromCommander()](methods/Unit.takeFromCommander.md): Take it from its side's commander; it holds where it is.
+- [Unit.withdraw()](methods/Unit.withdraw.md): Take it off the map: it leaves the mission (an exercise enemy sent home).
 
 ### Objective
 

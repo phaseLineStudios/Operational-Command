@@ -11,6 +11,9 @@ const BALL_MM := 3.0
 const PENETRATION_SPREAD := 0.15
 ## Chance a penetration destroys the vehicle, at a bare penetration and at the most.
 const KILL_CHANCE := Vector2(0.3, 0.8)
+## Chance a laser hit that would go through puts the vehicle out of the exercise; the others
+## are near misses its crew hears on the MILES buzzer. Labelled estimate.
+const MILES_KILL := 0.5
 ## Chance a bullet through an unarmoured vehicle destroys it.
 const BALL_KILL_CHANCE := 0.15
 ## Chance each man inside is a casualty when the vehicle is destroyed; else they bail out.
@@ -62,7 +65,10 @@ static func strike(
 		d.fired_on_by[a.id] = world.time_s
 		return
 	if a.miles:  # a laser kill: the vehicle and everyone in it are out of the exercise
-		Casualties.apply(world, d, v.crew + _riding(d, v), SimEvents.Cause.DIRECT_FIRE, a)
+		d.last_hit_s = world.time_s
+		if not v.miles_out and world.rng.randf() < MILES_KILL:
+			v.miles_out = d.miles  # blanks at a unit without MILES only tell it it is shot at
+			Casualties.apply(world, d, v.crew + riding(d, v), SimEvents.Cause.DIRECT_FIRE, a)
 		return
 	var kill := BALL_KILL_CHANCE
 	if w.penetrator != WeaponData.Penetrator.NONE:
@@ -149,7 +155,8 @@ static func _dead(world: SimWorld, men: int) -> int:
 	return n
 
 
-static func _riding(u: SimUnit, v: SimVehicle) -> int:
+## Soldiers of [param u] riding in [param v].
+static func riding(u: SimUnit, v: SimVehicle) -> int:
 	var n := 0
 	for t in Loadout.riders(u, v):
 		n += t.men

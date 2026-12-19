@@ -68,6 +68,13 @@ static func change_ammo(world: SimWorld, u: SimUnit, t: Ammo.Type, delta: int) -
 	return absi(after - have)
 
 
+## End every transfer to or from [param u], as it leaves the mission.
+func forget(world: SimWorld, u: SimUnit) -> void:
+	for l: Link in links.duplicate():
+		if l.supplier == u or l.receiver == u:
+			_finish(world, l)
+
+
 func _try_start(world: SimWorld, receiver: SimUnit, fuel: bool) -> void:
 	var best: SimUnit = null
 	for s in world.units:

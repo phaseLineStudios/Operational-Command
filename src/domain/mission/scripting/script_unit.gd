@@ -32,6 +32,8 @@ const METHODS: Dictionary[String, Array] = {
 	"setAmmo": ["percent", "Set every kind of ammunition it carries, 0 to 100.", ""],
 	"resetMiles": ["", "The umpire puts it back in the exercise: its MILES hits are cleared.", ""],
 	"removeMiles": ["", "Take off its MILES gear: from now on it fires live rounds.", ""],
+	"withdraw":
+	["", "Take it off the map: it leaves the mission (an exercise enemy sent home).", "true/false"],
 	"dismount": ["", "Its troops get out and stay on foot until mountUp().", "true/false"],
 	"mountUp": ["", "Its troops get in where there is room, until it next moves.", "true/false"],
 	"distanceTo": ["unitOrPosition", "Metres to another unit or a position.", "number"],
@@ -138,12 +140,14 @@ func method(run: ScriptRun, name: String, args: Array) -> Variant:
 				SupplySystem.change_ammo(s.world, unit, t, want - have)
 			return null
 		"resetMiles":
-			unit.miles_loss = 0.0
+			unit.reset_miles()
 			return null
 		"removeMiles":
 			unit.miles = false
-			unit.miles_loss = 0.0
+			unit.reset_miles()
 			return null
+		"withdraw":
+			return s.world.withdraw(unit)
 		"dismount":
 			return s.world.orders.dismount(unit) == SimOrders.Result.OK
 		"mountUp":

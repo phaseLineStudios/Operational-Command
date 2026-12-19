@@ -25,6 +25,16 @@ const HIT_CHANCE: Dictionary[WeaponData.FireControl, Vector2] = {
 	WeaponData.FireControl.COMPUTED: Vector2(0.85, 0.55),
 	WeaponData.FireControl.GUIDED: Vector2(0.9, 0.85),
 }
+## Seconds a weapon takes to lay on a target it was not aimed at, by fire control: finding it in
+## the sight, ranging, aiming. The first shot of a contact comes after its sighting report.
+## Labelled estimates (crew drills of the time, not measured).
+const AIM_S: Dictionary[WeaponData.FireControl, float] = {
+	WeaponData.FireControl.HAND_HELD: 4.0,
+	WeaponData.FireControl.OPTICAL: 10.0,
+	WeaponData.FireControl.STABILISED: 8.0,
+	WeaponData.FireControl.COMPUTED: 6.0,
+	WeaponData.FireControl.GUIDED: 8.0,
+}
 ## Share of the moving-fire penalty a stabilised or computed gun still pays.
 const STABILISED_MOVING := 0.3
 ## Soldiers on foot one hit of one round puts down, before cover; a burst counts as the square
@@ -53,14 +63,17 @@ func fire_ready(world: SimWorld, a: SimUnit) -> void:
 	var next := world.time_s + IDLE_S * 5.0
 	var seen: Dictionary[SimUnit, Vector2] = {}  # line of sight is traced once per target
 	for v in a.vehicles:
-		if v.crew > 0 and v.state != SimVehicle.State.DESTROYED:
+		if v.crew > 0 and v.state != SimVehicle.State.DESTROYED and not v.miles_out:
 			if v.state != SimVehicle.State.WEAPONS_OUT:
 				for w in v.weapons:
 					next = minf(next, _try(world, a, w, w.count, targets, seen))
+	# MILES hits on men are counted for the unit, not the team: its teams lose that share
+	var on_foot := 1.0 - _men_out(a) / maxf(a.strength, 1.0) if a.miles else 1.0
 	for t in a.teams:
 		if t.vehicle == null and t.men > 0:
 			for w in t.weapons:
-				next = minf(next, _try(world, a, w, mini(w.count, t.men), targets, seen))
+				var count := roundi(mini(w.count, t.men) * on_foot)
+				next = minf(next, _try(world, a, w, count, targets, seen))
 	a.next_shot_s = next
 
 
@@ -79,21 +92,22 @@ func shoot(
 		p *= 1.0 - world.effects.moving_fire_penalty * (STABILISED_MOVING if steady else 1.0)
 	if a.morale_state() == SimUnit.MoraleState.SHAKEN:
 		p *= SHAKEN_ACCURACY
-	if a.miles:  # MILES hits take its weapons out one by one
-		p *= 1.0 - a.miles_loss / maxf(a.strength, 1.0)
 	_spend(world, a, w, count)
 	if not a.is_moving():
 		a.facing_rad = (d.position_m - a.position_m).angle()
 	world.events.unit_fired.emit(a, d, data.ammo)
+	d.shot_at_s = world.time_s
+	d.fired_on_by[a.id] = world.time_s
 	var armour := data.penetration_mm >= ANTI_ARMOUR_MM
 	var team := Loadout.team_on_foot(d, world.rng)
 	if armour or team == null:
-		var v := _vehicle_hit(world, data, d, range_m)
+		var v := _vehicle_hit(world, data, d, range_m, a.miles)
 		if v:
 			var before := d.strength
 			for i in count:
 				if world.rng.randf() < p and v.state != SimVehicle.State.DESTROYED:
-					VehicleDamage.strike(world, a, data, d, v, range_m)
+					if not (a.miles and v.miles_out):  # a laser kill counts once
+						VehicleDamage.strike(world, a, data, d, v, range_m)
 			return roundi(before - d.strength)
 	if team == null:
 		return 0
@@ -202,6 +216,10 @@ func _try(
 	var d := _best_target(world, a, data, targets, seen)
 	if d == null:
 		return idle
+	if w.aimed_at != d:
+		w.aimed_at = d
+		w.next_s = world.time_s + AIM_S[data.fire_control]
+		return w.next_s
 	var range_m := a.position_m.distance_to(d.position_m)
 	shoot(world, a, w, count, d, seen[d])
 	var cycle := (
@@ -255,6 +273,15 @@ func _spend(world: SimWorld, a: SimUnit, w: SimWeapon, count: int) -> void:
 		world.events.ammo_level_changed.emit(a, w.data.ammo, after)
 
 
+# MILES losses of [param a] that are not in its vehicles put out: soldiers on foot.
+static func _men_out(a: SimUnit) -> float:
+	var in_vehicles := 0
+	for v in a.vehicles:
+		if v.miles_out:
+			in_vehicles += v.crew + VehicleDamage.riding(a, v)
+	return maxf(a.miles_loss - in_vehicles, 0.0)
+
+
 static func _has_men_on_foot(d: SimUnit) -> bool:
 	for t in d.teams:
 		if Loadout.exposed(t):
@@ -262,11 +289,15 @@ static func _has_men_on_foot(d: SimUnit) -> bool:
 	return false
 
 
-# A working vehicle of [param d] that [param w] can hurt, picked at random; null if none.
-static func _vehicle_hit(world: SimWorld, w: WeaponData, d: SimUnit, range_m: float) -> SimVehicle:
+# A working vehicle of [param d] that [param w] can hurt, picked at random (a laser looks past
+# those MILES has put out); null if none.
+static func _vehicle_hit(
+	world: SimWorld, w: WeaponData, d: SimUnit, range_m: float, laser: bool
+) -> SimVehicle:
 	var pen := VehicleDamage.penetration(w, range_m) * (1.0 + VehicleDamage.PENETRATION_SPREAD)
 	var can: Array[SimVehicle] = []
 	for v in d.vehicles:
 		if v.state != SimVehicle.State.DESTROYED and pen > v.data.armour_mm(false, w.penetrator):
-			can.append(v)
+			if not (laser and d.miles and v.miles_out):
+				can.append(v)
 	return can[world.rng.randi() % can.size()] if not can.is_empty() else null

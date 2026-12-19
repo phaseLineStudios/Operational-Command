@@ -61,9 +61,10 @@ var artillery := ArtillerySystem.new()
 var engineers := EngineerSystem.new()
 var morale := MoraleSystem.new()
 var supply := SupplySystem.new()
+var recon := ReconSystem.new()
 
 var _systems: Array[SimSystem] = [
-	hazards, movement, fuel, spotting, combat, artillery, engineers, morale, supply
+	hazards, movement, fuel, spotting, recon, combat, artillery, engineers, morale, supply
 ]
 var _by_id: Dictionary[String, SimUnit] = {}
 var _accum_s: float = 0.0
@@ -132,6 +133,20 @@ func join(id: String) -> bool:
 	waiting.erase(u)
 	units.append(u)
 	events.unit_joined.emit(u)
+	return true
+
+
+## Take [param u] out of the mission where it stands, as if held back (an exercise force sent
+## home): nobody sees it, shoots at it or supplies it any more; [method join] brings it back.
+func withdraw(u: SimUnit) -> bool:
+	if not u in units:
+		return false
+	u.mover.stop()
+	units.erase(u)
+	waiting.append(u)
+	spotting.forget(self, u)
+	recon.forget(u)
+	supply.forget(self, u)
 	return true
 
 

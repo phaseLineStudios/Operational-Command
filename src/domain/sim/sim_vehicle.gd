@@ -13,6 +13,8 @@ var state: State = State.WORKING
 var crew: int
 ## Its weapons and stowed rounds.
 var weapons: Array[SimWeapon] = []
+## Put out of the exercise by a MILES hit: it fires no more, and lasers look for another one.
+var miles_out := false
 
 
 func _init(p_data: VehicleData, p_weapons: Array[SimWeapon]) -> void:

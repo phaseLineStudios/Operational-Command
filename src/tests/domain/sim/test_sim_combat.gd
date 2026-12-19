@@ -280,6 +280,8 @@ func test_tanks_use_the_coax_on_infantry_and_the_gun_on_vehicles() -> void:
 				aims[Ammo.type_name(x)] = t
 	)
 	w.step()
+	w.combat.fire_ready(w, a)  # lays every weapon on its target
+	w.time_s += 10.0
 	w.combat.fire_ready(w, a)
 	assert_object(aims.get("TANK_GUN")).is_same(tank)
 	assert_str(aims.get("SMALL_ARMS").template.id).is_equal("inf")
@@ -294,6 +296,8 @@ func test_weapons_fire_only_within_their_own_range() -> void:
 	var far := fx.add(w, Fixture.tanks(), Vector2(100, 500), Stance.Side.ENEMY)
 	far.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
 	w.step()
+	w.combat.fire_ready(w, a)  # aims
+	w.time_s += 10.0
 	w.combat.fire_ready(w, a)
 	assert_int(a.ammo[Ammo.Type.ATGM]).is_equal(11)
 	assert_int(a.ammo[Ammo.Type.AT_ROCKET]).is_equal(4)  # 1 km is beyond a LAW

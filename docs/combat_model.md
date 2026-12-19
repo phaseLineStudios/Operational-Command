@@ -83,6 +83,16 @@ immobilise or knock out (thin top or belly armour), a mine strike most often imm
 **MILES**: a MILES hit puts out one vehicle (or one man) for the exercise, not the whole
 unit at once; the unit is out when all of it is.
 
+**Pace** (user's choice, 2026-12-19, after platoons were wiped out in one volley): a weapon
+takes `CombatSystem.AIM_S` (4–10 s by fire control) to lay on a target it was not aimed at,
+so the sighting report goes out before the first shot; a laser hit that would go through
+puts the vehicle out only half the time (`VehicleDamage.MILES_KILL`), the rest are near
+misses; each MILES-killed vehicle counts once and stops firing.
+
+**Scouts** (`ReconSystem`): on a recon order they halt at the first sight of an enemy they had
+not seen, to watch and report; shot at, they pull back 300 m away from the enemy (a fall-back
+goes on under fire) and keep watching. A new order sends them on past enemies they know.
+
 **Dismounts**: teams get out on their own when the unit defends, scouts on foot, or is under
 fire standing still, and mount up for a move; "Alpha, dismount" and "Alpha, mount up"
 override that until the next move order. Teams on foot move at foot speed; a unit with teams
@@ -126,5 +136,7 @@ items are removed.
   distances): kept as labelled estimates (user's choice, 2026-12-19). They are in DTIC reports
   ADA051650 and ADA205591, which refuse automated downloads; swap them in if the PDFs are
   supplied.
+- Aim times (`AIM_S`) and the MILES kill chance are labelled estimates, tuned for pace;
+  replace them with drill timings / MILES kill tables if sources turn up.
 - Optimisation pass: `test_contours` `test_real_maps_build_quickly` and the pathfinding timing
   test fail under load (pass alone).

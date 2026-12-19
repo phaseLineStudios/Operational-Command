@@ -2,7 +2,8 @@ class_name MovementSystem
 extends SimSystem
 ## Moves units along their paths at a speed set by terrain, roads, fuel, behaviour and hazards.
 ##
-## Units halt while under fire (unless attacking or fleeing), out of fuel or stuck, and carry on
+## Units halt while under fire (unless attacking, falling back or fleeing), out of fuel or stuck,
+## and carry on
 ## when that passes.
 
 ## Units hit this recently halt.
@@ -78,6 +79,8 @@ func must_halt(world: SimWorld, u: SimUnit) -> bool:
 	if u.fuel_level() == SimUnit.Level.EMPTY or u.hazard == SimUnit.Hazard.STUCK:
 		return true
 	if u.morale_state() == SimUnit.MoraleState.BROKEN or u.posture == SimUnit.Posture.ATTACK:
+		return false
+	if u.mover.withdrawing:
 		return false
 	return world.time_s - u.last_hit_s < UNDER_FIRE_S
 
