@@ -2,10 +2,13 @@ class_name SpeechToTextService
 extends Node
 ## Speech recognition for push-to-talk (autoload [code]SpeechToText[/code]): pulls the
 ## microphone from its own [AudioStreamMicrophone] playback and runs it through Vosk, limited
-## to the radio's words. Not through a bus with an [AudioEffectCapture] (on surround output
-## every speaker pair writes into the capture: the voice arrived with three silent copies),
-## and not with [method AudioServer.get_input_frames] (it waits on the audio thread per sample:
-## with the table's sound playing one read took seconds, and the game fell to 1 fps).
+## to the radio's words. Vosk recognises on its own thread (the extension's [code]push[/code]
+## only queues the sound), at the mix rate; it resamples to its model's rate itself.
+##
+## Not through a bus with an [AudioEffectCapture] (on surround output every speaker pair
+## writes into the capture: the voice arrived with three silent copies), and not with
+## [method AudioServer.get_input_frames] (it waits on the audio thread per sample: with the
+## table's sound playing one read took seconds, and the game fell to 1 fps).
 ##
 ## Once opened, the microphone is pulled every frame so no backlog builds up; it is only
 ## measured and recognised while listening or monitoring.
@@ -25,8 +28,6 @@ signal error(message: String)
 
 ## Vosk model folder.
 const MODEL_PATH := "res://third_party/vosk/small-en-us"
-## The sample rate vosk_gd builds its recogniser for; the mix is resampled to it.
-const RECOGNISER_RATE := 44100.0
 ## The noise gate at 100%, in dB; at 0% it is off.
 const GATE_MAX_DB := -20.0
 ## The noise gate just above 0%, in dB.
@@ -42,6 +43,7 @@ var _recogniser: Object = null
 var _mic: AudioStreamPlayback = null
 var _mic_us := 0
 var _listening := false
+var _finishing := false  # released; the recogniser is still on the last sound
 var _transcript := SpeechTranscript.new()
 var _monitoring := false
 var _gate := 0.0
@@ -110,7 +112,8 @@ func set_vocabulary(words: PackedStringArray) -> void:
 		_recogniser = ClassDB.instantiate("Vosk")
 		if _recogniser is Node:
 			add_child(_recogniser as Node)  # freed with the service, not left stray
-		_recogniser.call("init_wordlist", ProjectSettings.globalize_path(MODEL_PATH), list)
+		var model := ProjectSettings.globalize_path(MODEL_PATH)
+		_recogniser.call("init_wordlist", model, list, AudioServer.get_mix_rate())
 	else:
 		_recogniser.call("set_wordlist", list)
 
@@ -127,23 +130,37 @@ func start() -> void:
 	if _recogniser == null or not _open_input():
 		error.emit("Speech recognition is not ready.")
 		return
+	if _finishing:  # pressed again right away: the last transmission comes first
+		_recogniser.call("wait")
+		_complete()
 	_transcript.reset()
 	_talk_peak = 0.0
 	_talk_start_ms = Time.get_ticks_msec()
 	_heard_frames = 0
 	_recording.clear()
+	_recogniser.call("start")
 	_listening = true
 
 
-## Stop listening (push-to-talk released) and emit what was said.
+## Stop listening (push-to-talk released); [signal result] follows once the recogniser has
+## the last sound, a frame or two later.
 func stop() -> void:
 	if not _listening:
 		return
 	_listening = false
-	var tail: String = _recogniser.call("result")
-	var final := SpeechTranscript.result_text(tail)
-	if not final.is_empty():
-		_transcript.commit(final)
+	_recogniser.call("finish")
+	_finishing = true
+
+
+## Talking now.
+func is_listening() -> bool:
+	return _listening
+
+
+# The recogniser has the whole transmission: log, save and emit it.
+func _complete() -> void:
+	_finishing = false
+	_take_results()
 	var text := _transcript.text()
 	(
 		Log
@@ -167,11 +184,6 @@ func stop() -> void:
 		result.emit(text)
 
 
-## Talking now.
-func is_listening() -> bool:
-	return _listening
-
-
 func _process(_dt: float) -> void:
 	# The playback gives the sound since the last pull at the mix rate, however long the frame.
 	var now := Time.get_ticks_usec()
@@ -180,53 +192,36 @@ func _process(_dt: float) -> void:
 		return
 	_mic_us += roundi(frames * 1000000.0 / AudioServer.get_mix_rate())
 	var buffer := _mic.mix_audio(1.0, frames)
-	if not (_listening or _monitoring):
-		return
-	_level = peak(buffer)
+	if _finishing and _recogniser.call("is_finished"):
+		_complete()
 	if not _listening:
+		if _monitoring:
+			_level = peak(buffer)
 		return
+	_level = _recogniser.call("push", buffer, _gate)  # queued; below the gate as silence
 	_talk_peak = maxf(_talk_peak, _level)
 	_heard_frames += buffer.size()
 	if save_transmissions:
 		for f in buffer:
 			_recording.append((f.x + f.y) * 0.5)
-	if _level < _gate:
-		buffer.fill(Vector2.ZERO)  # below the gate: silence
 	var before := _transcript.text()
-	var sound := for_recogniser(buffer, AudioServer.get_mix_rate())
-	var done: bool = _recogniser.call("accept_wave_form_stereo_float", sound)
-	if done:
-		var final_raw: String = _recogniser.call("result")
-		_transcript.commit(SpeechTranscript.result_text(final_raw))
-	else:
-		var partial_raw: String = _recogniser.call("partial_result")
-		_transcript.update_partial(SpeechTranscript.result_text(partial_raw))
+	_take_results()
+	var guess: String = _recogniser.call("partial")
+	if not guess.is_empty():
+		_transcript.update_partial(SpeechTranscript.result_text(guess))
 	if _transcript.text() != before:
 		partial.emit(_transcript.text())
 
 
-## [param buffer] (stereo frames at [param rate] Hz) as the recogniser takes it: both channels
-## mixed into the left one (it reads only that, and some microphones record on one side),
-## resampled to [constant RECOGNISER_RATE].
-static func for_recogniser(buffer: PackedVector2Array, rate: float) -> PackedVector2Array:
-	var step := rate / RECOGNISER_RATE
-	var n := floori(buffer.size() * RECOGNISER_RATE / rate)
-	var out := PackedVector2Array()
-	out.resize(n)
-	# shortcut: each chunk is resampled on its own (the fraction between chunks is dropped,
-	# under a sample per frame); carry the phase over if recognition ever needs it.
-	var last := buffer.size() - 1
-	for j in n:
-		var at := j * step
-		var i := floori(at)
-		var a := buffer[i]
-		var b := buffer[mini(i + 1, last)]
-		var v := lerpf(a.x + a.y, b.x + b.y, at - i) * 0.5
-		out[j] = Vector2(v, v)
-	return out
+# Commit the pieces the recogniser settled on since the last call.
+func _take_results() -> void:
+	var settled: PackedStringArray = _recogniser.call("take_results")
+	for raw in settled:
+		_transcript.commit(SpeechTranscript.result_text(raw))
 
 
-## The loudest sample in [param buffer] (stereo frames), 0–1.
+## The loudest sample in [param buffer] (stereo frames), 0–1 (the level meter; while
+## listening the extension measures it).
 static func peak(buffer: PackedVector2Array) -> float:
 	var top := 0.0
 	for f in buffer:

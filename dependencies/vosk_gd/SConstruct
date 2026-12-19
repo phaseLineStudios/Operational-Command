@@ -14,8 +14,12 @@ env = SConscript("godot-cpp/SConstruct") # type: ignore
 
 # tweak this if you want to use different folders, or more folders, to store your source code in.
 env.Append(CPPPATH=["src/"])
-env.Append(LIBPATH=["bin/"])
-env.Append(LIBS=["lib/libvosk"])
+# MinGW links straight against the DLL; Linux against libvosk.so.
+if env["platform"] == "windows":
+    env.Append(LIBS=[File("bin/win64/libvosk.dll")]) # type: ignore
+else:
+    env.Append(LIBPATH=["bin/linux/"])
+    env.Append(LIBS=["vosk"])
 sources = Glob("src/*.cpp") # type: ignore
 
 # Copy over binaries

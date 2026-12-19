@@ -39,14 +39,36 @@ func test_services_do_nothing_until_set_up() -> void:
 	assert_array(errors).has_size(1)
 
 
-func test_the_recogniser_gets_both_channels_at_its_own_rate() -> void:
+func test_the_recogniser_measures_queues_and_finishes_on_its_thread() -> void:
+	if not ClassDB.class_exists("Vosk"):
+		return  # no extension on this platform (CI)
+	var vosk: Node = ClassDB.instantiate("Vosk")
+	var model := ProjectSettings.globalize_path(SpeechToTextService.MODEL_PATH)
+	vosk.call("init_wordlist", model, '["alpha", "[unk]"]', 48000.0)
+	vosk.call("start")
 	var one_side := PackedVector2Array()
-	for i in 480:
-		one_side.append(Vector2(0.0, 0.5))  # a microphone that records on the right only
-	var out := SpeechToTextService.for_recogniser(one_side, 48000.0)
-	assert_int(out.size()).is_equal(441)
-	assert_float(out[100].x).is_equal_approx(0.25, 0.0001)
-	assert_int(SpeechToTextService.for_recogniser(one_side, 44100.0).size()).is_equal(480)
+	one_side.resize(4800)
+	one_side.fill(Vector2(0.0, 0.5))  # a microphone that records on the right only
+	var level: float = vosk.call("push", one_side, 0.0)
+	assert_float(level).is_equal_approx(0.5, 0.0001)
+	for i in 20:
+		vosk.call("push", PackedVector2Array(), 0.0)
+		vosk.call("push", one_side, 0.9)  # under the gate: silence
+	vosk.call("finish")
+	vosk.call("wait")
+	assert_bool(vosk.call("is_finished")).is_true()
+	var pieces: PackedStringArray = vosk.call("take_results")
+	assert_int(pieces.size()).is_equal(1)  # the final piece; nothing was said
+	assert_str(SpeechTranscript.result_text(pieces[0])).is_empty()
+	# Sound of a transmission never reaches the next one.
+	for i in 10:
+		vosk.call("push", one_side, 0.0)
+	vosk.call("start")
+	assert_bool(vosk.call("is_finished")).is_false()
+	vosk.call("finish")
+	vosk.call("wait")
+	assert_int((vosk.call("take_results") as PackedStringArray).size()).is_equal(1)
+	vosk.free()
 
 
 func test_the_microphone_keeps_running_while_the_game_is_paused() -> void:

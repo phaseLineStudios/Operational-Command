@@ -2,15 +2,19 @@
 GDExtension allowing offline speech recognition within Godot.
 
 ## Methods
+Recognition runs on the node's own thread; `push` only queues sound.
 ```c++
-void init(String modelPath);
-void init_wordlist(String modelPath, String wordsList);
-bool accept_wave_form(PackedByteArray data);
-bool accept_wave_form_stereo_float(PackedVector2Array data);
-String partial_result();
-String result();
+void init_wordlist(String modelPath, String wordsList, double sampleRate); // loads, starts the thread
+void set_wordlist(String wordsList);
+void start();                                     // a new transmission
+double push(PackedVector2Array frames, double gate); // queue stereo frames, returns their peak
+String partial();                                 // current guess (Vosk partial JSON)
+PackedStringArray take_results();                 // settled pieces since the last call
+void finish();                                    // end the transmission, without waiting
+bool is_finished();                               // its last piece is in take_results
+void wait();                                      // block until is_finished
 ```
-*See `src/vosk_api.h` for more details on how to use these methods*
+*See `src/vosk_api.h` for the underlying Vosk API.*
 
 ## Setup
 ### Prerequisits
