@@ -11,7 +11,7 @@ signal closed
 const SECTIONS: Dictionary[String, Array] = {
 	"vehicles":
 	[
-		["Crew", ["crew", "seats"], true],
+		["Crew", ["crew", "seats", "crew_weapons"], true],
 		["Armour", ["front_ke_mm", "front_heat_mm", "side_ke_mm", "side_heat_mm"], true],
 		["Movement", ["mobility", "road_speed_kph", "country_speed_kph"], true],
 		["Spotting", ["spot_m", "night_sight", "height_m", "noise"], true],
@@ -172,11 +172,15 @@ static func summary(r: Resource) -> String:
 	)
 	for m in v.weapons:
 		out.append(mount_title(m))
+	for m in v.crew_weapons:
+		out.append("Crew: " + mount_title(m))
 	return "\n".join(out)
 
 
 func _form(box: Container, r: Resource, props: Array[String]) -> PropertyForm:
 	var form := PropertyForm.new()
+	form.choices["weapon_id"] = Content.ids("weapons")
+	form.lists["crew_weapons"] = [WeaponMount.new, mount_title, ["weapon_id", "count", "rounds"]]
 	form.build(r, props)
 	form.changed.connect(_on_field.bind(form))
 	box.add_child(form)

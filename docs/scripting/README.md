@@ -101,9 +101,11 @@ Start here: [Start here](start.md)
 ### Unit
 
 - [Unit](objects/Unit.md): A unit on the map: a platoon, a tank section, a supply truck. You get one from unit, units, unitsInArea, Trigger.unitsInside or from events such as onUnitDestroyed.
+- [Unit.dismount()](methods/Unit.dismount.md): Its troops get out and stay on foot until mountUp().
 - [Unit.distanceTo()](methods/Unit.distanceTo.md): Metres to another unit or a position.
 - [Unit.giveToCommander()](methods/Unit.giveToCommander.md): Hand it to its side's commander now; its remaining tasks are dropped.
 - [Unit.gridRef()](methods/Unit.gridRef.md): Its grid reference with 6, 8 or 10 digits.
+- [Unit.mountUp()](methods/Unit.mountUp.md): Its troops get in where there is room, until it next moves.
 - [Unit.removeMiles()](methods/Unit.removeMiles.md): Take off its MILES gear: from now on it fires live rounds.
 - [Unit.resetMiles()](methods/Unit.resetMiles.md): The umpire puts it back in the exercise: its MILES hits are cleared.
 - [Unit.say()](methods/Unit.say.md): The unit says the text on the radio, in its own voice.

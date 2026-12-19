@@ -12,7 +12,7 @@ const FIELDS: Dictionary[String, Array] = {
 	"role": ['Its deployment role, e.g. "RECON".', "text"],
 	"position": ["Where it is.", "Position"],
 	"grid": ["Its 6-digit grid reference.", "text"],
-	"strength": ["Soldiers or vehicles left.", "number"],
+	"strength": ["Soldiers left: crews and men on foot.", "number"],
 	"isDestroyed":
 	["True once it is destroyed, has surrendered or is out of the exercise (MILES).", "true/false"],
 	"inCombat": ["True while it sees an enemy.", "true/false"],
@@ -29,6 +29,8 @@ const METHODS: Dictionary[String, Array] = {
 	"setAmmo": ["percent", "Set every kind of ammunition it carries, 0 to 100.", ""],
 	"resetMiles": ["", "The umpire puts it back in the exercise: its MILES hits are cleared.", ""],
 	"removeMiles": ["", "Take off its MILES gear: from now on it fires live rounds.", ""],
+	"dismount": ["", "Its troops get out and stay on foot until mountUp().", "true/false"],
+	"mountUp": ["", "Its troops get in where there is room, until it next moves.", "true/false"],
 	"distanceTo": ["unitOrPosition", "Metres to another unit or a position.", "number"],
 	"giveToCommander":
 	["", "Hand it to its side's commander now; its remaining tasks are dropped.", "true/false"],
@@ -117,8 +119,9 @@ func method(run: ScriptRun, name: String, args: Array) -> Variant:
 			if typeof(args[0]) not in [TYPE_INT, TYPE_FLOAT]:
 				return ScriptValues.fail("setAmmo needs a number")
 			var share: float = args[0]
-			for t: Ammo.Type in unit.template.ammo_caps:
-				var want := roundi(unit.template.ammo_caps[t] * clampf(share, 0.0, 100.0) / 100.0)
+			var caps := unit.ammo_caps
+			for t: Ammo.Type in caps:
+				var want := roundi(caps[t] * clampf(share, 0.0, 100.0) / 100.0)
 				var have: int = unit.ammo.get(t, 0)
 				SupplySystem.change_ammo(s.world, unit, t, want - have)
 			return null
@@ -129,6 +132,10 @@ func method(run: ScriptRun, name: String, args: Array) -> Variant:
 			unit.miles = false
 			unit.miles_loss = 0.0
 			return null
+		"dismount":
+			return s.world.orders.dismount(unit) == SimOrders.Result.OK
+		"mountUp":
+			return s.world.orders.mount(unit) == SimOrders.Result.OK
 		"distanceTo":
 			var other: Variant = args[0]
 			if other is ScriptUnit:

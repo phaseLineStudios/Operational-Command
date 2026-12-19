@@ -354,3 +354,23 @@ func test_scripts_reset_and_remove_miles_and_set_ammo() -> void:
 	assert_int(rot.ammo[Ammo.Type.TANK_GUN]).is_equal(
 		rot.template.ammo_caps[Ammo.Type.TANK_GUN] / 2
 	)
+
+
+func test_scripts_dismount_and_mount_up() -> void:
+	var team := UnitTeam.new()
+	team.men = 9
+	team.rides = "m113a2"
+	team.weapons.append(WeaponMount.new("m16a1", 9, 900))
+	var alpha := fx.add(w, Fixture.carrier("m113a2", 1, team), Vector2(100, 100))
+	alpha.callsign = "ALPHA"
+	scenario.mission_script = """
+	let out = unit("ALPHA").dismount()
+	sleep(10)
+	unit("ALPHA").mountUp()
+	"""
+	var m := _mission()
+	_play(m, 0.5)
+	assert_bool(m.triggers.globals["out"] as bool).is_true()
+	assert_object(alpha.teams[0].vehicle).is_null()
+	_play(m, 11.0)
+	assert_object(alpha.teams[0].vehicle).is_same(alpha.vehicles[0])

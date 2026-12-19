@@ -10,7 +10,8 @@ func _load(file: String, dir := UNITS_DIR) -> UnitData:
 	var unit := UnitData.from_dict(result.reader)
 	assert_array(result.reader.issues).is_empty()
 	unit.resolve(Content.library())
-	assert_array(unit.problems).is_empty()
+	if dir == UNITS_DIR:
+		assert_array(unit.problems).override_failure_message(file).is_empty()
 	return unit
 
 
@@ -58,6 +59,7 @@ func test_an_old_unit_keeps_its_soldiers_and_rounds() -> void:
 	assert_int(scout.strength).is_equal(scout.teams[0].men)
 	assert_int(scout.ammo_caps.get(Ammo.Type.HEAVY_WEAPONS, 0)).is_greater(0)
 	assert_int(scout.mobility).is_equal(Mobility.Profile.FOOT)
+	assert_array(scout.problems).has_size(1)  # no weapons: free-text names can't be matched
 
 
 func test_a_unit_adds_up_its_vehicles_and_teams() -> void:

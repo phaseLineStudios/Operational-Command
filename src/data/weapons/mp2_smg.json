@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "mp2_smg",
+	"title": "MP2 (Uzi) 9 mm",
+	"ammo": "SMALL_ARMS",
+	"penetrator": "NONE",
+	"penetration_mm": 0,
+	"penetration_loss_per_km": 0,
+	"lethal_radius_m": 0,
+	"effective_range_m": 150,
+	"max_range_m": 200,
+	"min_range_m": 0,
+	"shots_per_minute": 10,
+	"rounds_per_shot": 5,
+	"fire_control": "HAND_HELD",
+	"missile_speed_mps": 0,
+	"notes": "Sources: Wikipedia Uzi: Bundeswehr MP2, 9 mm, 600 rpm cyclic, 32-round magazine, about 200 m effective; issued to Bundeswehr vehicle crews. Fired in short bursts."
+}

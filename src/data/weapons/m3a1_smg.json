@@ -1,0 +1,18 @@
+{
+	"schema_version": 1,
+	"id": "m3a1_smg",
+	"title": "M3A1 .45 cal SMG",
+	"ammo": "SMALL_ARMS",
+	"penetrator": "NONE",
+	"penetration_mm": 0,
+	"penetration_loss_per_km": 0,
+	"lethal_radius_m": 0,
+	"effective_range_m": 90,
+	"max_range_m": 150,
+	"min_range_m": 0,
+	"shots_per_minute": 10,
+	"rounds_per_shot": 5,
+	"fire_control": "HAND_HELD",
+	"missile_speed_mps": 0,
+	"notes": "Sources: Wikipedia M3 submachine gun: .45 ACP, 450 rpm cyclic, 30-round magazine, about 90 m effective; issued to US tank crews into the 1990s. Fired in short bursts."
+}

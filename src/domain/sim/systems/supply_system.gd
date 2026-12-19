@@ -56,7 +56,7 @@ func tick(world: SimWorld, dt: float) -> void:
 ## Add [param delta] rounds of [param t] to [param u] (negative to use them), within 0 and the
 ## cap, announcing threshold crossings. Returns the rounds actually added or used.
 static func change_ammo(world: SimWorld, u: SimUnit, t: Ammo.Type, delta: int) -> int:
-	var cap: int = u.template.ammo_caps.get(t, 0)
+	var cap: int = u.ammo_caps.get(t, 0)
 	var have: int = u.ammo.get(t, 0)
 	var after := clampi(have + delta, 0, maxi(cap, have))
 	if after == have:
@@ -103,13 +103,15 @@ func _can_link(s: SimUnit, r: SimUnit, fuel: bool) -> bool:
 static func _has_for(s: SimUnit, r: SimUnit, fuel: bool) -> bool:
 	if fuel or not _stock_left(s, false):
 		return _stock_left(s, fuel)
+	var have := r.ammo
+	var caps := r.ammo_caps
 	for k: String in s.stock:
 		var t := Ammo.from_name(k)
 		if k == FUEL_KEY or s.stock[k] < 1.0:
 			continue
 		if t == Ammo.Type.NONE:
 			return true  # stock of no particular type serves any round
-		if r.ammo.get(t, 0) < r.template.ammo_caps.get(t, 0):
+		if have.get(t, 0) < caps.get(t, 0):
 			return true
 	return false
 
@@ -133,8 +135,10 @@ static func _needs(u: SimUnit, fuel: bool) -> bool:
 		return false
 	if fuel:
 		return u.uses_fuel() and u.fuel < SimUnit.FUEL_CAPACITY - 0.01
-	for t: Ammo.Type in u.template.ammo_caps:
-		if u.ammo.get(t, 0) < u.template.ammo_caps[t]:
+	var have := u.ammo
+	var caps := u.ammo_caps
+	for t: Ammo.Type in caps:
+		if have.get(t, 0) < caps[t]:
 			return true
 	return false
 
@@ -164,8 +168,10 @@ static func _give_ammo(world: SimWorld, l: Link, budget: float) -> float:
 	for k: String in l.supplier.stock:
 		if k != FUEL_KEY and Ammo.from_name(k) == Ammo.Type.NONE:
 			any_type.append(k)
-	for t: Ammo.Type in r.template.ammo_caps:
-		var need: int = r.template.ammo_caps[t] - r.ammo.get(t, 0)
+	var have := r.ammo
+	var caps := r.ammo_caps
+	for t: Ammo.Type in caps:
+		var need: int = caps[t] - have.get(t, 0)
 		var kg := Ammo.round_kg(t)
 		var keys: Array[String] = [Ammo.type_name(t)]
 		keys.append_array(any_type)
@@ -173,15 +179,16 @@ static func _give_ammo(world: SimWorld, l: Link, budget: float) -> float:
 			var stock: float = l.supplier.stock.get(k, 0.0)
 			var n := mini(mini(need, floori((budget - given) / kg)), floori(stock))
 			if n > 0:
-				l.supplier.stock[k] -= n
-				given += change_ammo(world, r, t, n) * kg
-				need -= n
+				var moved := change_ammo(world, r, t, n)  # the stock pays only for what fits
+				l.supplier.stock[k] -= moved
+				given += moved * kg
+				need -= moved
 	return given
 
 
 static func _carry_cap(u: SimUnit) -> float:
 	var cap := MAX_CARRY_KG
-	for t: Ammo.Type in u.template.ammo_caps:
+	for t: Ammo.Type in u.ammo_caps:
 		cap = maxf(cap, Ammo.round_kg(t))
 	return cap
 

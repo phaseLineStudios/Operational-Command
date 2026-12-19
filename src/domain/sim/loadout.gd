@@ -3,6 +3,11 @@ extends RefCounted
 ## How a unit's soldiers and rounds are spread over its vehicles, teams and stores in a mission:
 ## building them from the template, counting them and taking from or adding to them.
 
+## Men a carrier (a vehicle with seats) takes over its seats, squeezed in and riding on top,
+## when the unit has lost carriers.
+## shortcut: men on top are as safe as those inside; expose them to fire when they are tracked.
+const EXTRA_RIDERS := 4
+
 
 ## Give [param u] its template's vehicles and teams, full, each team seated in the first
 ## vehicle of its type with room. Men and rounds the template counts but no vehicle or team
@@ -12,6 +17,7 @@ static func build(u: SimUnit) -> void:
 	u.vehicles.clear()
 	u.teams.clear()
 	u.stores.clear()
+	u.store_caps.clear()
 	for uv in t.vehicles:
 		var data := t.vehicle_type(uv.vehicle_id)
 		if data:
@@ -29,6 +35,7 @@ static func build(u: SimUnit) -> void:
 		var rest: int = t.ammo_caps[type] - held.get(type, 0)
 		if rest > 0:
 			u.stores[type] = rest
+			u.store_caps[type] = rest
 
 
 ## Soldiers in [param u]: crews and teams.
@@ -49,8 +56,17 @@ static func rounds(u: SimUnit) -> Dictionary[Ammo.Type, int]:
 	return out
 
 
+## Rounds [param u] can hold per type now: its manned vehicles' and teams' weapons full, plus
+## its stores full.
+static func capacity(u: SimUnit) -> Dictionary[Ammo.Type, int]:
+	var out: Dictionary[Ammo.Type, int] = u.store_caps.duplicate()
+	for w in _all_weapons(u):
+		out[w.data.ammo] = out.get(w.data.ammo, 0) + w.capacity
+	return out
+
+
 ## Add [param delta] rounds of [param type] (negative: take them): weapons first, each up to
-## what it holds when full, the rest in the stores. Returns the rounds actually moved.
+## what it holds when full, the rest in the stores up to theirs. Returns the rounds moved.
 static func change_rounds(u: SimUnit, type: Ammo.Type, delta: int) -> int:
 	var left := absi(delta)
 	for w in _all_weapons(u):
@@ -62,18 +78,25 @@ static func change_rounds(u: SimUnit, type: Ammo.Type, delta: int) -> int:
 		w.rounds += n if delta > 0 else -n
 		left -= n
 	var store: int = u.stores.get(type, 0)
-	var moved := left if delta > 0 else mini(left, store)
+	var room: int = u.store_caps.get(type, 0) - store
+	var moved := mini(left, room) if delta > 0 else mini(left, store)
 	if moved > 0:
 		u.stores[type] = store + (moved if delta > 0 else -moved)
 	return absi(delta) - left + moved
 
 
-## Lose [param n] soldiers: teams first (the last listed first), then crews.
+## Lose [param n] soldiers: teams first, one man at a time from the largest so losses spread and
+## no team (with its rounds) is wiped out before the others; then crews, the last listed first.
 static func lose_men(u: SimUnit, n: int) -> void:
-	for i in range(u.teams.size() - 1, -1, -1):
-		var take := mini(n, u.teams[i].men)
-		u.teams[i].men -= take
-		n -= take
+	while n > 0:
+		var largest: SimTeam = null
+		for t in u.teams:
+			if t.men > 0 and (largest == null or t.men > largest.men):
+				largest = t
+		if largest == null:
+			break
+		largest.men -= 1
+		n -= 1
 	for i in range(u.vehicles.size() - 1, -1, -1):
 		var take := mini(n, u.vehicles[i].crew)
 		u.vehicles[i].crew -= take
@@ -122,7 +145,13 @@ static func bail_out(u: SimUnit, v: SimVehicle) -> void:
 	for t in riders(u, v):
 		t.vehicle = null
 	if v.crew > 0:
-		u.teams.append(SimTeam.new("Crew of %s" % v.data.title, v.crew, [], v.data.id))
+		var arms: Array[SimWeapon] = []
+		for m in v.data.crew_weapons:  # the survivors' share of the full crew's weapons
+			var data := u.template.weapon_type(m.weapon_id)
+			var n := ceili(float(m.count) * v.crew / maxi(v.data.crew, 1))
+			if data and n > 0:
+				arms.append(SimWeapon.new(data, n, m.rounds * n / maxi(m.count, 1)))
+		u.teams.append(SimTeam.new("Crew of %s" % v.data.title, v.crew, arms, v.data.id))
 		v.crew = 0
 
 
@@ -193,29 +222,54 @@ static func _weapons(t: UnitData, mounts: Array[WeaponMount]) -> Array[SimWeapon
 	return out
 
 
-# A vehicle that can drive with room for [param t]: its own type first, then any; null if none.
+# A vehicle that can drive with room for [param t]: in the seats first, then squeezed in and on
+# top (up to [constant EXTRA_RIDERS] more per carrier). Null if there is no room even so.
 static func _seat(u: SimUnit, t: SimTeam) -> SimVehicle:
 	if t.rides == "":
 		return null
+	var v := _seat_in(u, t, 0)
+	return v if v else _seat_in(u, t, EXTRA_RIDERS)
+
+
+# A vehicle with room for [param t] when each carrier takes [param extra] men over its seats: its
+# own type first, then any. When none has room for the whole team but the free places together
+# do, the men cross-load and the team counts as riding the roomiest vehicle.
+static func _seat_in(u: SimUnit, t: SimTeam, extra: int) -> SimVehicle:
 	var other: SimVehicle = null
+	var roomiest: SimVehicle = null
+	var most := 0
+	var free := 0
 	for v in u.vehicles:
-		if not drives(v) or (other and v.data.id != t.rides):
+		if not drives(v):
 			continue
-		var taken := 0
+		var room := v.data.seats + (extra if v.data.seats > 0 else 0)
 		for r in u.teams:
 			if r.vehicle == v:
-				taken += r.men
-		if v.data.seats - taken >= t.men:
+				room -= r.men
+		if room <= 0:
+			continue
+		free += room
+		if room > most:
+			roomiest = v
+			most = room
+		if room >= t.men:
 			if v.data.id == t.rides:
 				return v
-			other = v
-	return other
+			if other == null:
+				other = v
+	if other:
+		return other
+	return roomiest if free >= t.men else null
 
 
+# Weapons the unit still has: those of vehicles not destroyed and with a crew (rounds left in a
+# wreck or an abandoned vehicle are gone) and of teams with men left.
 static func _all_weapons(u: SimUnit) -> Array[SimWeapon]:
 	var out: Array[SimWeapon] = []
 	for v in u.vehicles:
-		out.append_array(v.weapons)
+		if v.crew > 0 and v.state != SimVehicle.State.DESTROYED:
+			out.append_array(v.weapons)
 	for team in u.teams:
-		out.append_array(team.weapons)
+		if team.men > 0:
+			out.append_array(team.weapons)
 	return out

@@ -116,6 +116,7 @@ func test_troops_dismount_and_mount_up_on_orders() -> void:
 	var team := UnitTeam.new()
 	team.men = 9
 	team.rides = "m113a2"
+	team.weapons.append(WeaponMount.new("m16a1", 9, 900))
 	var alpha := _unit(Fixture.carrier("m113a2", 1, team), Vector2(500, 1500), "ALPHA")
 	var net := _net()
 	net.transmit("alpha dismount")

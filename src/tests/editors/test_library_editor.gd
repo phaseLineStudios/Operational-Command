@@ -53,7 +53,9 @@ func test_a_vehicle_is_fitted_with_a_library_weapon() -> void:
 	var e: LibraryEditor = auto_free(VEHICLES.instantiate())
 	add_child(e)
 	await get_tree().process_frame
-	var list: ResourceListField = e.find_children("*", "ResourceListField", true, false)[0]
+	var lists := e.find_children("*", "ResourceListField", true, false)
+	var crew_list := lists[0] as ResourceListField  # in the Crew section, above Weapons
+	var list := lists[1] as ResourceListField
 	assert_array(Array(list.choices["weapon_id"])).contains(["test_gun"])
 	list.items.append(WeaponMount.new("test_gun", 2, 100))
 	list.changed.emit()
@@ -62,6 +64,11 @@ func test_a_vehicle_is_fitted_with_a_library_weapon() -> void:
 	assert_str(LibraryEditor.summary(v)).contains("2x Test Gun, 100 rounds")
 	e.doc.history.undo()
 	assert_int(v.weapons.size()).is_equal(0)
+	crew_list.items.append(WeaponMount.new("test_gun", 3, 90))
+	crew_list.changed.emit()
+	v = e.doc.resource as VehicleData
+	assert_int(v.crew_weapons.size()).is_equal(1)
+	assert_str(LibraryEditor.summary(v)).contains("Crew: 3x Test Gun, 90 rounds")
 
 
 func test_a_weapon_picked_from_an_empty_library_stays_unset() -> void:

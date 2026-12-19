@@ -27,6 +27,13 @@
 			"rounds": 5
 		}
 	],
+	"crew_weapons": [
+		{
+			"weapon_id": "mp2_smg",
+			"count": 3,
+			"rounds": 576
+		}
+	],
 	"mobility": "TRACKED",
 	"road_speed_kph": 75,
 	"country_speed_kph": 40,

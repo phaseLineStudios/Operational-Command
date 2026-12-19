@@ -116,3 +116,20 @@ noted with its source.
 - Bailed-out crews become a team on foot with pistols and rifles, part of the same unit.
 - A unit picks targets per weapon, but all its weapons fire at what the unit sees.
 - Fuel stays one figure per unit.
+
+## Open items
+
+Anything a step leaves undone goes here, and is checked before each step is closed. Fixed
+items are removed.
+
+- Step 8: the unit card's attack figure still comes from `CombatSystem.weapons_damage` /
+  `fresh_attack` (old formula); replace with figures from its weapons.
+- Step 8: the old 0-1 `equipment` bar is still lowered by casualties and read by campaign
+  start states and the debrief; replace with vehicle and team states.
+- Step 8: campaign saves keep only the total of men and rounds; restored men are spread over
+  the teams (largest first), not put back where they were. Save each team's men and each
+  vehicle's state and crew.
+- Step 8: men riding on top of an overfull carrier (`Loadout.EXTRA_RIDERS`) are as safe as
+  those inside; expose them to small arms and shell splinters.
+- Optimisation pass: `test_contours` `test_real_maps_build_quickly` and the pathfinding timing
+  test fail under load (pass alone).

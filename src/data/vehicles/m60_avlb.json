@@ -11,6 +11,13 @@
 		"side_heat_mm": 70
 	},
 	"weapons": [],
+	"crew_weapons": [
+		{
+			"weapon_id": "m3a1_smg",
+			"count": 2,
+			"rounds": 360
+		}
+	],
 	"mobility": "TRACKED",
 	"road_speed_kph": 48,
 	"country_speed_kph": 30,

@@ -308,6 +308,7 @@ func test_a_mine_stops_a_vehicle_and_the_unit_leaves_it_behind() -> void:
 	var team := UnitTeam.new()
 	team.men = 9
 	team.rides = "m113a2"
+	team.weapons.append(WeaponMount.new("m16a1", 9, 900))
 	var hit := fx.add(w, Fixture.carrier("m113a2", 1, team), Vector2(500, 500))
 	VehicleDamage.mine(w, hit)
 	assert_int(hit.vehicles[0].state).is_not_equal(SimVehicle.State.WORKING)

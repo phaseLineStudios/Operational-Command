@@ -140,9 +140,17 @@ func test_ordered_out_troops_walk_and_a_unit_without_a_driving_vehicle_walks() -
 	var w := fx.world()
 	var u := fx.add(w, _mech(), Vector2(500, 1000))
 	w.orders.dismount(u)
+	w.orders.move(u, Vector2(900, 1000))
+	w.step()
+	assert_object(u.teams[0].vehicle).is_null()  # out until "mount up", moving or not
 	assert_float(u.speed_kph()).is_equal(UnitData.FOOT_KPH)
+	w.orders.defend(u)
 	w.orders.mount(u)
+	w.step()
+	assert_object(u.teams[0].vehicle).is_same(u.vehicles[0])  # in while it waits to move
 	assert_float(u.speed_kph()).is_equal(40.0)
+	w.orders.move(u, Vector2(500, 1000))
+	assert_int(u.mounting).is_equal(SimUnit.Mounting.AUTO)
 	u.vehicles[0].state = SimVehicle.State.IMMOBILISED
 	assert_int(u.mobility()).is_equal(Mobility.Profile.FOOT)
 	assert_bool(u.uses_fuel()).is_false()

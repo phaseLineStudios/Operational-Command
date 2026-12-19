@@ -11,6 +11,13 @@
 		"side_heat_mm": 0
 	},
 	"weapons": [],
+	"crew_weapons": [
+		{
+			"weapon_id": "m16a1",
+			"count": 1,
+			"rounds": 210
+		}
+	],
 	"mobility": "TRACKED",
 	"road_speed_kph": 64,
 	"country_speed_kph": 35,

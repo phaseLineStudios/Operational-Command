@@ -154,12 +154,20 @@ func resolve(library: EquipmentLibrary) -> void:
 		armour += (v.front_ke_mm + v.side_ke_mm) * 0.25 * uv.count
 		equipment.append(EquipmentItem.new(v.title, EquipmentItem.Category.VEHICLE, uv.count))
 		_add_weapons(library, v.weapons, uv.count)
+		for m in v.crew_weapons:  # carried out on a bail-out only: not in the unit's loads
+			var w := library.weapon(m.weapon_id)
+			if w:
+				_weapon_types[m.weapon_id] = w
+			else:
+				problems.append("unknown weapon '%s'" % m.weapon_id)
 		spot_m = maxf(spot_m, v.spot_m)
 		speed_kph = minf(speed_kph, v.road_speed_kph)
 		wheels = wheels or v.mobility == Mobility.Profile.WHEELED
 	for t in teams:
 		strength += t.men
 		_add_weapons(library, t.weapons, 1)
+		if t.men > 0 and t.weapons.is_empty():
+			problems.append("%s has no weapons: it cannot fire" % t.title)
 		if t.rides != "" and not seats.has(t.rides):
 			problems.append("%s rides '%s', which the unit has none of" % [t.title, t.rides])
 		elif t.rides != "":

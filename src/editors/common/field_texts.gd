@@ -177,6 +177,7 @@ const TEXTS: Dictionary[String, Array] = {
 	"missile_speed_mps":
 	["Missile speed (m/s)", "Guided missiles take time to arrive; 0 otherwise."],
 	"crew": ["Crew", "Soldiers who work the vehicle."],
+	"crew_weapons": ["Crew's weapons", "What the crew carry when they bail out, for a full crew."],
 	"seats": ["Passenger seats", "Soldiers of a team it can carry."],
 	"front_ke_mm": ["Front vs kinetic (mm)", "Front armour against APDS and AP, mm of steel."],
 	"front_heat_mm": ["Front vs HEAT (mm)", "Front armour against shaped charges, mm of steel."],

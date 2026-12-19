@@ -13,8 +13,9 @@ enum MoraleState { STEADY, SHAKEN, BROKEN }
 enum Level { OK, LOW, CRITICAL, EMPTY }
 ## Movement trouble from the environment.
 enum Hazard { NONE, LOST, BOGGED, STUCK }
-## Who decides whether its teams ride: the unit itself, or a "dismount" / "mount up" order that
-## holds until the next move order.
+## Who decides whether its teams ride: the unit itself (out to fight, in to move), a
+## "dismount" order (out, moves included, until "mount up"), or "mount up" (in until it next
+## moves, then the unit decides again).
 enum Mounting { AUTO, STAY_OUT, STAY_IN }
 
 ## Morale below this is shaken.
@@ -56,6 +57,12 @@ var vehicles: Array[SimVehicle] = []
 var teams: Array[SimTeam] = []
 ## Rounds no weapon holds: engineer stores, smoke, flares.
 var stores: Dictionary[Ammo.Type, int] = {}
+## [member stores] when full.
+var store_caps: Dictionary[Ammo.Type, int] = {}
+## Rounds it can hold per type with what it has left (a copy; see [method Loadout.capacity]).
+var ammo_caps: Dictionary[Ammo.Type, int]:
+	get:
+		return Loadout.capacity(self)
 ## Soldiers wounded so far (for the debrief).
 var injured: float = 0.0
 ## Fraction of vehicles and heavy equipment working, 0–1.
@@ -98,7 +105,7 @@ var last_hit_s: float = -INF
 var fired_on_by: Dictionary[String, float] = {}
 ## Mission time the first of its weapons may fire again.
 var next_shot_s: float = 0.0
-## Whether its teams get in and out by themselves or as last ordered.
+## Whether its teams get in and out by themselves or stay out as ordered.
 var mounting: Mounting = Mounting.AUTO
 ## Where its vehicles face, radians (as [method Vector2.angle]): where it last drove, or its last
 ## target when standing.
@@ -228,8 +235,9 @@ func is_vehicle() -> bool:
 
 ## Can fire missions: carries mortar or artillery rounds.
 func is_artillery() -> bool:
-	for t: Ammo.Type in template.ammo_caps:
-		if template.ammo_caps[t] > 0 and Ammo.is_indirect(t):
+	var caps := ammo_caps
+	for t: Ammo.Type in caps:
+		if caps[t] > 0 and Ammo.is_indirect(t):
 			return true
 	return false
 
@@ -238,15 +246,16 @@ func is_artillery() -> bool:
 func is_engineer() -> bool:
 	if template.is_engineer:
 		return true
-	for t: Ammo.Type in template.ammo_caps:
-		if template.ammo_caps[t] > 0 and Ammo.is_engineer(t):
+	var caps := ammo_caps
+	for t: Ammo.Type in caps:
+		if caps[t] > 0 and Ammo.is_engineer(t):
 			return true
 	return false
 
 
-## Level of ammunition [param t] against the template's cap; OK when the type has no cap.
+## Level of ammunition [param t] against what it can hold now; OK when it holds none.
 func ammo_level(t: Ammo.Type) -> Level:
-	var cap: int = template.ammo_caps.get(t, 0)
+	var cap: int = ammo_caps.get(t, 0)
 	if cap <= 0:
 		return Level.OK
 	var have: int = ammo.get(t, 0)

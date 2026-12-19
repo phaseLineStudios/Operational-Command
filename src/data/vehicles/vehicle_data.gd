@@ -36,6 +36,8 @@ enum EngineNoise { QUIET, NORMAL, LOUD }
 @export_group("Weapons")
 ## Weapons fitted, with the rounds stowed for them.
 @export var weapons: Array[WeaponMount] = []
+## The crew's own weapons, which they take when they bail out (count: for a full crew).
+@export var crew_weapons: Array[WeaponMount] = []
 @export_group("Movement")
 @export var mobility: Mobility.Profile = Mobility.Profile.TRACKED
 ## Top speed on roads, km/h.
@@ -74,6 +76,7 @@ func to_dict() -> Dictionary:
 			"side_heat_mm": side_heat_mm,
 		},
 		"weapons": weapons.map(func(m: WeaponMount) -> Dictionary: return m.to_dict()),
+		"crew_weapons": crew_weapons.map(func(m: WeaponMount) -> Dictionary: return m.to_dict()),
 		"mobility": Mobility.Profile.find_key(mobility),
 		"road_speed_kph": road_speed_kph,
 		"country_speed_kph": country_speed_kph,
@@ -98,6 +101,8 @@ static func from_dict(r: DictReader) -> VehicleData:
 	v.side_heat_mm = a.number("side_heat_mm")
 	for m in r.children("weapons"):
 		v.weapons.append(WeaponMount.from_dict(m))
+	for m in r.children("crew_weapons"):
+		v.crew_weapons.append(WeaponMount.from_dict(m))
 	v.mobility = r.enum_index("mobility", Mobility.Profile.keys(), v.mobility) as Mobility.Profile
 	v.road_speed_kph = r.number("road_speed_kph", v.road_speed_kph)
 	v.country_speed_kph = r.number("country_speed_kph", v.country_speed_kph)

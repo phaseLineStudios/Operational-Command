@@ -17,6 +17,13 @@
 			"rounds": 2000
 		}
 	],
+	"crew_weapons": [
+		{
+			"weapon_id": "m16a1",
+			"count": 2,
+			"rounds": 420
+		}
+	],
 	"mobility": "TRACKED",
 	"road_speed_kph": 64,
 	"country_speed_kph": 35,

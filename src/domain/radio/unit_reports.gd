@@ -103,7 +103,7 @@ func contact_report(u: SimUnit) -> String:
 ## "Ammunition low. Fuel nominal."
 func supply_report(u: SimUnit) -> String:
 	var worst := SimUnit.Level.OK
-	for t: Ammo.Type in u.template.ammo_caps:
+	for t: Ammo.Type in u.ammo_caps:
 		worst = maxi(worst, u.ammo_level(t)) as SimUnit.Level
 	const AMMO: Array[String] = ["nominal", "low", "critical", "winchester"]
 	var text := "Ammunition %s." % AMMO[worst]

@@ -234,6 +234,7 @@ func test_a_destroyed_carrier_puts_its_riders_on_foot() -> void:
 	var team := UnitTeam.new()
 	team.men = 9
 	team.rides = "m113a2"
+	team.weapons.append(WeaponMount.new("m16a1", 9, 900))
 	var u := fx.add(w, Fixture.carrier("m113a2", 1, team), Vector2(100, 1000))
 	assert_object(u.teams[0].vehicle).is_same(u.vehicles[0])
 	VehicleDamage.destroy(w, u, u.vehicles[0], SimEvents.Cause.DIRECT_FIRE, null)

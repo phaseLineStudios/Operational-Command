@@ -30,7 +30,7 @@ Fields are read with a dot and no brackets (`alpha.strength`); methods have brac
 | `role` | text | Its deployment role, e.g. "RECON". |
 | `position` | [Position](../objects/Position.md) | Where it is. |
 | `grid` | text | Its 6-digit grid reference. |
-| `strength` | number | Soldiers or vehicles left. |
+| `strength` | number | Soldiers left: crews and men on foot. |
 | `isDestroyed` | true/false | True once it is destroyed, has surrendered or is out of the exercise (MILES). |
 | `inCombat` | true/false | True while it sees an enemy. |
 | `morale` | text | "steady", "shaken" or "broken". |
@@ -46,6 +46,8 @@ Fields are read with a dot and no brackets (`alpha.strength`); methods have brac
 - [Unit.setAmmo()](../methods/Unit.setAmmo.md): Set every kind of ammunition it carries, 0 to 100.
 - [Unit.resetMiles()](../methods/Unit.resetMiles.md): The umpire puts it back in the exercise: its MILES hits are cleared.
 - [Unit.removeMiles()](../methods/Unit.removeMiles.md): Take off its MILES gear: from now on it fires live rounds.
+- [Unit.dismount()](../methods/Unit.dismount.md): Its troops get out and stay on foot until mountUp().
+- [Unit.mountUp()](../methods/Unit.mountUp.md): Its troops get in where there is room, until it next moves.
 - [Unit.distanceTo()](../methods/Unit.distanceTo.md): Metres to another unit or a position.
 - [Unit.giveToCommander()](../methods/Unit.giveToCommander.md): Hand it to its side's commander now; its remaining tasks are dropped.
 - [Unit.takeFromCommander()](../methods/Unit.takeFromCommander.md): Take it from its side's commander; it holds where it is.
