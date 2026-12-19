@@ -75,6 +75,9 @@ static func upgrade(cfg: ConfigFile) -> void:
 		if not cfg.has_section_key("video", "resolution") and i in range(OLD_RESOLUTIONS.size()):
 			cfg.set_value("video", "resolution", OLD_RESOLUTIONS[i])
 		cfg.erase_section_key("video", "res_index")
+	for gone: String in ["ssao", "ssr"]:  # replaced by the baked light
+		if cfg.has_section_key("video", gone):
+			cfg.erase_section_key("video", gone)
 
 
 ## Put the saved bindings of [method rebindable] actions in the input map; actions with none

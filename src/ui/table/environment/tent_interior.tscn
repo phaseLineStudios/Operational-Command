@@ -84,6 +84,7 @@ transform = Transform3D(0.87, 0, -0.5, 0, 1, 0, 0.5, 0, 0.87, 0.78, 0, -0.62)
 curve = SubResource("Curve3D_wire")
 
 [node name="Cable" type="CSGPolygon3D" parent="Comms/FieldWire" unique_id=271144127]
+gi_mode = 2
 polygon = PackedVector2Array(0.0025, 0, 0.00125, 0.0022, -0.00125, 0.0022, -0.0025, 0, -0.00125, -0.0022, 0.00125, -0.0022)
 mode = 2
 path_node = NodePath("..")
@@ -103,6 +104,7 @@ material = SubResource("StandardMaterial3D_cable")
 curve = SubResource("Curve3D_antenna")
 
 [node name="Cable" type="CSGPolygon3D" parent="Comms/AntennaLead" unique_id=9231955]
+gi_mode = 2
 polygon = PackedVector2Array(0.003, 0, 0.0015, 0.0026, -0.0015, 0.0026, -0.003, 0, -0.0015, -0.0026, 0.0015, -0.0026)
 mode = 2
 path_node = NodePath("..")

@@ -1,72 +1,73 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bfk30e003tkpm"]
 
-[ext_resource type="Script" path="res://ui/table/table_prop.gd" id="1_oof4l"]
-[ext_resource type="Script" path="res://ui/table/hq_table.gd" id="1_qgda6"]
-[ext_resource type="PackedScene" path="res://assets/models/clock/clock.gltf" id="2_2llyq"]
-[ext_resource type="PackedScene" path="res://assets/models/table/table.gltf" id="2_5bsee"]
-[ext_resource type="Script" path="res://ui/table/table_camera.gd" id="3_3f477"]
-[ext_resource type="PackedScene" path="res://assets/models/tent/tent.glb" id="3_rio5r"]
-[ext_resource type="PackedScene" path="res://assets/models/clipboard/clipboard.gltf" id="4_fhiww"]
-[ext_resource type="PackedScene" path="res://assets/models/stationery/grease_pencil_black.gltf" id="83_pencil_k"]
-[ext_resource type="PackedScene" path="res://assets/models/stationery/grease_pencil_blue.gltf" id="83_pencil_b"]
-[ext_resource type="PackedScene" path="res://assets/models/stationery/grease_pencil_red.gltf" id="83_pencil_r"]
-[ext_resource type="PackedScene" path="res://assets/models/stationery/eraser.gltf" id="84_eraser"]
-[ext_resource type="PackedScene" path="res://assets/models/stationery/protractor.gltf" id="85_protractor"]
-[ext_resource type="Script" path="res://ui/table/documents/field_manual.gd" id="86_manual"]
-[ext_resource type="PackedScene" path="res://ui/table/environment/tent_interior.tscn" id="87_interior"]
-[ext_resource type="Script" path="res://ui/table/prop_hand.gd" id="4_py2wd"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sfx_drop_protractor_01.wav" id="5_66gqg"]
-[ext_resource type="Script" path="res://ui/table/table_map.gd" id="5_lmes1"]
-[ext_resource type="Material" path="res://assets/models/tent/frame.material" id="5_u1ngg"]
+[ext_resource type="Script" uid="uid://de6y2rwfqa0wh" path="res://ui/table/table_prop.gd" id="1_oof4l"]
+[ext_resource type="Script" uid="uid://dq1dengxqrk77" path="res://ui/table/hq_table.gd" id="1_qgda6"]
+[ext_resource type="PackedScene" uid="uid://xh011y2vkwcw" path="res://assets/models/clock/clock.gltf" id="2_2llyq"]
+[ext_resource type="PackedScene" uid="uid://bxyqd4b42qt0c" path="res://assets/models/table/table.gltf" id="2_5bsee"]
+[ext_resource type="Script" uid="uid://cyid65fexapvq" path="res://ui/table/table_camera.gd" id="3_3f477"]
+[ext_resource type="PackedScene" uid="uid://ge6er1dv81it" path="res://assets/models/tent/tent.glb" id="3_rio5r"]
+[ext_resource type="PackedScene" uid="uid://gbcuj568ab0r" path="res://assets/models/clipboard/clipboard.gltf" id="4_fhiww"]
+[ext_resource type="Script" uid="uid://dgyi57d3o4v5s" path="res://ui/table/prop_hand.gd" id="4_py2wd"]
+[ext_resource type="AudioStream" uid="uid://ngamx2xit7j7" path="res://audio/sfx/sfx_drop_protractor_01.wav" id="5_66gqg"]
+[ext_resource type="Script" uid="uid://bw6q6kom5muq6" path="res://ui/table/table_map.gd" id="5_lmes1"]
+[ext_resource type="Material" uid="uid://du5gfcf4hbvt1" path="res://assets/models/tent/frame.material" id="5_u1ngg"]
 [ext_resource type="PackedScene" path="res://ui/map/terrain_map.tscn" id="6_cx6my"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sfx_drop_protractor_02.wav" id="6_idixg"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sfx_drop_protractor_03.wav" id="7_g6xw8"]
-[ext_resource type="PackedScene" path="res://assets/models/field_manual/field_manual.gltf" id="7_gvjko"]
-[ext_resource type="PackedScene" path="res://assets/models/radio/am_1777.glb" id="7_u1ngg"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sfx_drop_protractor_04.wav" id="8_5bsee"]
+[ext_resource type="AudioStream" uid="uid://cp43lytfy5e5p" path="res://audio/sfx/sfx_drop_protractor_02.wav" id="6_idixg"]
+[ext_resource type="AudioStream" uid="uid://cvxuwhalbocf" path="res://audio/sfx/sfx_drop_protractor_03.wav" id="7_g6xw8"]
+[ext_resource type="PackedScene" uid="uid://c4ol2pjxbv0up" path="res://assets/models/field_manual/field_manual.gltf" id="7_gvjko"]
+[ext_resource type="PackedScene" uid="uid://dwaudpme4e2sd" path="res://assets/models/radio/am_1777.glb" id="7_u1ngg"]
+[ext_resource type="AudioStream" uid="uid://31jhdiedvney" path="res://audio/sfx/sfx_drop_protractor_04.wav" id="8_5bsee"]
 [ext_resource type="Material" path="res://assets/models/radio/body.material" id="8_fpuk0"]
 [ext_resource type="Material" path="res://assets/models/radio/panel.material" id="9_3jg1r"]
-[ext_resource type="Shader" path="res://assets/shaders/FilmGrain.gdshader" id="10_itljb"]
-[ext_resource type="Shader" path="res://assets/shaders/SkyShader.gdshader" id="36_66gqg"]
-[ext_resource type="Script" path="res://ui/table/environment/sky_controller.gd" id="36_c0crp"]
-[ext_resource type="Script" path="res://ui/table/environment/post_process.gd" id="36_yef6r"]
-[ext_resource type="Shader" path="res://assets/shaders/general.gdshader" id="37_gaccj"]
-[ext_resource type="Texture2D" path="res://assets/textures/environment/StaticCloudsAlpha.tga" id="39_r1wnv"]
-[ext_resource type="Texture2D" path="res://assets/textures/environment/StaticCloudsXY.tga" id="40_8iaup"]
-[ext_resource type="Texture2D" path="res://assets/textures/environment/scatteringLUT.HDR" id="41_tw4w3"]
-[ext_resource type="Texture2D" path="res://assets/textures/environment/Stars_Noise.TGA" id="42_5yowr"]
-[ext_resource type="Texture2D" path="res://assets/textures/environment/starmap_8k.jpg" id="43_66gqg"]
-[ext_resource type="Script" path="res://ui/table/environment/sky_preset.gd" id="44_hovgm"]
-[ext_resource type="Texture2D" path="res://assets/textures/tex_rain_circle.png" id="50_idixg"]
-[ext_resource type="Script" path="res://ui/table/table_clock.gd" id="60_clock"]
-[ext_resource type="FontFile" path="res://assets/fonts/dseg7/DSEG7Classic-Bold.ttf" id="61_lcd"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui/button_pause.png" id="62_pause"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui/button_play.png" id="63_play"]
-[ext_resource type="Texture2D" path="res://assets/textures/ui/button_skip.png" id="64_skip"]
-[ext_resource type="Script" path="res://ui/table/map_drawing.gd" id="65_drawing"]
-[ext_resource type="Script" path="res://ui/table/counter_drawer.gd" id="66_counters"]
+[ext_resource type="LightmapGIData" uid="uid://d0khegmordrwb" path="res://ui/table/hq_table.lmbake" id="13_fu5if"]
+[ext_resource type="Shader" uid="uid://5d11ompav57u" path="res://assets/shaders/SkyShader.gdshader" id="36_66gqg"]
+[ext_resource type="Script" uid="uid://cplpj37i4aqq8" path="res://ui/table/environment/sky_controller.gd" id="36_c0crp"]
+[ext_resource type="Script" uid="uid://c4nux1c3b0djk" path="res://ui/table/environment/post_process.gd" id="36_yef6r"]
+[ext_resource type="Shader" uid="uid://csoyxm10cdmqn" path="res://assets/shaders/general.gdshader" id="37_gaccj"]
+[ext_resource type="Texture2D" uid="uid://b4428mdiq3blb" path="res://assets/textures/environment/StaticCloudsAlpha.tga" id="39_r1wnv"]
+[ext_resource type="Texture2D" uid="uid://dyfc5785pakfo" path="res://assets/textures/environment/StaticCloudsXY.tga" id="40_8iaup"]
+[ext_resource type="Texture2D" uid="uid://cegmd5o2n0rr3" path="res://assets/textures/environment/scatteringLUT.HDR" id="41_tw4w3"]
+[ext_resource type="Texture2D" uid="uid://cyyem7i8wk82u" path="res://assets/textures/environment/Stars_Noise.TGA" id="42_5yowr"]
+[ext_resource type="Texture2D" uid="uid://c2t7qcox668w7" path="res://assets/textures/environment/starmap_8k.jpg" id="43_66gqg"]
+[ext_resource type="Script" uid="uid://tb6lhe4mtjk6" path="res://ui/table/environment/sky_preset.gd" id="44_hovgm"]
+[ext_resource type="Texture2D" uid="uid://cxjjwb5ao85u7" path="res://assets/textures/tex_rain_circle.png" id="50_idixg"]
+[ext_resource type="Script" uid="uid://bejmr43ierfp7" path="res://ui/table/table_clock.gd" id="60_clock"]
+[ext_resource type="FontFile" uid="uid://bs8uda0iya6i7" path="res://assets/fonts/dseg7/DSEG7Classic-Bold.ttf" id="61_lcd"]
+[ext_resource type="Texture2D" uid="uid://cww2l5lebx4nn" path="res://assets/textures/ui/button_pause.png" id="62_pause"]
+[ext_resource type="Texture2D" uid="uid://g1tchqqnd2wx" path="res://assets/textures/ui/button_play.png" id="63_play"]
+[ext_resource type="Texture2D" uid="uid://c5ch0odwq6o64" path="res://assets/textures/ui/button_skip.png" id="64_skip"]
+[ext_resource type="Script" uid="uid://dv1ec12bug34s" path="res://ui/table/map_drawing.gd" id="65_drawing"]
+[ext_resource type="Script" uid="uid://brlo67u82i7yx" path="res://ui/table/counter_drawer.gd" id="66_counters"]
 [ext_resource type="PackedScene" path="res://ui/table/counter_dialog.tscn" id="67_dialog"]
-[ext_resource type="Script" path="res://ui/table/documents/table_documents.gd" id="68_docs"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sfx_paper_flip_01.wav" id="69_flip1"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sfx_paper_flip_02.wav" id="69_flip2"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sfx_paper_flip_03.wav" id="69_flip3"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sfx_paper_flip_04.wav" id="69_flip4"]
-[ext_resource type="Script" path="res://ui/table/table_radio.gd" id="70_radio"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sfx_radio_noise_loop.wav" id="71_noise"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sfx_radio_end.wav" id="72_squelch"]
+[ext_resource type="Script" uid="uid://qsxcbcfi6ook" path="res://ui/table/documents/table_documents.gd" id="68_docs"]
+[ext_resource type="AudioStream" uid="uid://byflelv2j4iq5" path="res://audio/sfx/sfx_paper_flip_01.wav" id="69_flip1"]
+[ext_resource type="AudioStream" uid="uid://dlb1des8j61u1" path="res://audio/sfx/sfx_paper_flip_02.wav" id="69_flip2"]
+[ext_resource type="AudioStream" uid="uid://c2bdnkbf78tf2" path="res://audio/sfx/sfx_paper_flip_03.wav" id="69_flip3"]
+[ext_resource type="AudioStream" uid="uid://c4vgep2avb3lh" path="res://audio/sfx/sfx_paper_flip_04.wav" id="69_flip4"]
+[ext_resource type="Script" uid="uid://ds55u2hdvwwwn" path="res://ui/table/table_radio.gd" id="70_radio"]
+[ext_resource type="AudioStream" uid="uid://ct2bovc7n7h8b" path="res://audio/sfx/sfx_radio_noise_loop.wav" id="71_noise"]
+[ext_resource type="AudioStream" uid="uid://kaxcs20eml61" path="res://audio/sfx/sfx_radio_end.wav" id="72_squelch"]
 [ext_resource type="PackedScene" path="res://ui/table/radio_subtitles.tscn" id="73_subtitles"]
 [ext_resource type="PackedScene" path="res://ui/table/mission_dialog.tscn" id="74_dialog"]
 [ext_resource type="PackedScene" path="res://ui/table/loading_screen.tscn" id="75_loading"]
-[ext_resource type="PackedScene" path="res://ui/menus/pause_menu.tscn" id="76_pause"]
-[ext_resource type="Script" path="res://ui/table/environment/combat_sounds.gd" id="77_combat"]
-[ext_resource type="Script" path="res://ui/table/sim_overlay.gd" id="81_overlay"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sfx_distant_artillery_outgoing.wav" id="78_out"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sfx_distant_artillery_impact.wav" id="79_impact"]
-[ext_resource type="AudioStream" path="res://audio/sfx/sfx_distant_combat_loop.wav" id="80_loop"]
+[ext_resource type="PackedScene" uid="uid://7ta8ojkjg5rg" path="res://ui/menus/pause_menu.tscn" id="76_pause"]
+[ext_resource type="Script" uid="uid://dbwylo108qkf6" path="res://ui/table/environment/combat_sounds.gd" id="77_combat"]
+[ext_resource type="AudioStream" uid="uid://crfoxkxk0olx" path="res://audio/sfx/sfx_distant_artillery_outgoing.wav" id="78_out"]
+[ext_resource type="AudioStream" uid="uid://chbwl6b8ltbmk" path="res://audio/sfx/sfx_distant_artillery_impact.wav" id="79_impact"]
 [ext_resource type="PackedScene" path="res://ui/table/environment/tent_bulb.tscn" id="80_bulb"]
+[ext_resource type="AudioStream" uid="uid://om7c68svv7iq" path="res://audio/sfx/sfx_distant_combat_loop.wav" id="80_loop"]
 [ext_resource type="Material" path="res://assets/models/tent/canvas.tres" id="81_canvas"]
-[ext_resource type="PackedScene" path="res://assets/models/card_box/card_box.gltf" id="82_cardbox"]
-[ext_resource type="Script" path="res://ui/table/protractor_print.gd" id="83_protractor_print"]
+[ext_resource type="Script" uid="uid://s8bpxogojlav" path="res://ui/table/sim_overlay.gd" id="81_overlay"]
+[ext_resource type="PackedScene" uid="uid://bws827x0ss7cd" path="res://assets/models/card_box/card_box.gltf" id="82_cardbox"]
+[ext_resource type="PackedScene" uid="uid://cyneko7fteahq" path="res://assets/models/stationery/grease_pencil_blue.gltf" id="83_pencil_b"]
+[ext_resource type="PackedScene" uid="uid://t74dtjglyi5w" path="res://assets/models/stationery/grease_pencil_black.gltf" id="83_pencil_k"]
+[ext_resource type="PackedScene" uid="uid://cobvmmg8qyr52" path="res://assets/models/stationery/grease_pencil_red.gltf" id="83_pencil_r"]
+[ext_resource type="Script" uid="uid://b45dq8o3sobaa" path="res://ui/table/protractor_print.gd" id="83_protractor_print"]
+[ext_resource type="PackedScene" uid="uid://bcddjvxdlu05p" path="res://assets/models/stationery/eraser.gltf" id="84_eraser"]
+[ext_resource type="PackedScene" uid="uid://d23l13kxs1tx4" path="res://assets/models/stationery/protractor.gltf" id="85_protractor"]
+[ext_resource type="Script" uid="uid://bm7c85tkcqxln" path="res://ui/table/documents/field_manual.gd" id="86_manual"]
+[ext_resource type="PackedScene" uid="uid://167q8lta35vx" path="res://ui/table/environment/tent_interior.tscn" id="87_interior"]
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_qevx8"]
 size = Vector3(1, 0.75, 0.7)
 
@@ -189,7 +190,7 @@ shader_parameter/moon_glow_intensity = 0.8
 shader_parameter/base_cloud_color = Color(1, 1, 1, 1)
 shader_parameter/cloud_density = 4.25
 shader_parameter/cloud_edge = 0.0
-shader_parameter/cloud_coverage = 0.0
+shader_parameter/cloud_coverage = 0.5
 shader_parameter/cloud_direction = Vector2(0, -1)
 shader_parameter/cloud_texture = ExtResource("39_r1wnv")
 shader_parameter/cloud_texture_2 = ExtResource("40_8iaup")
@@ -218,13 +219,6 @@ shader_parameter/star_speed = 0.002
 sky_material = SubResource("ShaderMaterial_66gqg")
 process_mode = 3
 
-[sub_resource type="CameraAttributesPractical" id="CameraAttributes_eye"]
-auto_exposure_enabled = false
-auto_exposure_scale = 0.45
-auto_exposure_speed = 0.6
-auto_exposure_min_sensitivity = 60.0
-auto_exposure_max_sensitivity = 220.0
-
 [sub_resource type="Environment" id="Environment_idixg"]
 background_mode = 2
 background_energy_multiplier = 0.75
@@ -233,7 +227,7 @@ ambient_light_source = 3
 ambient_light_sky_contribution = 0.35
 reflected_light_source = 2
 tonemap_mode = 3
-tonemap_exposure = 0.75
+tonemap_exposure = 0.975
 ssr_enabled = true
 ssao_enabled = true
 ssao_radius = 1.6
@@ -241,7 +235,6 @@ ssao_intensity = 2.6
 ssao_power = 1.8
 ssao_detail = 0.8
 ssao_light_affect = 0.15
-sdfgi_enabled = true
 sdfgi_use_occlusion = true
 sdfgi_min_cell_size = 1.953125
 glow_enabled = true
@@ -258,6 +251,12 @@ volumetric_fog_ambient_inject = 0.25
 adjustment_enabled = true
 adjustment_contrast = 1.05
 adjustment_saturation = 0.9
+
+[sub_resource type="CameraAttributesPractical" id="CameraAttributes_eye"]
+auto_exposure_scale = 0.45
+auto_exposure_speed = 0.6
+auto_exposure_min_sensitivity = 60.0
+auto_exposure_max_sensitivity = 220.0
 
 [sub_resource type="Gradient" id="Gradient_d51i2"]
 offsets = PackedFloat32Array(0.419118, 0.553191, 0.601064, 0.691489)
@@ -375,7 +374,6 @@ colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_rain"]
 gradient = SubResource("Gradient_rain")
 width = 4
-height = 64
 fill_to = Vector2(0, 1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rain"]
@@ -409,9 +407,9 @@ turbulence_influence_max = 0.15
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_snow"]
 transparency = 2
 alpha_scissor_threshold = 0.5
+alpha_antialiasing_mode = 0
 albedo_color = Color(0.92, 0.93, 0.96, 1)
 albedo_texture = ExtResource("50_idixg")
-roughness = 1.0
 billboard_mode = 3
 billboard_keep_scale = true
 particles_anim_h_frames = 1
@@ -431,99 +429,106 @@ shader_parameter/chromatic_abberation = true
 shader_parameter/ca_intensity = 1.25
 shader_parameter/sharpen = true
 shader_parameter/sharpen_strength = 0.6
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_itljb"]
-shader = ExtResource("10_itljb")
-shader_parameter/grain_amount = 0.0350000016625
+shader_parameter/grade = true
+shader_parameter/grade_desaturate = 0.22
+shader_parameter/grade_shadows = Color(0.9, 0.97, 0.98, 1)
+shader_parameter/grade_highlights = Color(1.04, 1, 0.9, 1)
+shader_parameter/grade_contrast = 1.12
+shader_parameter/grain = true
+shader_parameter/grain_amount = 0.035
 shader_parameter/grain_size = 1.0
 
-[node name="HQTable" type="Node3D"]
+[node name="HQTable" type="Node3D" unique_id=1342583962]
 script = ExtResource("1_qgda6")
 
-[node name="Table" type="StaticBody3D" parent="."]
+[node name="Table" type="StaticBody3D" parent="." unique_id=1556054046]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.355681, 0)
 
-[node name="Collision" type="CollisionShape3D" parent="Table"]
+[node name="Collision" type="CollisionShape3D" parent="Table" unique_id=691228720]
 shape = SubResource("BoxShape3D_qevx8")
 
-[node name="Mesh" parent="Table" instance=ExtResource("2_5bsee")]
+[node name="Mesh" parent="Table" unique_id=1501432148 instance=ExtResource("2_5bsee")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.32494795, -0.02435413)
 
-[node name="Tent" type="Node3D" parent="."]
+[node name="Tent" type="Node3D" parent="." unique_id=714918433]
 metadata/_edit_lock_ = true
 
-[node name="Mesh" parent="Tent" instance=ExtResource("3_rio5r")]
+[node name="Mesh" parent="Tent" unique_id=919069491 instance=ExtResource("3_rio5r")]
 transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 2.160456e-08, 0, 0.49425477)
 
-[node name="Body" parent="Tent/Mesh" index="0"]
+[node name="Body" parent="Tent/Mesh" index="0" unique_id=264366070]
 surface_material_override/0 = ExtResource("81_canvas")
 
-[node name="Frame" parent="Tent/Mesh" index="1"]
+[node name="Frame" parent="Tent/Mesh" index="1" unique_id=199800849]
 surface_material_override/0 = ExtResource("5_u1ngg")
 
-[node name="Interior" parent="Tent" instance=ExtResource("87_interior")]
+[node name="Interior" parent="Tent" unique_id=1184754838 instance=ExtResource("87_interior")]
 
-[node name="ParticleCollision" type="GPUParticlesCollisionBox3D" parent="Tent"]
+[node name="ParticleCollision" type="GPUParticlesCollisionBox3D" parent="Tent" unique_id=83702300]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.046645164, 1.1618462, -1.1751099)
 size = Vector3(3.2870483, 2.384369, 1.7084122)
 
-[node name="ReflectionProbe" type="ReflectionProbe" parent="Tent"]
+[node name="ReflectionProbe" type="ReflectionProbe" parent="Tent" unique_id=1570182111]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.001335144, 1.1644287, 0.5008087)
 blend_distance = 0.0
 size = Vector3(3.3557587, 4.611084, 4.726654)
 interior = true
 ambient_mode = 0
 
-[node name="StaticObjects" type="Node" parent="."]
+[node name="StaticObjects" type="Node" parent="." unique_id=1125832462]
 
-[node name="Timer" parent="StaticObjects" instance=ExtResource("2_2llyq")]
+[node name="Timer" parent="StaticObjects" unique_id=1959919297 instance=ExtResource("2_2llyq")]
 unique_name_in_owner = true
 transform = Transform3D(0.31243446, 0, -0.9499393, 0, 1, 0, 0.9499393, 0, 0.31243446, -0.3772638, 0.7311746, -0.22486593)
 
-[node name="UnitCounterDrawer" type="StaticBody3D" parent="StaticObjects"]
+[node name="UnitCounterDrawer" type="StaticBody3D" parent="StaticObjects" unique_id=183874040]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.024217911, 0.8045154, -0.26940298)
 
-[node name="Collision" type="CollisionShape3D" parent="StaticObjects/UnitCounterDrawer"]
+[node name="Collision" type="CollisionShape3D" parent="StaticObjects/UnitCounterDrawer" unique_id=1094914822]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.015, 0)
 shape = SubResource("BoxShape3D_cdjkm")
 
-[node name="Model" parent="StaticObjects/UnitCounterDrawer" instance=ExtResource("82_cardbox")]
+[node name="Model" parent="StaticObjects/UnitCounterDrawer" unique_id=1401873979 instance=ExtResource("82_cardbox")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
 
-[node name="Map" type="MeshInstance3D" parent="StaticObjects"]
+[node name="Map" type="MeshInstance3D" parent="StaticObjects" unique_id=944875422]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.731, 0.094)
+gi_mode = 2
 mesh = SubResource("PlaneMesh_p1n4g")
 skeleton = NodePath("")
 
-[node name="Radio" parent="StaticObjects" instance=ExtResource("7_u1ngg")]
+[node name="Radio" parent="StaticObjects" unique_id=1515308415 instance=ExtResource("7_u1ngg")]
 unique_name_in_owner = true
 transform = Transform3D(0.87417936, 0, -0.4856032, 0, 1, 0, 0.4856032, 0, 0.87417936, 0.35100284, 0.7439508, -0.23816364)
 
-[node name="Body" parent="StaticObjects/Radio" index="0"]
+[node name="Body" parent="StaticObjects/Radio" index="0" unique_id=20538896]
 surface_material_override/0 = ExtResource("8_fpuk0")
 
-[node name="Panel" parent="StaticObjects/Radio" index="1"]
+[node name="Panel" parent="StaticObjects/Radio" index="1" unique_id=320981595]
 surface_material_override/0 = ExtResource("9_3jg1r")
 
-[node name="TableBulb" parent="StaticObjects" instance=ExtResource("80_bulb")]
+[node name="TableBulb" parent="StaticObjects" unique_id=398628076 instance=ExtResource("80_bulb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 1.6, -0.05)
 
-[node name="DoorBulb" parent="StaticObjects" instance=ExtResource("80_bulb")]
+[node name="DoorBulb" parent="StaticObjects" unique_id=221466538 instance=ExtResource("80_bulb")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 1.6, -1.15)
+energy = 0.3
+shadows = false
 
-[node name="Light" parent="StaticObjects/DoorBulb" index="3"]
-light_energy = 0.3
-shadow_enabled = false
+[node name="BakedLight" type="LightmapGI" parent="." unique_id=339459355]
+quality = 2
+bounce_indirect_energy = 1.4
+environment_mode = 3
+environment_custom_color = Color(0.55, 0.55, 0.42, 1)
+environment_custom_energy = 0.3
+light_data = ExtResource("13_fu5if")
 
-[node name="Bounce" parent="StaticObjects/DoorBulb" index="4"]
-light_energy = 0.05
-
-[node name="PhysicsObjects" type="Node" parent="."]
+[node name="PhysicsObjects" type="Node" parent="." unique_id=663704439]
 unique_name_in_owner = true
 
-[node name="IntelDoc" type="RigidBody3D" parent="PhysicsObjects"]
+[node name="IntelDoc" type="RigidBody3D" parent="PhysicsObjects" unique_id=1551803233]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.383427, 0.735465, -0.0676914)
 collision_layer = 2
@@ -536,13 +541,13 @@ inspect_offset = Vector3(0, 0, -0.16)
 inspect_rotation = Vector3(90, 0, 0)
 inspect_light = 0.5
 
-[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/IntelDoc"]
+[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/IntelDoc" unique_id=884984849]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00175, -0.01345)
 shape = SubResource("BoxShape3D_cx6my")
 
-[node name="Mesh" parent="PhysicsObjects/IntelDoc" instance=ExtResource("4_fhiww")]
+[node name="Mesh" parent="PhysicsObjects/IntelDoc" unique_id=1572552377 instance=ExtResource("4_fhiww")]
 
-[node name="TranscriptDoc" type="RigidBody3D" parent="PhysicsObjects"]
+[node name="TranscriptDoc" type="RigidBody3D" parent="PhysicsObjects" unique_id=1399175589]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.388701, 0.747355, 0.0703042)
 collision_layer = 2
@@ -555,13 +560,13 @@ inspect_offset = Vector3(0, 0, -0.16)
 inspect_rotation = Vector3(90, 0, 0)
 inspect_light = 0.5
 
-[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/TranscriptDoc"]
+[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/TranscriptDoc" unique_id=1055053805]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00175, -0.01345)
 shape = SubResource("BoxShape3D_uk27s")
 
-[node name="Mesh" parent="PhysicsObjects/TranscriptDoc" instance=ExtResource("4_fhiww")]
+[node name="Mesh" parent="PhysicsObjects/TranscriptDoc" unique_id=556868471 instance=ExtResource("4_fhiww")]
 
-[node name="BriefingDoc" type="RigidBody3D" parent="PhysicsObjects"]
+[node name="BriefingDoc" type="RigidBody3D" parent="PhysicsObjects" unique_id=806995871]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.388701, 0.754058, 0.228009)
 collision_layer = 2
@@ -574,13 +579,13 @@ inspect_offset = Vector3(0, 0, -0.16)
 inspect_rotation = Vector3(90, 0, 0)
 inspect_light = 0.5
 
-[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/BriefingDoc"]
+[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/BriefingDoc" unique_id=1612434694]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.00175, -0.01345)
 shape = SubResource("BoxShape3D_ge8rp")
 
-[node name="Mesh" parent="PhysicsObjects/BriefingDoc" instance=ExtResource("4_fhiww")]
+[node name="Mesh" parent="PhysicsObjects/BriefingDoc" unique_id=1708811085 instance=ExtResource("4_fhiww")]
 
-[node name="FieldManual" type="RigidBody3D" parent="PhysicsObjects"]
+[node name="FieldManual" type="RigidBody3D" parent="PhysicsObjects" unique_id=1822513625]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.358866, 0.737931, 0.245496)
 collision_layer = 2
@@ -588,18 +593,18 @@ collision_mask = 3
 physics_material_override = SubResource("PhysicsMaterial_cx6my")
 continuous_cd = true
 script = ExtResource("86_manual")
+turn_sounds = Array[AudioStream]([ExtResource("69_flip1"), ExtResource("69_flip2"), ExtResource("69_flip3"), ExtResource("69_flip4")])
 inspect_enabled = true
 inspect_offset = Vector3(0.06, 0, -0.16)
 inspect_rotation = Vector3(90, 0, 0)
 inspect_light = 0.5
-turn_sounds = Array[AudioStream]([ExtResource("69_flip1"), ExtResource("69_flip2"), ExtResource("69_flip3"), ExtResource("69_flip4")])
 
-[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/FieldManual"]
+[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/FieldManual" unique_id=1658035330]
 shape = SubResource("BoxShape3D_vxnyp")
 
-[node name="Mesh" parent="PhysicsObjects/FieldManual" instance=ExtResource("7_gvjko")]
+[node name="Mesh" parent="PhysicsObjects/FieldManual" unique_id=926708892 instance=ExtResource("7_gvjko")]
 
-[node name="Protractor" type="RigidBody3D" parent="PhysicsObjects"]
+[node name="Protractor" type="RigidBody3D" parent="PhysicsObjects" unique_id=1207912038]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.356782, 0.737931, -0.0401387)
 collision_layer = 2
@@ -609,16 +614,16 @@ continuous_cd = true
 script = ExtResource("1_oof4l")
 collision_sounds = Array[AudioStream]([ExtResource("5_66gqg"), ExtResource("6_idixg"), ExtResource("7_g6xw8"), ExtResource("8_5bsee")])
 
-[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/Protractor"]
+[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/Protractor" unique_id=1362576999]
 shape = SubResource("BoxShape3D_of8da")
 
-[node name="Mesh" parent="PhysicsObjects/Protractor" instance=ExtResource("85_protractor")]
+[node name="Mesh" parent="PhysicsObjects/Protractor" unique_id=119902952 instance=ExtResource("85_protractor")]
 
-[node name="ProtractorPrint" type="Node" parent="PhysicsObjects/Protractor"]
+[node name="ProtractorPrint" type="Node" parent="PhysicsObjects/Protractor" unique_id=259747895]
 unique_name_in_owner = true
 script = ExtResource("83_protractor_print")
 
-[node name="PenBlack" type="RigidBody3D" parent="PhysicsObjects"]
+[node name="PenBlack" type="RigidBody3D" parent="PhysicsObjects" unique_id=1269693433]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.289519, 0.738096, 0.087646)
 collision_layer = 2
@@ -634,13 +639,13 @@ anchor_offset = Vector3(0, 0.046, 0)
 snap_to_origin_position = true
 snap_to_origin_rotation = true
 
-[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/PenBlack"]
+[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/PenBlack" unique_id=279238135]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0033081174, 0)
 shape = SubResource("CylinderShape3D_cx6my")
 
-[node name="Mesh" parent="PhysicsObjects/PenBlack" instance=ExtResource("83_pencil_k")]
+[node name="Mesh" parent="PhysicsObjects/PenBlack" unique_id=482249706 instance=ExtResource("83_pencil_k")]
 
-[node name="PenBlue" type="RigidBody3D" parent="PhysicsObjects"]
+[node name="PenBlue" type="RigidBody3D" parent="PhysicsObjects" unique_id=1555673189]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.31455153, 0.738096, 0.087646)
 collision_layer = 2
@@ -656,13 +661,13 @@ anchor_offset = Vector3(0, 0.046, 0)
 snap_to_origin_position = true
 snap_to_origin_rotation = true
 
-[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/PenBlue"]
+[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/PenBlue" unique_id=1879556458]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0033081174, 0)
 shape = SubResource("CylinderShape3D_cx6my")
 
-[node name="Mesh" parent="PhysicsObjects/PenBlue" instance=ExtResource("83_pencil_b")]
+[node name="Mesh" parent="PhysicsObjects/PenBlue" unique_id=1571510673 instance=ExtResource("83_pencil_b")]
 
-[node name="PenRed" type="RigidBody3D" parent="PhysicsObjects"]
+[node name="PenRed" type="RigidBody3D" parent="PhysicsObjects" unique_id=1294045718]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.3388422, 0.738096, 0.087646)
 collision_layer = 2
@@ -678,13 +683,13 @@ anchor_offset = Vector3(0, 0.046, 0)
 snap_to_origin_position = true
 snap_to_origin_rotation = true
 
-[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/PenRed"]
+[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/PenRed" unique_id=1707722004]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.0033081174, 0)
 shape = SubResource("CylinderShape3D_cx6my")
 
-[node name="Mesh" parent="PhysicsObjects/PenRed" instance=ExtResource("83_pencil_r")]
+[node name="Mesh" parent="PhysicsObjects/PenRed" unique_id=1956473207 instance=ExtResource("83_pencil_r")]
 
-[node name="Eraser" type="RigidBody3D" parent="PhysicsObjects"]
+[node name="Eraser" type="RigidBody3D" parent="PhysicsObjects" unique_id=2014643421]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.40282, 0.738096, 0.087646)
 collision_layer = 2
@@ -697,52 +702,52 @@ hide_mouse = true
 snap_to_origin_position = true
 snap_to_origin_rotation = true
 
-[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/Eraser"]
+[node name="Collision" type="CollisionShape3D" parent="PhysicsObjects/Eraser" unique_id=1305916716]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.003, 0)
 shape = SubResource("BoxShape3D_ge0qv")
 
-[node name="Mesh" parent="PhysicsObjects/Eraser" instance=ExtResource("84_eraser")]
+[node name="Mesh" parent="PhysicsObjects/Eraser" unique_id=1631268710 instance=ExtResource("84_eraser")]
 
-[node name="CounterSpawnLocation" type="Marker3D" parent="PhysicsObjects"]
+[node name="CounterSpawnLocation" type="Marker3D" parent="PhysicsObjects" unique_id=632827482]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2887795, 0.7449176, -0.14969571)
 
-[node name="Controllers" type="Node" parent="."]
+[node name="Controllers" type="Node" parent="." unique_id=235985709]
 
-[node name="ObjectController" type="Node" parent="Controllers"]
+[node name="ObjectController" type="Node" parent="Controllers" unique_id=665568765]
 unique_name_in_owner = true
 script = ExtResource("4_py2wd")
 
-[node name="InteractionBounds" type="MeshInstance3D" parent="Controllers/ObjectController"]
+[node name="InteractionBounds" type="MeshInstance3D" parent="Controllers/ObjectController" unique_id=1305353036]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7437553, 0)
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_ge8rp")
 metadata/_edit_lock_ = true
 
-[node name="MapController" type="Node" parent="Controllers"]
+[node name="MapController" type="Node" parent="Controllers" unique_id=1470140412]
 unique_name_in_owner = true
 script = ExtResource("5_lmes1")
 
-[node name="TerrainViewport" type="SubViewport" parent="Controllers/MapController"]
+[node name="TerrainViewport" type="SubViewport" parent="Controllers/MapController" unique_id=322819693]
 unique_name_in_owner = true
 handle_input_locally = false
 render_target_update_mode = 4
 
-[node name="TerrainRender" parent="Controllers/MapController/TerrainViewport" instance=ExtResource("6_cx6my")]
+[node name="TerrainRender" parent="Controllers/MapController/TerrainViewport" unique_id=1222386042 instance=ExtResource("6_cx6my")]
 unique_name_in_owner = true
 
-[node name="GridUI" type="PanelContainer" parent="Controllers/MapController"]
+[node name="GridUI" type="PanelContainer" parent="Controllers/MapController" unique_id=40616059]
 editor_description = "Temporary UI"
 visible = false
 offset_right = 64.0
 offset_bottom = 27.0
 
-[node name="Label" type="Label" parent="Controllers/MapController/GridUI"]
+[node name="Label" type="Label" parent="Controllers/MapController/GridUI" unique_id=197140248]
 layout_mode = 2
 text = "139280"
 horizontal_alignment = 1
 
-[node name="CameraController" type="Node" parent="Controllers"]
+[node name="CameraController" type="Node" parent="Controllers" unique_id=1324668834]
 unique_name_in_owner = true
 script = ExtResource("3_3f477")
 move_speed = Vector2(1, 0.6)
@@ -751,25 +756,25 @@ z_tilt_min_deg = -85.0
 z_tilt_max_deg = -30.0
 tilt_smooth = 15.0
 
-[node name="CameraBounds" type="MeshInstance3D" parent="Controllers/CameraController"]
+[node name="CameraBounds" type="MeshInstance3D" parent="Controllers/CameraController" unique_id=773454309]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0213583, 0.2977755)
 cast_shadow = 0
 mesh = SubResource("PlaneMesh_uk27s")
 metadata/_edit_lock_ = true
 
-[node name="Camera" type="Camera3D" parent="Controllers/CameraController/CameraBounds"]
+[node name="Camera" type="Camera3D" parent="Controllers/CameraController/CameraBounds" unique_id=1270724959]
 transform = Transform3D(1, 0, 0, 0, 0.809017, 0.58778524, 0, -0.58778524, 0.809017, 0, 0, 0.20071936)
 current = true
 
-[node name="Clock" type="Node" parent="Controllers" node_paths=PackedStringArray("timer")]
+[node name="Clock" type="Node" parent="Controllers" unique_id=1166712102 node_paths=PackedStringArray("timer")]
 unique_name_in_owner = true
 script = ExtResource("60_clock")
 timer = NodePath("../../StaticObjects/Timer")
 press_depth = 0.005
 collision_box_position = Vector3(0, 0.057, 0)
-lcd_bg_color = Color(0.03, 0.0, 0.0, 1)
-lcd_text_color = Color(1, 0.13, 0.06, 1)
 button_sound_pitch_variation = 0.05
+lcd_bg_color = Color(0.03, 0, 0, 1)
+lcd_text_color = Color(1, 0.13, 0.06, 1)
 lcd_font = ExtResource("61_lcd")
 lcd_font_size = 36
 lcd_letter_spacing = 2
@@ -777,11 +782,11 @@ pause_icon = ExtResource("62_pause")
 play_icon = ExtResource("63_play")
 fastforward_icon = ExtResource("64_skip")
 
-[node name="Drawing" type="Node" parent="Controllers"]
+[node name="Drawing" type="Node" parent="Controllers" unique_id=696560492]
 unique_name_in_owner = true
 script = ExtResource("65_drawing")
 
-[node name="Counters" type="Node" parent="Controllers" node_paths=PackedStringArray("drawer", "dialog", "spawn_point", "props")]
+[node name="Counters" type="Node" parent="Controllers" unique_id=1983957411 node_paths=PackedStringArray("drawer", "dialog", "spawn_point", "props")]
 unique_name_in_owner = true
 script = ExtResource("66_counters")
 drawer = NodePath("../../StaticObjects/UnitCounterDrawer")
@@ -789,7 +794,7 @@ dialog = NodePath("../../UI/CounterDialog")
 spawn_point = NodePath("../../PhysicsObjects/CounterSpawnLocation")
 props = NodePath("../../PhysicsObjects")
 
-[node name="Documents" type="Node" parent="Controllers" node_paths=PackedStringArray("intel", "transcript", "briefing")]
+[node name="Documents" type="Node" parent="Controllers" unique_id=1474834371 node_paths=PackedStringArray("intel", "transcript", "briefing")]
 unique_name_in_owner = true
 script = ExtResource("68_docs")
 intel = NodePath("../../PhysicsObjects/IntelDoc")
@@ -797,29 +802,29 @@ transcript = NodePath("../../PhysicsObjects/TranscriptDoc")
 briefing = NodePath("../../PhysicsObjects/BriefingDoc")
 turn_sounds = Array[AudioStream]([ExtResource("69_flip1"), ExtResource("69_flip2"), ExtResource("69_flip3"), ExtResource("69_flip4")])
 
-[node name="RadioController" type="Node" parent="Controllers" node_paths=PackedStringArray("voice", "noise", "squelch")]
+[node name="RadioController" type="Node" parent="Controllers" unique_id=1864693770 node_paths=PackedStringArray("voice", "noise", "squelch")]
 unique_name_in_owner = true
 script = ExtResource("70_radio")
 voice = NodePath("Voice")
 noise = NodePath("Noise")
 squelch = NodePath("Squelch")
 
-[node name="Voice" type="AudioStreamPlayer3D" parent="Controllers/RadioController"]
+[node name="Voice" type="AudioStreamPlayer3D" parent="Controllers/RadioController" unique_id=1878152704]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31213963, 0.80743265, -0.14403522)
 pitch_scale = 0.98
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31213963, 0.80743265, -0.14403522)
 bus = &"Radio"
 
-[node name="Noise" type="AudioStreamPlayer3D" parent="Controllers/RadioController"]
+[node name="Noise" type="AudioStreamPlayer3D" parent="Controllers/RadioController" unique_id=1974765907]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31213963, 0.80743265, -0.14403522)
-bus = &"Radio"
 stream = ExtResource("71_noise")
-
-[node name="Squelch" type="AudioStreamPlayer3D" parent="Controllers/RadioController"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31213963, 0.80743265, -0.14403522)
 bus = &"Radio"
-stream = ExtResource("72_squelch")
 
-[node name="EnvironmentController" type="WorldEnvironment" parent="Controllers" node_paths=PackedStringArray("sun_moon_parent", "sun_root", "moon_root", "sun", "moon", "env_anchor", "weather", "rain_node", "snow_node")]
+[node name="Squelch" type="AudioStreamPlayer3D" parent="Controllers/RadioController" unique_id=658182897]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.31213963, 0.80743265, -0.14403522)
+stream = ExtResource("72_squelch")
+bus = &"Radio"
+
+[node name="EnvironmentController" type="WorldEnvironment" parent="Controllers" unique_id=248739981 node_paths=PackedStringArray("sun_moon_parent", "sun_root", "moon_root", "sun", "moon", "env_anchor", "weather", "rain_node", "snow_node")]
 unique_name_in_owner = true
 environment = SubResource("Environment_idixg")
 camera_attributes = SubResource("CameraAttributes_eye")
@@ -836,42 +841,43 @@ snow_node = NodePath("Weather/Snow")
 sky_preset = SubResource("Resource_g6xw8")
 fog_visibility_curve = SubResource("Curve_idixg")
 
-[node name="SunMoon" type="Node3D" parent="Controllers/EnvironmentController"]
+[node name="SunMoon" type="Node3D" parent="Controllers/EnvironmentController" unique_id=1333597760]
 transform = Transform3D(1, 0, 0, 0, -0.9999995, 8.7422734e-08, 0, -8.7422734e-08, -0.9999995, 0, 0, 0)
 metadata/_edit_lock_ = true
 
-[node name="Sun" type="MeshInstance3D" parent="Controllers/EnvironmentController/SunMoon"]
+[node name="Sun" type="MeshInstance3D" parent="Controllers/EnvironmentController/SunMoon" unique_id=481576950]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 0)
 transparency = 1.0
 mesh = SubResource("SphereMesh_5bsee")
 metadata/_edit_lock_ = true
 
-[node name="SunLight" type="DirectionalLight3D" parent="Controllers/EnvironmentController/SunMoon/Sun"]
+[node name="SunLight" type="DirectionalLight3D" parent="Controllers/EnvironmentController/SunMoon/Sun" unique_id=1548877702]
 transform = Transform3D(1, 0, 1.49012e-08, -1.49012e-08, -8.19564e-08, -1, 2.98023e-08, 1, -3.72529e-08, 0, 0, 0)
 light_color = Color(0.996078, 0.996078, 1, 1)
+light_bake_mode = 0
 shadow_enabled = true
 directional_shadow_max_distance = 60.0
 metadata/_edit_lock_ = true
 
-[node name="Moon" type="MeshInstance3D" parent="Controllers/EnvironmentController/SunMoon"]
+[node name="Moon" type="MeshInstance3D" parent="Controllers/EnvironmentController/SunMoon" unique_id=818993534]
 transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 0, 1, 0)
 transparency = 1.0
 mesh = SubResource("SphereMesh_rio5r")
 metadata/_edit_lock_ = true
 
-[node name="MoonLight" type="DirectionalLight3D" parent="Controllers/EnvironmentController/SunMoon/Moon"]
+[node name="MoonLight" type="DirectionalLight3D" parent="Controllers/EnvironmentController/SunMoon/Moon" unique_id=1116314863]
 transform = Transform3D(1, 0, 0, 0, -4.37114e-08, 1, 0, -1, -4.37114e-08, 0, 0, 0)
 light_color = Color(0, 0, 0, 1)
 light_energy = 0.0
-shadow_enabled = true
+light_bake_mode = 0
 directional_shadow_max_distance = 60.0
 metadata/_edit_lock_ = true
 
-[node name="EnvironmentAnchor" type="Node3D" parent="Controllers/EnvironmentController"]
+[node name="EnvironmentAnchor" type="Node3D" parent="Controllers/EnvironmentController" unique_id=777394345]
 
-[node name="Weather" type="Node3D" parent="Controllers/EnvironmentController"]
+[node name="Weather" type="Node3D" parent="Controllers/EnvironmentController" unique_id=224438889]
 
-[node name="Rain" type="GPUParticles3D" parent="Controllers/EnvironmentController/Weather"]
+[node name="Rain" type="GPUParticles3D" parent="Controllers/EnvironmentController/Weather" unique_id=1013376056]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, -10.5)
 emitting = false
 amount = 2000
@@ -882,7 +888,7 @@ visibility_aabb = AABB(-11, -11, -9, 22, 17, 18)
 process_material = SubResource("ParticleProcessMaterial_66gqg")
 draw_pass_1 = SubResource("QuadMesh_rain")
 
-[node name="Snow" type="GPUParticles3D" parent="Controllers/EnvironmentController/Weather"]
+[node name="Snow" type="GPUParticles3D" parent="Controllers/EnvironmentController/Weather" unique_id=2130771159]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, -10.5)
 emitting = false
 amount = 4000
@@ -892,11 +898,12 @@ visibility_aabb = AABB(-11, -11, -9, 22, 17, 18)
 process_material = SubResource("ParticleProcessMaterial_snow")
 draw_pass_1 = SubResource("QuadMesh_snow")
 
-[node name="PostProcess" type="CanvasLayer" parent="."]
+[node name="PostProcess" type="CanvasLayer" parent="." unique_id=180400695 node_paths=PackedStringArray("baked_light")]
 unique_name_in_owner = true
 script = ExtResource("36_yef6r")
+baked_light = NodePath("../BakedLight")
 
-[node name="GeneralPP" type="ColorRect" parent="PostProcess"]
+[node name="GeneralPP" type="ColorRect" parent="PostProcess" unique_id=608904556]
 material = SubResource("ShaderMaterial_yef6r")
 anchors_preset = 15
 anchor_right = 1.0
@@ -905,18 +912,9 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="FilmGrain" type="ColorRect" parent="PostProcess"]
-material = SubResource("ShaderMaterial_itljb")
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
+[node name="UI" type="CanvasLayer" parent="." unique_id=1195218504]
 
-[node name="UI" type="CanvasLayer" parent="."]
-
-[node name="SimOverlay" type="Control" parent="UI"]
+[node name="SimOverlay" type="Control" parent="UI" unique_id=2009491855]
 unique_name_in_owner = true
 layout_mode = 3
 anchors_preset = 15
@@ -927,27 +925,27 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("81_overlay")
 
-[node name="CounterDialog" parent="UI" instance=ExtResource("67_dialog")]
+[node name="CounterDialog" parent="UI" unique_id=477800227 instance=ExtResource("67_dialog")]
 
-[node name="RadioSubtitles" parent="UI" instance=ExtResource("73_subtitles")]
+[node name="RadioSubtitles" parent="UI" unique_id=175263355 instance=ExtResource("73_subtitles")]
 unique_name_in_owner = true
 
-[node name="MissionDialog" parent="UI" instance=ExtResource("74_dialog")]
+[node name="MissionDialog" parent="UI" unique_id=409930287 instance=ExtResource("74_dialog")]
 unique_name_in_owner = true
 
-[node name="LoadingScreen" parent="UI" instance=ExtResource("75_loading")]
+[node name="LoadingScreen" parent="UI" unique_id=213552638 instance=ExtResource("75_loading")]
 unique_name_in_owner = true
 visible = false
 
-[node name="PauseMenu" parent="UI" instance=ExtResource("76_pause")]
+[node name="PauseMenu" parent="UI" unique_id=1655784139 instance=ExtResource("76_pause")]
 unique_name_in_owner = true
 
-[editable path="Tent/Mesh"]
-[editable path="StaticObjects/Radio"]
-
-[node name="CombatSounds" type="Node" parent="."]
+[node name="CombatSounds" type="Node" parent="." unique_id=562952403]
 unique_name_in_owner = true
 script = ExtResource("77_combat")
 sound_outgoing = Array[AudioStream]([ExtResource("78_out")])
 sound_impact = Array[AudioStream]([ExtResource("79_impact")])
 sound_combat = Array[AudioStream]([ExtResource("80_loop")])
+
+[editable path="Tent/Mesh"]
+[editable path="StaticObjects/Radio"]

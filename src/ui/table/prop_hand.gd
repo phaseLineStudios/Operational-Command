@@ -20,7 +20,7 @@ var _marker := DropMarker.new()
 
 
 func _ready() -> void:
-	bounds.transparency = 1.0
+	bounds.visible = false  # an editor helper: only its place and size are read
 	add_child(_marker)
 
 

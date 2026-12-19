@@ -51,7 +51,7 @@ var _smooth := true
 func _ready() -> void:
 	add_to_group(SettingsFile.GROUP)
 	apply_settings(SettingsFile.open())
-	bounds.transparency = 1.0
+	bounds.visible = false  # an editor helper (the camera under it still renders)
 	_half = (bounds.mesh as PlaneMesh).size * 0.5
 	camera.global_position.y = bounds.position.y
 	camera.global_position = _clamped(camera.global_position)

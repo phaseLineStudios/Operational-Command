@@ -31,11 +31,11 @@ func test_a_preset_sets_its_options_and_a_change_makes_it_custom() -> void:
 	var quality := _menu.row("video/quality")
 	quality.value = 0
 	quality.changed.emit(quality)
-	assert_bool(_menu.row("video/ssao").value).is_false()
+	assert_bool(_menu.row("video/fog").value).is_false()
 	assert_int(_menu.row("video/shadows").value).is_equal(0)
-	var ssao := _menu.row("video/ssao")
-	ssao.value = true
-	ssao.changed.emit(ssao)
+	var fog := _menu.row("video/fog")
+	fog.value = true
+	fog.changed.emit(fog)
 	assert_int(quality.value).is_equal(3)
 
 

@@ -2,8 +2,9 @@ class_name DisplayService
 extends Node
 ## The player's display and graphics settings (autoload [code]Display[/code]): window mode,
 ## monitor, resolution, vsync and frame cap; the interface drawn sharp at the window's own
-## pixels, laid out as at [constant UI_BASE]; 3D rendered at the chosen resolution and render
-## scale whatever the window size; anti-aliasing (Auto lowers MSAA when that is many
+## pixels, laid out as at [constant UI_BASE]; 3D rendered at [constant UI_BASE] (fitted in the
+## window) times the render scale and scaled up, so a 4K screen costs no more than 1080p;
+## anti-aliasing (Auto lowers MSAA when that is many
 ## pixels), shadows, texture filtering, interface scale, brightness and gamma, the frame-rate
 ## counter and film grain. Applied at start and from the settings screen; the render size
 ## again when the window resizes.
@@ -106,12 +107,10 @@ static func content_size(window: Vector2i, target: Vector2i) -> Vector2i:
 	return (Vector2(target) * s).round().max(Vector2.ONE) as Vector2i
 
 
-## How much of the window's pixels 3D renders at, for render size [param content] (fitted in
-## [param window], see [method content_size]) and the player's render [param scale].
-static func render_scale(window: Vector2i, content: Vector2i, scale: float) -> float:
-	if content.x <= 0 or content.y <= 0:
-		return scale
-	var fit := minf(float(window.x) / content.x, float(window.y) / content.y)
+## How much of [param window]'s pixels 3D renders at: [constant UI_BASE] fitted in the window
+## (never more than the window), times the player's render [param scale].
+static func render_scale(window: Vector2i, scale: float) -> float:
+	var fit := minf(window.x / UI_BASE.x, window.y / UI_BASE.y)
 	return scale / maxf(fit, 1.0)
 
 
@@ -122,9 +121,11 @@ static func ui_factor(content: Vector2i, ui_scale: float) -> float:
 	return maxf(fit * ui_scale, 0.1)
 
 
-## 3D anti-aliasing for [param pixels] rendered pixels; [param base] below the thresholds.
-static func msaa_for(pixels: float, base: Viewport.MSAA) -> Viewport.MSAA:
-	if pixels >= NO_MSAA_PX:
+## Auto 3D anti-aliasing for [param pixels] rendered pixels; [param base] below the
+## thresholds. None when the 3D is [param upscaled]: the upscale softens edges as much, and
+## SMAA is cheaper.
+static func msaa_for(pixels: float, base: Viewport.MSAA, upscaled := false) -> Viewport.MSAA:
+	if upscaled or pixels >= NO_MSAA_PX:
 		return Viewport.MSAA_DISABLED
 	if pixels >= MSAA_2X_PX:
 		return Viewport.MSAA_2X
@@ -177,19 +178,19 @@ func _apply_render() -> void:
 	var scale_pct: float = SettingsFile.value(_cfg, "video/scale_pct")
 	var scale := clampf(scale_pct / 100.0, 0.1, 2.0)
 	var root := get_tree().root
-	var scale_3d := render_scale(window.size, content, scale)
+	var scale_3d := render_scale(window.size, scale)
 	root.scaling_3d_mode = (
 		Viewport.SCALING_3D_MODE_FSR if scale_3d < 0.999 else Viewport.SCALING_3D_MODE_BILINEAR
 	)
 	root.scaling_3d_scale = scale_3d
-	var pixels := float(content.x) * content.y * scale * scale
+	var pixels := float(window.size.x) * window.size.y * scale_3d * scale_3d
 	var aa: int = SettingsFile.value(_cfg, "video/aa")
 	root.msaa_3d = Viewport.MSAA_DISABLED
 	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	root.use_taa = false
 	match aa:
 		0:  # Auto
-			root.msaa_3d = msaa_for(pixels, _project_msaa)
+			root.msaa_3d = msaa_for(pixels, _project_msaa, scale_3d < 0.999)
 			root.screen_space_aa = _project_ssaa
 		2:
 			root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA

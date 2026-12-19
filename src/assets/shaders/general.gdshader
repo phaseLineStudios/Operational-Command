@@ -1,6 +1,6 @@
 shader_type canvas_item;
 
-uniform sampler2D screen_texture : hint_screen_texture;
+uniform sampler2D screen_texture : hint_screen_texture, filter_linear;
 uniform bool vignette = true;
 uniform float vignette_intensity : hint_range(0.0, 2.0) = 0.35;
 uniform float vignette_softness  : hint_range(0.0, 1.0) = 0.5;
@@ -14,6 +14,10 @@ uniform float grade_desaturate : hint_range(0.0, 1.0) = 0.22;
 uniform vec3 grade_shadows : source_color = vec3(0.9, 0.97, 0.98);
 uniform vec3 grade_highlights : source_color = vec3(1.04, 1.0, 0.9);
 uniform float grade_contrast : hint_range(0.5, 2.0) = 1.12;
+// Film grain, last: in this pass, so the screen is read and drawn once.
+uniform bool grain = true;
+uniform float grain_amount : hint_range(0.0, 1.0) = 0.035;
+uniform float grain_size : hint_range(0.1, 10.0) = 1.0;
 
 varying vec2 pixel_pos;
 
@@ -65,5 +69,10 @@ void fragment() {
 		col *= mix(1.0, 1.0 - vignette_intensity, vig);
 	}
 
-	COLOR = vec4(col, 1.0);
+	if (grain) {
+		float noise = (fract(sin(dot(UV * TIME, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 2.0;
+		col += noise * grain_amount * grain_size;
+	}
+
+	COLOR = vec4(clamp(col, 0.0, 1.0), 1.0);
 }

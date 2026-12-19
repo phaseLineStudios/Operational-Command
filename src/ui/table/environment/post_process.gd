@@ -1,17 +1,23 @@
 class_name PostProcess
 extends CanvasLayer
 ## Screen effects over the table: the [Environment]'s tone mapping, adjustments, SSAO, SSR and
-## glow, plus vignette, chromatic aberration, sharpening (GeneralPP) and film grain. While the
-## player reads something ([method set_reading]) grain, vignette, glow and colour fringes are off
-## and the picture is sharper, optionally at full resolution.
+## glow, the baked light (the Global illumination setting), plus vignette, chromatic
+## aberration, sharpening and film grain (GeneralPP). While the player reads something
+## ([method set_reading]) grain, vignette, glow and colour fringes are off and the picture is
+## sharper, optionally at full resolution.
+
+## The table's baked bounce light, shown while the Global illumination setting is on.
+@export var baked_light: LightmapGI
 
 @export_group("SSAO")
-## Screen-space ambient occlusion.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "Enable SSAO") var ssao := true
+## Screen-space ambient occlusion. Off: the baked light shades the corners, and SSAO needs a
+## costly normal pass.
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "Enable SSAO") var ssao := false
 
 @export_group("SSR")
-## Screen-space reflections.
-@export_custom(PROPERTY_HINT_GROUP_ENABLE, "Enable SSR") var ssr := true
+## Screen-space reflections. Off: the reflection probe gives the shine, and SSR needs a costly
+## normal pass.
+@export_custom(PROPERTY_HINT_GROUP_ENABLE, "Enable SSR") var ssr := false
 
 @export_group("Glow")
 ## Glow.
@@ -68,12 +74,10 @@ extends CanvasLayer
 var _reading := false
 var _saved_video := {}
 ## The player's graphics settings: effects they turned off stay off.
-var _allow: Dictionary[String, bool] = {"ssao": true, "ssr": true, "gi": true, "glow": true}
+var _allow: Dictionary[String, bool] = {"gi": true, "glow": true}
 var _scene_gi := true
 
 @onready var _general: ShaderMaterial = ($GeneralPP as ColorRect).material
-@onready var _grain_rect: ColorRect = $FilmGrain
-@onready var _grain: ShaderMaterial = _grain_rect.material
 @onready var _environment: Environment = (%EnvironmentController as WorldEnvironment).environment
 
 
@@ -111,15 +115,17 @@ func _apply() -> void:
 	e.adjustment_contrast = adjustment_contrast
 	e.adjustment_saturation = adjustment_saturation
 	e.adjustment_color_correction = lut_texture
-	e.ssao_enabled = ssao and _allow["ssao"]
-	e.ssr_enabled = ssr and _allow["ssr"]
+	e.ssao_enabled = ssao
+	e.ssr_enabled = ssr
 	e.sdfgi_enabled = _scene_gi and _allow["gi"]
+	if baked_light:
+		baked_light.visible = _allow["gi"]
 	e.glow_enabled = glow and _allow["glow"] and not _reading
 	e.glow_intensity = glow_intensity
 	e.glow_bloom = glow_bloom
-	_grain_rect.visible = film_grain and FilmGrain.strength > 0.0 and not _reading
-	_grain.set_shader_parameter("grain_amount", grain_amount * FilmGrain.strength)
-	_grain.set_shader_parameter("grain_size", grain_size)
+	_general.set_shader_parameter("grain", film_grain and FilmGrain.strength > 0.0 and not _reading)
+	_general.set_shader_parameter("grain_amount", grain_amount * FilmGrain.strength)
+	_general.set_shader_parameter("grain_size", grain_size)
 	_general.set_shader_parameter("vignette", vignette and not _reading)
 	_general.set_shader_parameter("vignette_intensity", vignette_intensity)
 	_general.set_shader_parameter("vignette_softness", vignette_softness)

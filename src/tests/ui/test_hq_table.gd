@@ -30,6 +30,14 @@ func test_terrain_screen_round_trip() -> void:
 	assert_bool(_table.map.screen_to_terrain(Vector2(-5000, -5000)).is_finite()).is_false()
 
 
+func test_door_bulb_and_baked_light_survive_editor_saves() -> void:
+	var bulb: OmniLight3D = _table.get_node("StaticObjects/DoorBulb/Light")
+	assert_float(bulb.light_energy).is_equal_approx(0.3, 0.001)
+	assert_bool(bulb.shadow_enabled).is_false()
+	var baked: LightmapGI = _table.get_node("BakedLight")
+	assert_object(baked.light_data).is_not_null()
+
+
 func test_fog_follows_visibility() -> void:
 	assert_float(SkyController.fog_density(0.0)).is_equal_approx(0.3, 0.0001)
 	assert_float(SkyController.fog_density(750.0)).is_equal_approx(0.035, 0.0001)
