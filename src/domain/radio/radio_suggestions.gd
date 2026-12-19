@@ -66,7 +66,7 @@ func next_words(text: String) -> Array[String]:
 	if kind < 0:
 		return ACTIONS.duplicate()
 	var last := tokens[tokens.size() - 1]
-	var after_number := last.is_valid_int() or RadioGrammar.NUMBERS.has(last)
+	var after_number := last.is_valid_int() or OrdersParser.NUMBERS.has(last)
 	match kind:
 		RadioOrder.Kind.HOLD, RadioOrder.Kind.CANCEL, RadioOrder.Kind.RETREAT:
 			return []

@@ -4,12 +4,52 @@ extends RefCounted
 ## bravo fire smoke grid three four five six seven eight two rounds".
 ##
 ## A callsign starts an order for that unit; an action word says what it does, and a further
-## action word starts another order for the same unit. A second callsign after an action is
-## the order's target ("alpha attack boris") unless the order already has a destination or
-## an action follows ("alpha move north 500 bravo hold"); one before any action replaces
-## the first.
+## action word starts another order for the same unit. Callsigns in a row before the action
+## all get the order ("alpha bravo charlie move to kilo"); "all stations" is every unit
+## ([constant RadioOrder.EVERYONE]). A callsign after an action is the order's target
+## ("alpha attack boris") unless the order already has a destination or an action follows
+## ("alpha move north 500 bravo hold").
 ## Other words fill in the order: directions, distances, grid references, places, rounds,
 ## ammunition, engineer work and route preferences. Orders without a callsign are dropped.
+
+## Number words: token -> value.
+const NUMBERS: Dictionary[String, int] = {
+	"zero": 0,
+	"oh": 0,
+	"one": 1,
+	"two": 2,
+	"three": 3,
+	"tree": 3,  # radio pronunciation
+	"free": 3,  # how the speech model hears many speakers' "three"; "weapons free" is a phrase
+	"four": 4,
+	"five": 5,
+	"fife": 5,  # radio pronunciation
+	"six": 6,
+	"seven": 7,
+	"eight": 8,
+	"nine": 9,
+	"niner": 9,
+	"ten": 10,
+	"eleven": 11,
+	"twelve": 12,
+	"thirteen": 13,
+	"fourteen": 14,
+	"fifteen": 15,
+	"sixteen": 16,
+	"seventeen": 17,
+	"eighteen": 18,
+	"nineteen": 19,
+	"twenty": 20,
+	"thirty": 30,
+	"forty": 40,
+	"fifty": 50,
+	"sixty": 60,
+	"seventy": 70,
+	"eighty": 80,
+	"ninety": 90,
+	"hundred": 100,
+	"thousand": 1000,
+}
 
 ## Words understood, including the mission's callsigns and places.
 var grammar: RadioGrammar
@@ -55,6 +95,7 @@ func with_digits(text: String) -> String:
 func _orders(tokens: PackedStringArray) -> Array[RadioOrder]:
 	var out: Array[RadioOrder] = []
 	var cur := RadioOrder.new()
+	var group := PackedStringArray()  # every unit the order is for, cur.callsign first
 	var has_kind := false
 	# "blow the bridge" is demolition and "clear the minefield" clearing: the noun is no task.
 	var fixed_task := false
@@ -76,13 +117,18 @@ func _orders(tokens: PackedStringArray) -> Array[RadioOrder]:
 			):
 				cur.target_callsign = cs
 				continue
-			_finish(cur, has_kind, out)
+			if not has_kind and not cur.callsign.is_empty():
+				if not cs in group:
+					group.append(cs)
+				continue
+			_finish(cur, has_kind, out, group)
 			cur = RadioOrder.new()
 			cur.callsign = cs
+			group = PackedStringArray([cs])
 			has_kind = false
 		elif RadioGrammar.ACTIONS.has(t):
 			if has_kind:
-				_finish(cur, has_kind, out)
+				_finish(cur, has_kind, out, group)
 				var subject := cur.callsign
 				cur = RadioOrder.new()
 				cur.callsign = subject
@@ -131,17 +177,23 @@ func _orders(tokens: PackedStringArray) -> Array[RadioOrder]:
 				i += 1 if RadioGrammar.MEASURES.has(unit) else 0
 		else:
 			cur.unparsed.append(t)
-	_finish(cur, has_kind, out)
+	_finish(cur, has_kind, out, group)
 	return out
 
 
-## Keep [param o] if it has a callsign and something to do; a bare destination is a move.
-func _finish(o: RadioOrder, has_kind: bool, out: Array[RadioOrder]) -> void:
+## Keep [param o] if it has a callsign and something to do, once for each unit of
+## [param group]; a bare destination is a move.
+func _finish(
+	o: RadioOrder, has_kind: bool, out: Array[RadioOrder], group: PackedStringArray
+) -> void:
 	if o.callsign.is_empty() or not (has_kind or o.has_destination()):
 		return
 	if not has_kind:
 		o.kind = RadioOrder.Kind.MOVE
 	out.append(o)
+	for cs in group:
+		if cs != o.callsign:
+			out.append(o.copy_for(cs))
 
 
 ## The number spoken from [param at]: [value, tokens used]; [0, 0] if none.
@@ -159,8 +211,8 @@ func _number(tokens: PackedStringArray, at: int) -> Array[int]:
 	var total := 0
 	var group := 0
 	var n := 0
-	while at + n < tokens.size() and RadioGrammar.NUMBERS.has(tokens[at + n]):
-		var v: int = RadioGrammar.NUMBERS[tokens[at + n]]
+	while at + n < tokens.size() and NUMBERS.has(tokens[at + n]):
+		var v: int = NUMBERS[tokens[at + n]]
 		if v == 100 or v == 1000:
 			total += maxi(group, 1) * v
 			group = 0
@@ -191,7 +243,7 @@ func _digits(tokens: PackedStringArray, at: int, count := -1) -> String:
 	var out := ""
 	for k in _count_digit_tokens(tokens, at) if count < 0 else count:
 		var t := tokens[at + k]
-		out += t if t.is_valid_int() else str(RadioGrammar.NUMBERS[t])
+		out += t if t.is_valid_int() else str(NUMBERS[t])
 	return out
 
 
@@ -202,7 +254,7 @@ func _count_digit_tokens(tokens: PackedStringArray, at: int, mixed := true) -> i
 	var written := at < tokens.size() and tokens[at].is_valid_int()
 	while at + n < tokens.size():
 		var t := tokens[at + n]
-		var is_word: bool = RadioGrammar.NUMBERS.get(t, 10) < 10
+		var is_word: bool = NUMBERS.get(t, 10) < 10
 		var is_written := t.is_valid_int() and not t.begins_with("-")
 		if not (is_word or is_written) or (not mixed and is_written != written):
 			break

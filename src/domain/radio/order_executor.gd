@@ -91,6 +91,15 @@ func unit_for(callsign: String) -> SimUnit:
 	return u if u != null and u.playable and u.side == side else null
 
 
+## Callsigns of every unit that takes orders from this side, in the mission now.
+func callsigns() -> PackedStringArray:
+	var out := PackedStringArray()
+	for u in _world.units:
+		if u.playable and u.side == side:
+			out.append(u.callsign)
+	return out
+
+
 ## Where [param o] points for [param u], or INF when it names nowhere (or nowhere known):
 ## a place, then a grid reference, then a unit, then a direction and distance.
 func destination(u: SimUnit, o: RadioOrder) -> Vector2:

@@ -81,8 +81,35 @@ func test_several_orders_in_one_transmission() -> void:
 	assert_int(orders.size()).is_equal(2)
 	assert_str(orders[1].callsign).is_equal("ALPHA")
 	assert_int(orders[1].kind).is_equal(RadioOrder.Kind.DEFEND)
-	# A callsign before any action replaces the first.
-	assert_str(_one("alpha bravo hold").callsign).is_equal("BRAVO")
+	# Callsigns in a row before the action all get it.
+	orders = parser.parse("Alpha, Bravo, Charlie, move to Kleine Sinn by road")
+	(
+		assert_array(orders.map(func(o: RadioOrder) -> String: return o.callsign))
+		. is_equal(["ALPHA", "BRAVO", "CHARLIE"])
+	)
+	for o in orders:
+		assert_vector(o.place_m).is_equal(Vector2(300, 400))
+		assert_int(o.route).is_equal(PathGrid.Route.ROADS)
+	orders = parser.parse("alpha and bravo move north 500 then defend")
+	(
+		assert_array(orders.map(func(o: RadioOrder) -> String: return o.callsign))
+		. is_equal(["ALPHA", "BRAVO", "ALPHA", "BRAVO"])
+	)
+	(
+		assert_array(orders.map(func(o: RadioOrder) -> int: return o.kind))
+		. is_equal(
+			[
+				RadioOrder.Kind.MOVE,
+				RadioOrder.Kind.MOVE,
+				RadioOrder.Kind.DEFEND,
+				RadioOrder.Kind.DEFEND
+			]
+		)
+	)
+	assert_str(_one("all stations, hold").callsign).is_equal(RadioOrder.EVERYONE)
+	assert_str(_one("All units move to Kleine Sinn").callsign).is_equal(RadioOrder.EVERYONE)
+	assert_str(_one("all call signs report status").callsign).is_equal(RadioOrder.EVERYONE)
+	assert_str(_one("all callsigns, hold").callsign).is_equal(RadioOrder.EVERYONE)
 
 
 func test_orders_without_callsign_or_content_are_dropped() -> void:

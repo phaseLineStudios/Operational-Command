@@ -316,3 +316,17 @@ func test_nothing_is_sent_while_a_message_is_on_air() -> void:
 	net.on_air = false
 	net.update(0.5)
 	assert_array(sent).is_equal(["first"])
+
+
+func test_all_stations_orders_every_unit_of_the_player() -> void:
+	var alpha := _unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
+	var bravo := _unit(Fixture.infantry(), Vector2(600, 1500), "BRAVO")
+	var enemy := _unit(Fixture.infantry(), Vector2(500, 500), "BORIS", Stance.Side.ENEMY)
+	var net := _net()
+	var orders := net.transmit("all stations, move north five hundred metres")
+	assert_int(orders.size()).is_equal(2)
+	assert_vector(alpha.mover.destination_m).is_equal(Vector2(500, 1000))
+	assert_vector(bravo.mover.destination_m).is_equal(Vector2(600, 1000))
+	assert_bool(enemy.mover.has_destination()).is_false()
+	_drain(net, 10.0)
+	assert_array(sent).has_size(2)

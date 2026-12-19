@@ -27,6 +27,9 @@ enum ReportKind { STATUS, POSITION, CONTACT, SUPPLY }
 ## Unit of [member distance].
 enum Measure { METRES, KILOMETRES, SQUARES }
 
+## [member callsign] of an order to every unit ("all stations"); the net sends it to each.
+const EVERYONE := "*"
+
 ## Callsign of the unit addressed, upper case; empty when none was heard.
 var callsign: String = ""
 var kind: Kind = Kind.MOVE
@@ -55,6 +58,18 @@ var engineer_task: EngineerTask.Kind = EngineerTask.Kind.MINE
 var custom: CustomCommand = null
 ## Words of the transmission that meant nothing to the parser.
 var unparsed: PackedStringArray = PackedStringArray()
+
+
+## The same order for [param p_callsign].
+func copy_for(p_callsign: String) -> RadioOrder:
+	var o := RadioOrder.new()
+	for p in get_property_list():
+		var usage: int = p["usage"]
+		var key: StringName = p["name"]
+		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			o.set(key, get(key))
+	o.callsign = p_callsign
+	return o
 
 
 ## Distance in metres; [param square_m] is the size of a grid square.

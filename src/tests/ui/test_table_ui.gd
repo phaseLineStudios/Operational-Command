@@ -191,3 +191,17 @@ func test_hints_come_back_on_the_recall_key_and_stay_on_the_transcript() -> void
 	assert_bool(real.closed).is_true()
 	var log := " ".join(_table.documents.transcript_entries())
 	assert_str(log).contains("[HINT]\nSecond hint.")
+
+
+func test_jamming_loops_the_static_and_answers_a_lost_call() -> void:
+	var radio: TableRadio = _table.get_node("%RadioController")
+	var wav := radio.noise.stream as AudioStreamWAV
+	assert_int(wav.loop_mode).is_not_equal(AudioStreamWAV.LOOP_DISABLED)  # a jam lasts long
+	var said: Array[String] = []
+	var hear := func(_s: String, text: String) -> void: said.append(text)
+	radio.replied.connect(hear)
+	_table.mission.radio.jam(30.0)
+	radio.send("alpha move north 500 metres")
+	_table.mission.radio.jam(0.0)
+	radio.replied.disconnect(hear)
+	assert_array(said).contains([TableRadio.JAMMED_REPLY])

@@ -63,7 +63,7 @@ func transmit(text: String) -> Array[RadioOrder]:
 		return []  # nobody hears it through the noise
 	last_transmission = text
 	replies.now_s = clock_s
-	var orders := parser.parse(text)
+	var orders := _for_each_unit(parser.parse(text))
 	for o in orders:
 		if o.kind == RadioOrder.Kind.CUSTOM:
 			custom_command_heard.emit(o.custom, text)
@@ -112,3 +112,15 @@ func update(real_dt: float) -> void:
 		if m.voice == "":
 			m.voice = cast.voice_for(m.unit, m.station)
 		message_sent.emit(m)
+
+
+# [param orders] with each order to every unit ("all stations") given to each of them.
+func _for_each_unit(orders: Array[RadioOrder]) -> Array[RadioOrder]:
+	var out: Array[RadioOrder] = []
+	for o in orders:
+		if o.callsign != RadioOrder.EVERYONE:
+			out.append(o)
+			continue
+		for cs in executor.callsigns():
+			out.append(o.copy_for(cs))
+	return out

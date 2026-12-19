@@ -26,6 +26,8 @@ const BASE_CUTOFF_HZ := 2800.0
 const BASE_DRIVE := 0.15
 ## How much louder the static is while the net is jammed, dB.
 const JAM_DB := 12.0
+## Subtitle for a transmission lost to jamming.
+const JAMMED_REPLY := "Only static answers: the net is jammed."
 
 ## Speaker for unit voices.
 @export var voice: AudioStreamPlayer3D
@@ -80,6 +82,8 @@ func send(text: String) -> void:
 		return
 	_net.transmit(text)
 	heard.emit(text)
+	if _net.is_jammed():  # nobody hears it: say so, or the radio seems broken
+		replied.emit("", JAMMED_REPLY)
 
 
 func _unhandled_input(event: InputEvent) -> void:

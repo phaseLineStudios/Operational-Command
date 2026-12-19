@@ -95,44 +95,6 @@ const DIRECTIONS: Dictionary[String, Vector2] = {
 	"southeast": Vector2(0.70710678, 0.70710678),
 	"southwest": Vector2(-0.70710678, 0.70710678),
 }
-## Number words: token -> value.
-const NUMBERS: Dictionary[String, int] = {
-	"zero": 0,
-	"oh": 0,
-	"one": 1,
-	"two": 2,
-	"three": 3,
-	"tree": 3,  # radio pronunciation
-	"free": 3,  # how the speech model hears many speakers' "three"; "weapons free" is a phrase
-	"four": 4,
-	"five": 5,
-	"fife": 5,  # radio pronunciation
-	"six": 6,
-	"seven": 7,
-	"eight": 8,
-	"nine": 9,
-	"niner": 9,
-	"ten": 10,
-	"eleven": 11,
-	"twelve": 12,
-	"thirteen": 13,
-	"fourteen": 14,
-	"fifteen": 15,
-	"sixteen": 16,
-	"seventeen": 17,
-	"eighteen": 18,
-	"nineteen": 19,
-	"twenty": 20,
-	"thirty": 30,
-	"forty": 40,
-	"fifty": 50,
-	"sixty": 60,
-	"seventy": 70,
-	"eighty": 80,
-	"ninety": 90,
-	"hundred": 100,
-	"thousand": 1000,
-}
 ## Distance units: token -> measure.
 const MEASURES: Dictionary[String, RadioOrder.Measure] = {
 	"m": RadioOrder.Measure.METRES,
@@ -198,6 +160,10 @@ const ROUTES: Dictionary[String, PathGrid.Route] = {
 ## Multi-word phrases: spoken words -> the token they stand for.
 const PHRASES: Dictionary[String, String] = {
 	"x ray": "xray",
+	"all stations": "@all",
+	"all units": "@all",
+	"all call signs": "@all",
+	"all callsigns": "@all",  # typed; the speech model hears "call signs"
 	"sit rep": "sitrep",
 	"fall back": "retreat",
 	"pull back": "retreat",
@@ -269,13 +235,14 @@ const IGNORED: Array[String] = [
 ]
 ## Tokens the speech model cannot hear as one word; they are spoken as their phrase.
 const WRITTEN_ONLY: Array[String] = [
-	"xray", "sitrep", "northeast", "northwest", "southeast", "southwest"
+	"xray", "sitrep", "northeast", "northwest", "southeast", "southwest", "callsigns"
 ]
 ## Other words with a meaning of their own.
 const KEYWORDS: Array[String] = ["direct", "grid", "round", "rounds"]
 
-## Mission callsigns: token -> callsign ([constant NATO] included).
-var callsigns: Dictionary[String, String] = NATO.duplicate()
+## Mission callsigns: token -> callsign ([constant NATO] and "all stations", every unit,
+## included).
+var callsigns: Dictionary[String, String] = NATO.merged({"@all": RadioOrder.EVERYONE})
 ## Map places: token -> position in metres.
 var places: Dictionary[String, Vector2] = {}
 ## Place tokens -> name as on the map.
@@ -362,7 +329,7 @@ func vocabulary() -> PackedStringArray:
 		callsigns.keys(),
 		ACTIONS.keys(),
 		DIRECTIONS.keys(),
-		NUMBERS.keys(),
+		OrdersParser.NUMBERS.keys(),
 		MEASURES.keys(),
 		REPORTS.keys(),
 		FIRE_KINDS.keys(),
@@ -375,10 +342,11 @@ func vocabulary() -> PackedStringArray:
 		tables.append(Array(c.additional_grammar))
 	for table in tables:
 		for entry: String in table:
-			if entry.begins_with("@") or entry in WRITTEN_ONLY:
+			if entry.begins_with("@"):
 				continue
 			for w in split(entry):
-				seen[w] = true
+				if not w in WRITTEN_ONLY:
+					seen[w] = true
 	var out := PackedStringArray(seen.keys())
 	out.sort()
 	out.append("[unk]")
