@@ -10,6 +10,9 @@ var men: int
 var weapons: Array[SimWeapon] = []
 ## The vehicle it rides in; null: on foot.
 var vehicle: SimVehicle = null
+## Riding on top of an overfull [member vehicle] rather than inside: as open to small arms and
+## shell splinters as men on foot.
+var outside := false
 ## Vehicle type it rides by choice (any with room will do); empty: it goes on foot.
 var rides: String = ""
 

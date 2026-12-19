@@ -62,7 +62,11 @@ func status_report(u: SimUnit) -> String:
 		status = "damaged"
 	elif pct < 75.0:
 		status = "light damage"
-	var parts: Array[String] = ["Status " + status, "Position grid " + grid_words(u.position_m)]
+	var parts: Array[String] = ["Status " + status]
+	var up := vehicles_up(u)
+	if up != "":
+		parts.append(up)
+	parts.append("Position grid " + grid_words(u.position_m))
 	match u.morale_state():
 		SimUnit.MoraleState.SHAKEN:
 			parts.append("Morale shaken")
@@ -70,6 +74,25 @@ func status_report(u: SimUnit) -> String:
 			parts.append("Morale broken")
 	parts.append(sentence(task(u)))
 	return ". ".join(parts) + "."
+
+
+## "3 of 4 M60A3 up, 2 of 2 M901 ITV up": per vehicle type, how many still drive with a crew;
+## "" for a unit without vehicles.
+static func vehicles_up(u: SimUnit) -> String:
+	var titles: Array[String] = []
+	var up: Dictionary[String, int] = {}
+	var total: Dictionary[String, int] = {}
+	for v in u.vehicles:
+		var title := v.data.title
+		if not total.has(title):
+			titles.append(title)
+		total[title] = total.get(title, 0) + 1
+		var working := v.state == SimVehicle.State.WORKING and v.crew > 0
+		up[title] = up.get(title, 0) + int(working)
+	var parts := PackedStringArray()
+	for title in titles:
+		parts.append("%d of %d %s up" % [up[title], total[title], title])
+	return ", ".join(parts)
 
 
 ## "Position grid 3 4 5 6 7 8. Moving east, 30 kilometres per hour."

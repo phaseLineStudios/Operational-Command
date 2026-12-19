@@ -112,12 +112,8 @@ var range_m: float = 0.0
 var spot_m: float = 1500.0
 ## Rounds per supply class: every weapon's rounds plus [member stores].
 var ammo_caps: Dictionary[Ammo.Type, int] = {}
-## shortcut: vehicles and weapons as the old unit-wide combat reads them; goes with step 4
-## of docs/combat_model.md.
+## Its vehicles and weapons, counted: a summary for lists and checks.
 var equipment: Array[EquipmentItem] = []
-## shortcut: a quarter of front + side kinetic armour, averaged over its vehicles, for the old
-## unit-wide combat; goes with step 4 of docs/combat_model.md.
-var defense: float = 0.0
 ## Vehicle or weapon ids [method resolve] could not find.
 var problems: PackedStringArray = []
 var _vehicle_types: Dictionary[String, VehicleData] = {}
@@ -137,7 +133,6 @@ func resolve(library: EquipmentLibrary) -> void:
 	spot_m = foot_spot_m
 	speed_kph = INF
 	var wheels := false
-	var armour := 0.0
 	var count := 0
 	var seats: Dictionary[String, int] = {}  # free seats per vehicle type
 	var widest: Dictionary[String, int] = {}  # most seats in one vehicle of the type
@@ -151,7 +146,6 @@ func resolve(library: EquipmentLibrary) -> void:
 		seats[uv.vehicle_id] = seats.get(uv.vehicle_id, 0) + v.seats * uv.count
 		widest[uv.vehicle_id] = v.seats
 		count += uv.count
-		armour += (v.front_ke_mm + v.side_ke_mm) * 0.25 * uv.count
 		equipment.append(EquipmentItem.new(v.title, EquipmentItem.Category.VEHICLE, uv.count))
 		_add_weapons(library, v.weapons, uv.count)
 		for m in v.crew_weapons:  # carried out on a bail-out only: not in the unit's loads
@@ -179,7 +173,6 @@ func resolve(library: EquipmentLibrary) -> void:
 	for id in seats:
 		if seats[id] < 0:
 			problems.append("%d men too many for the seats in its '%s'" % [-seats[id], id])
-	defense = armour / count if count > 0 else 0.0
 	if count == 0:
 		speed_kph = FOOT_KPH
 		mobility = Mobility.Profile.FOOT

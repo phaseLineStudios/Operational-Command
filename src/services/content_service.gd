@@ -32,7 +32,6 @@ var _kinds: Dictionary[String, Array] = {
 	"voice": [VoiceLines.migrator, VoiceLines.from_dict],
 }
 var _cache: Dictionary[String, Dictionary] = {}
-var _ammo_damage: AmmoDamageTable = preload("res://assets/configs/ammo_damage.tres")
 var _terrain_effects: TerrainEffectsConfig = preload("res://assets/configs/terrain_effects.tres")
 
 
@@ -173,11 +172,6 @@ func all_brushes() -> Dictionary[String, TerrainBrush]:
 ## What units say on the radio, or null if the file is missing.
 func voice_lines() -> VoiceLines:
 	return _fetch("voice", "voice_lines")
-
-
-## Damage of each ammunition type.
-func ammo_damage() -> AmmoDamageTable:
-	return _ammo_damage
 
 
 ## Terrain and weather combat modifiers.

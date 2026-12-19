@@ -42,12 +42,11 @@ func test_legacy_save_migrates() -> void:
 	assert_bool(save.is_mission_completed("us_crested_cap")).is_true()
 	var state := save.unit_state("infantry_plt_1")
 	assert_float(state.strength).is_equal(30.0)
-	assert_float(state.equipment).is_equal(0.8)
+	assert_array(state.vehicles).is_empty()  # the old equipment bar has no vehicles to map to
 	assert_dict(state.ammo).is_equal({Ammo.Type.SMALL_ARMS: 120})
 	assert_float(state.experience).is_equal(25.0)
 	var start: UnitState = save.mission_start_states["us_crested_cap"]["infantry_plt_1"]
 	assert_float(start.strength).is_equal(36.0)
-	assert_float(start.equipment).is_equal(1.0)
 
 
 func test_save_round_trips() -> void:

@@ -62,6 +62,7 @@ func test_crested_cap_details() -> void:
 	assert_object(s.tasks[0]).is_instanceof(SetCombatModeTask)
 	assert_int((s.tasks[0] as SetCombatModeTask).combat_mode).is_equal(Stance.CombatMode.OPEN_FIRE)
 	assert_int(s.deployment.ammo_pools[Ammo.Type.SMALL_ARMS]).is_equal(10000)
+	assert_int(s.deployment.repair_points).is_equal(10)  # was an equipment pool of 100 %
 	assert_int(s.briefing.objectives.size()).is_greater(1)
 	assert_int(s.units[2].side).is_equal(Stance.Side.ENEMY)
 

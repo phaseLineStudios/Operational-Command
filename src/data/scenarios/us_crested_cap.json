@@ -1,5 +1,5 @@
 {
-	"schema_version": 1,
+	"schema_version": 2,
 	"id": "us_crested_cap",
 	"title": "Crested Cap Checkride",
 	"description": "Wildflecken, 10 November 1983. While NATO's headquarters play ABLE ARCHER on paper, A Troop, 1-11 ACR runs its checkride: six lanes with blanks and MILES under the eye of Range Control. A routine morning, until it isn't.",
@@ -264,7 +264,7 @@
 			"us_acr_troop_trains_1983"
 		],
 		"replacement_pool": 100,
-		"equipment_pool": 100,
+		"repair_points": 10,
 		"ammo_pools": {
 			"TANK_GUN": 120,
 			"ATGM": 24,

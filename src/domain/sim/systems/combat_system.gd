@@ -30,8 +30,6 @@ const STABILISED_MOVING := 0.3
 ## Soldiers on foot one hit of one round puts down, before cover; a burst counts as the square
 ## root of its rounds.
 const MEN_PER_HIT := 0.4
-## Rough firepower every soldier adds on the unit card ([method fresh_attack]).
-const PER_SOLDIER_ATTACK := 0.08
 ## Penetration from which a weapon is anti-tank: it looks for vehicles first, mm.
 const ANTI_ARMOUR_MM := 50.0
 
@@ -142,23 +140,6 @@ func factors(world: SimWorld, a: SimUnit, d: SimUnit, moving := true) -> Vector2
 	if is_dug_in(d):
 		dmg *= 1.0 - cfg.dug_in_cover_bonus
 	return Vector2(maxf(acc, 0.0), maxf(dmg, cfg.min_damage))
-
-
-## Damage of [param t]'s weapons at full strength (ammunition from [param table]); the unit
-## card's rough measure. shortcut: the old formula, until the card shows weapons (step 8).
-static func weapons_damage(t: UnitData, table: AmmoDamageTable) -> float:
-	var out := 0.0
-	for item in t.equipment_in(EquipmentItem.Category.WEAPON):
-		if item.ammo != Ammo.Type.NONE:
-			out += table.effect(item.ammo).damage * maxi(item.count, 1)
-	return out
-
-
-## Firepower of a fresh, full-strength [param t] standing still: what the unit card shows.
-static func fresh_attack(t: UnitData, table: AmmoDamageTable) -> float:
-	return (
-		(weapons_damage(t, table) + t.strength * PER_SOLDIER_ATTACK) * clampf(t.morale, 0.1, 1.25)
-	)
 
 
 ## Defending and has stood still long enough to dig in.
@@ -276,7 +257,7 @@ func _spend(world: SimWorld, a: SimUnit, w: SimWeapon, count: int) -> void:
 
 static func _has_men_on_foot(d: SimUnit) -> bool:
 	for t in d.teams:
-		if t.vehicle == null and t.men > 0:
+		if Loadout.exposed(t):
 			return true
 	return false
 

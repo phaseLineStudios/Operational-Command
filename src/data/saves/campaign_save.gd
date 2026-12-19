@@ -121,7 +121,6 @@ static func _legacy_states(raw: Variant) -> Dictionary:
 		out[str(unit_id)] = {
 			"strength": old.get("state_strength", 0.0),
 			"injured": old.get("state_injured", 0.0),
-			"equipment": old.get("state_equipment", 1.0),
 			"cohesion": old.get("cohesion", 1.0),
 			"ammo": ammo,
 			"experience": old.get("experience", 0.0),

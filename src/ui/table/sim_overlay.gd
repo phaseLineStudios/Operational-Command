@@ -173,6 +173,18 @@ static func label_lines(u: SimUnit, order: String) -> PackedStringArray:
 	if u.hazard != SimUnit.Hazard.NONE:
 		status += " " + ScenarioEdits.label(SimUnit.Hazard.keys(), u.hazard).to_lower()
 	lines.append(status)
+	var up := UnitReports.vehicles_up(u)
+	if up != "":
+		lines.append(up)
+	var on_foot := 0
+	var riding := 0
+	for t in u.teams:
+		if t.vehicle:
+			riding += t.men
+		else:
+			on_foot += t.men
+	if on_foot + riding > 0:
+		lines.append("%d riding, %d on foot" % [riding, on_foot])
 	return lines
 
 

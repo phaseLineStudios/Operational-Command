@@ -21,7 +21,7 @@ func _plan(states: Dictionary[String, UnitState] = {}) -> DeploymentPlan:
 		s.key = key
 		s.allowed_roles = ["INF"]
 		d.slots.append(s)
-	d.equipment_pool = 30
+	d.repair_points = 5
 	d.ammo_pools = {Ammo.Type.SMALL_ARMS: 50}
 	d.replacement_pool = 10
 	var recruits: Array[UnitData] = [
@@ -70,31 +70,76 @@ func test_a_destroyed_unit_is_rebuilt_before_it_deploys() -> void:
 func test_resupply_spends_the_pools_and_reset_gives_it_back() -> void:
 	var worn := UnitState.new()
 	worn.strength = 30
-	worn.equipment = 0.5
 	worn.ammo = {Ammo.Type.SMALL_ARMS: 40}
 	var p := _plan({"inf1": worn})
-	p.resupply("inf1", 100, {Ammo.Type.SMALL_ARMS: 100})
-	assert_float(p.states["inf1"].equipment).is_equal_approx(0.8, 0.001)
-	assert_int(p.equipment_pool).is_equal(0)
+	p.resupply("inf1", {Ammo.Type.SMALL_ARMS: 100})
 	assert_int(p.states["inf1"].ammo[Ammo.Type.SMALL_ARMS]).is_equal(90)
 	assert_int(p.ammo_pools[Ammo.Type.SMALL_ARMS]).is_equal(0)
 	assert_dict(p.changed_states()).contains_keys(["inf1"])
 	p.reset_supply("inf1")
-	assert_int(p.equipment_pool).is_equal(30)
 	assert_int(p.ammo_pools[Ammo.Type.SMALL_ARMS]).is_equal(50)
 	assert_int(p.states["inf1"].ammo[Ammo.Type.SMALL_ARMS]).is_equal(40)
 	assert_int(worn.ammo[Ammo.Type.SMALL_ARMS]).is_equal(40)
 
 
-func test_commit_and_reset_do_not_make_equipment() -> void:
-	var worn := UnitState.new()
-	worn.strength = 30
-	worn.equipment = 0.535
-	var p := _plan({"inf1": worn})
-	for i in 3:
-		p.resupply("inf1", 54, {})
-		p.reset_supply("inf1")
-	assert_int(p.equipment_pool).is_equal(30)
-	p.resupply("inf1", 64, {})
-	assert_int(p.equipment_pool).is_equal(20)
-	assert_float(p.states["inf1"].equipment).is_equal_approx(0.635, 0.0001)
+func _tank_plan(s: UnitState) -> DeploymentPlan:
+	var d := Deployment.new()
+	d.repair_points = 5
+	d.replacement_pool = 2
+	var tanks := Content.unit("us_m60a3_tank_plt_1983")  # four M60A3, crew of 4
+	var recruits: Array[UnitData] = [tanks]
+	return DeploymentPlan.new(d, recruits, {tanks.id: s})
+
+
+func test_repair_points_fix_damaged_and_replace_lost_vehicles() -> void:
+	var s := UnitState.new()
+	s.vehicles.assign(["DESTROYED", "IMMOBILISED", "WEAPONS_OUT", "WORKING"])
+	s.crews.assign([0, 4, 4, 4])
+	s.spare = 2  # the wrecked tank's survivors
+	s.strength = 14
+	var p := _tank_plan(s)
+	var id := "us_m60a3_tank_plt_1983"
+	assert_int(p.repair(id)).is_equal(2)
+	assert_int(p.repair_points).is_equal(3)
+	assert_int(p.replace(id)).is_equal(1)  # 3 points; crew: 2 spare and 2 from the pool
+	var now := p.states[id]
+	assert_array(now.vehicles).is_equal(["WORKING", "WORKING", "WORKING", "WORKING"])
+	assert_array(now.crews).is_equal([4, 4, 4, 4])
+	assert_int(p.repair_points).is_equal(0)
+	assert_int(p.replacement_pool).is_equal(0)
+	assert_int(now.spare).is_equal(0)
+	assert_float(now.strength).is_equal(16.0)
+	p.reset_supply(id)
+	assert_int(p.repair_points).is_equal(5)
+	assert_int(p.replacement_pool).is_equal(2)
+	assert_array(p.states[id].vehicles).is_equal(s.vehicles)
+	assert_int(p.states[id].spare).is_equal(2)
+	assert_float(p.states[id].strength).is_equal(14.0)
+
+
+func test_a_lost_vehicle_needs_points_and_a_crew() -> void:
+	var s := UnitState.new()
+	s.vehicles.assign(["DESTROYED", "DESTROYED", "WORKING", "WORKING"])
+	s.crews.assign([0, 0, 4, 4])
+	s.strength = 8
+	var p := _tank_plan(s)
+	assert_int(p.replace("us_m60a3_tank_plt_1983")).is_equal(0)  # 2 men, a crew is 4
+
+
+func test_resetting_replacements_undoes_a_vehicle_they_crewed() -> void:
+	var s := UnitState.new()
+	s.vehicles.assign(["DESTROYED", "WORKING", "WORKING", "WORKING"])
+	s.crews.assign([0, 4, 4, 4])
+	s.strength = 12
+	var p := _tank_plan(s)
+	p.replacement_pool = 4
+	var id := "us_m60a3_tank_plt_1983"
+	assert_int(p.reinforce(id, 4)).is_equal(4)
+	assert_int(p.replace(id)).is_equal(1)  # the 4 replacements crew it
+	p.reset_replacements(id)
+	assert_int(p.replacement_pool).is_equal(4)
+	assert_int(p.repair_points).is_equal(5)
+	assert_array(p.states[id].vehicles).is_equal(s.vehicles)
+	assert_array(p.states[id].crews).is_equal(s.crews)
+	assert_int(p.states[id].spare).is_equal(0)
+	assert_float(p.states[id].strength).is_equal(12.0)

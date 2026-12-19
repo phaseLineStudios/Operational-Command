@@ -142,6 +142,21 @@ func strings(key: String) -> Array[String]:
 	return out
 
 
+## A list of whole numbers; other entries are reported and skipped.
+func integers(key: String) -> Array[int]:
+	var out: Array[int] = []
+	var list := _list(key)
+	for i in list.size():
+		var v: Variant = list[i]
+		if v is int or v is float:
+			var n: float = v
+			if is_equal_approx(n, roundf(n)):
+				out.append(roundi(n))
+				continue
+		_issue("%s[%d]" % [key, i], "whole number", v)
+	return out
+
+
 ## An enum value stored by name (current format) or by index (legacy files).
 ## [param names] is the enum's [code]keys()[/code]; returns the index into it.
 func enum_index(key: String, names: Array, default: int) -> int:

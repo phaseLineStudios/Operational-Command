@@ -12,8 +12,9 @@ extends Resource
 @export var recruit_ids: Array[String] = []
 ## Personnel available to bring units back up to strength.
 @export var replacement_pool: int = 0
-## Equipment available for repairs, in percent points.
-@export var equipment_pool: int = 100
+## Repair points before the mission: 1 makes a damaged vehicle work again, 3 replace a
+## destroyed one.
+@export var repair_points: int = 10
 ## Ammunition available for resupply before the mission, per type.
 @export var ammo_pools: Dictionary[Ammo.Type, int] = {}
 
@@ -28,7 +29,7 @@ func to_dict() -> Dictionary:
 		"reserves": reserves.map(func(s: UnitSlot) -> Dictionary: return s.to_dict()),
 		"recruit_ids": recruit_ids.duplicate(),
 		"replacement_pool": replacement_pool,
-		"equipment_pool": equipment_pool,
+		"repair_points": repair_points,
 		"ammo_pools": pools,
 	}
 
@@ -42,7 +43,7 @@ static func from_dict(r: DictReader) -> Deployment:
 		d.reserves.append(UnitSlot.from_dict(s))
 	d.recruit_ids = r.strings("recruit_ids")
 	d.replacement_pool = r.integer("replacement_pool", d.replacement_pool)
-	d.equipment_pool = r.integer("equipment_pool", d.equipment_pool)
+	d.repair_points = r.integer("repair_points", d.repair_points)
 	var pools := r.child("ammo_pools")
 	for type in Ammo.all():
 		var key := Ammo.type_name(type)

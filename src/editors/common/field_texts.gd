@@ -37,8 +37,8 @@ const TEXTS: Dictionary[String, Array] = {
 	"unit_points": ["Unit points", "Points the player spends on units at unit selection."],
 	"replacement_pool":
 	["Replacement soldiers", "Soldiers available to bring damaged units back to strength."],
-	"equipment_pool":
-	["Repair points", "Equipment repairs available before the mission, in percent points."],
+	"repair_points":
+	["Repair points", "Vehicle repairs before the mission: 1 a damaged vehicle, 3 a lost one."],
 	"rain": ["Rain", "0 is dry, 10 a shower, 50 a downpour. Falls as snow in winter."],
 	"fog_m": ["Visibility (m)", "How far one can see through fog and haze. 8000 is clear."],
 	"wind_dir": ["Wind from (°)", "Direction the wind blows from: 0 north, 90 east."],

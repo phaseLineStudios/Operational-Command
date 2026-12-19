@@ -181,6 +181,9 @@ func test_reports() -> void:
 		net.reports.grid_words(alpha.position_m)
 	)
 	assert_str(sent[1]).contains("Ammunition nominal")
+	var tanks := _unit(Fixture.tanks(), Vector2(700, 1500), "BRAVO")
+	tanks.vehicles[0].state = SimVehicle.State.IMMOBILISED
+	assert_str(net.reports.status_report(tanks)).contains("3 of 4 M60A3 up")
 
 
 func test_contacts_are_described_once_then_called_by_designation() -> void:

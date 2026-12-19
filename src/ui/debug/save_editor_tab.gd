@@ -3,7 +3,7 @@ extends VBoxContainer
 ## The debug menu's Save Editor tab: the loaded campaign save (name, current and furthest
 ## mission, completed missions, unit states). Every change is written to the save file at once.
 
-const STATE_PROPS: Array[String] = ["strength", "injured", "equipment", "cohesion", "experience"]
+const STATE_PROPS: Array[String] = ["strength", "injured", "spare", "cohesion", "experience"]
 
 var _title := Label.new()
 var _grid := GridContainer.new()
@@ -90,8 +90,8 @@ func _unit_state(save: CampaignSave, id: String) -> void:
 	box.add_child(form)
 	_row(
 		(
-			"%s (str %.0f, eq %.0f%%, exp %.1f)"
-			% [id, state.strength, state.equipment * 100.0, state.experience]
+			"%s (str %.0f, %d damaged, %d lost, exp %.1f)"
+			% [id, state.strength, state.damaged(), state.destroyed(), state.experience]
 		),
 		box
 	)

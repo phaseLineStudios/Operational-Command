@@ -122,15 +122,6 @@ noted with its source.
 Anything a step leaves undone goes here, and is checked before each step is closed. Fixed
 items are removed.
 
-- Step 8: the unit card's attack figure still comes from `CombatSystem.weapons_damage` /
-  `fresh_attack` (old formula); replace with figures from its weapons.
-- Step 8: the old 0-1 `equipment` bar is still lowered by casualties and read by campaign
-  start states and the debrief; replace with vehicle and team states.
-- Step 8: campaign saves keep only the total of men and rounds; restored men are spread over
-  the teams (largest first), not put back where they were. Save each team's men and each
-  vehicle's state and crew.
-- Step 8: men riding on top of an overfull carrier (`Loadout.EXTRA_RIDERS`) are as safe as
-  those inside; expose them to small arms and shell splinters.
 - Step 9: how far engines are heard (`Sights.HEARD_M`), the night-sight light levels
   (`Sights.INTENSIFIER_LIGHT`, `THERMAL_LIGHT`) and the vehicle signature are rough; research
   them.

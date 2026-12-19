@@ -51,9 +51,6 @@ func test_lists_every_file_of_a_kind() -> void:
 
 
 func test_configs_are_available() -> void:
-	assert_bool(_content.ammo_damage().effect(Ammo.Type.HEAVY_WEAPONS).anti_vehicle).is_true()
-	assert_float(_content.ammo_damage().effect(Ammo.Type.TANK_GUN).vehicle_damage).is_equal(16.0)
-	assert_float(_content.ammo_damage().effect(Ammo.Type.NONE).damage).is_equal(0.0)
 	assert_float(_content.terrain_effects().min_accuracy).is_equal(0.1)
 
 

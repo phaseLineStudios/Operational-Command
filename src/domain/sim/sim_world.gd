@@ -42,7 +42,6 @@ var terrain: TerrainModel
 var navigation: Navigation
 var paths: MissionPaths
 var effects: TerrainEffectsConfig
-var ammo_table: AmmoDamageTable
 var rng := RandomNumberGenerator.new()
 var events := SimEvents.new()
 var los: LineOfSight
@@ -75,7 +74,6 @@ func _init(
 	map: TerrainData,
 	brushes: Dictionary[String, TerrainBrush],
 	p_effects: TerrainEffectsConfig,
-	p_ammo_table: AmmoDamageTable,
 	seed: int = 0
 ) -> void:
 	terrain_data = map.duplicate()
@@ -84,7 +82,6 @@ func _init(
 	navigation = Navigation.new(terrain)
 	paths = MissionPaths.new(self)
 	effects = p_effects
-	ammo_table = p_ammo_table
 	los = LineOfSight.new(self)
 	orders = SimOrders.new(self)
 	if seed == 0:

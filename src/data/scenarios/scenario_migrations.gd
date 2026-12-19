@@ -5,7 +5,20 @@ extends RefCounted
 
 ## Migrator for scenario files.
 static func migrator() -> SchemaMigrator:
-	return SchemaMigrator.new("scenario", [_v0_to_v1])
+	return SchemaMigrator.new("scenario", [_v0_to_v1, _v1_to_v2])
+
+
+## v1 -> v2: the equipment pool (percent points of a unit's equipment bar) becomes repair
+## points for vehicles, 10 percent points to a point.
+static func _v1_to_v2(old: Dictionary) -> Dictionary:
+	var out := old.duplicate(true)
+	var d := SchemaMigrator.dict_or_empty(out.get("deployment"))
+	if d.has("equipment_pool"):
+		var pool: float = d["equipment_pool"]
+		d["repair_points"] = roundi(pool / 10.0)
+		d.erase("equipment_pool")
+		out["deployment"] = d
+	return out
 
 
 ## Pre-rewrite file -> v1. Follows the old loader, with three fixes:

@@ -3,9 +3,8 @@ extends RefCounted
 ## How a unit's soldiers and rounds are spread over its vehicles, teams and stores in a mission:
 ## building them from the template, counting them and taking from or adding to them.
 
-## Men a carrier (a vehicle with seats) takes over its seats, squeezed in and riding on top,
-## when the unit has lost carriers.
-## shortcut: men on top are as safe as those inside; expose them to fire when they are tracked.
+## Men a carrier (a vehicle with seats) takes over its seats, riding on top, when the unit has
+## lost carriers; they are as open to fire as men on foot ([member SimTeam.outside]).
 const EXTRA_RIDERS := 4
 
 
@@ -25,7 +24,7 @@ static func build(u: SimUnit) -> void:
 				u.vehicles.append(SimVehicle.new(data, _weapons(t, data.weapons)))
 	for ut in t.teams:
 		var team := SimTeam.new(ut.title, ut.men, _weapons(t, ut.weapons), ut.rides)
-		team.vehicle = _seat(u, team)
+		_board(u, team)
 		u.teams.append(team)
 	var extra := t.strength - men(u)
 	if extra > 0:
@@ -36,6 +35,65 @@ static func build(u: SimUnit) -> void:
 		if rest > 0:
 			u.stores[type] = rest
 			u.store_caps[type] = rest
+
+
+## Write [param u]'s vehicles, crews and men into [param s] for the next mission. Men outside
+## the template's crews and teams (crews who bailed out, the soldiers of a unit made in code)
+## are spare. A vehicle left behind stays as it was: missions are only carried on when won,
+## when the side holds the ground and recovers it.
+static func save(u: SimUnit, s: UnitState) -> void:
+	s.strength = men(u)
+	s.vehicles.clear()
+	s.crews.clear()
+	for v in u.vehicles:
+		s.vehicles.append(SimVehicle.State.find_key(v.state))
+		s.crews.append(v.crew)
+	var listed := u.template.teams.size()
+	s.teams.clear()
+	s.spare = 0
+	for i in u.teams.size():
+		if i < listed:
+			s.teams.append(u.teams[i].men)
+		else:
+			s.spare += u.teams[i].men
+
+
+## Put [param u] (fresh from [method build]) in the condition [param s] saved. Spare men fill
+## empty crews of vehicles not destroyed first, then the teams; any left over form a team. An
+## old state, or one for a template since changed, only sets the number of men.
+static func restore(u: SimUnit, s: UnitState) -> void:
+	var t := u.template
+	if (
+		s.vehicles.size() != u.vehicles.size()
+		or s.crews.size() != u.vehicles.size()
+		or s.teams.size() != t.teams.size()
+	):
+		set_men(u, roundi(s.strength))
+		return
+	var spare := s.spare
+	for i in u.vehicles.size():
+		var v := u.vehicles[i]
+		v.state = maxi(0, SimVehicle.State.keys().find(s.vehicles[i])) as SimVehicle.State
+		v.crew = mini(s.crews[i], v.data.crew)
+		spare += s.crews[i] - v.crew
+	for i in t.teams.size():
+		u.teams[i].men = mini(s.teams[i], t.teams[i].men)
+		spare += s.teams[i] - u.teams[i].men
+	for v in u.vehicles:
+		if v.state != SimVehicle.State.DESTROYED:
+			var n := mini(spare, v.data.crew - v.crew)
+			v.crew += n
+			spare -= n
+	for i in t.teams.size():
+		var n := mini(spare, t.teams[i].men - u.teams[i].men)
+		u.teams[i].men += n
+		spare -= n
+	if spare > 0:
+		u.teams.append(SimTeam.new("Soldiers", spare, []))
+	for team in u.teams:
+		if team.vehicle and not drives(team.vehicle):
+			team.vehicle = null
+	mount(u)
 
 
 ## Soldiers in [param u]: crews and teams.
@@ -114,17 +172,18 @@ static func set_men(u: SimUnit, n: int) -> void:
 		u.teams[0].men += n - have
 
 
-## A team of [param u] on foot with men left, picked with odds by its size; null if none.
+## A team of [param u] out in the open ([method exposed]), picked with odds by its size; null if
+## none.
 static func team_on_foot(u: SimUnit, rng: RandomNumberGenerator) -> SimTeam:
 	var total := 0
 	for t in u.teams:
-		if t.vehicle == null:
+		if exposed(t):
 			total += t.men
 	if total <= 0:
 		return null
 	var pick := rng.randi_range(1, total)
 	for t in u.teams:
-		if t.vehicle == null:
+		if exposed(t):
 			pick -= t.men
 			if pick <= 0:
 				return t
@@ -171,9 +230,14 @@ static func mount(u: SimUnit) -> bool:
 	var any := false
 	for t in u.teams:
 		if t.vehicle == null and t.men > 0 and t.rides != "":
-			t.vehicle = _seat(u, t)
+			_board(u, t)
 			any = any or t.vehicle != null
 	return any
+
+
+## [param t] has men out in the open: on foot or riding on top of a vehicle.
+static func exposed(t: SimTeam) -> bool:
+	return t.men > 0 and (t.vehicle == null or t.outside)
 
 
 ## Some team of [param u] is on foot that could get into a vehicle with room.
@@ -220,6 +284,16 @@ static func _weapons(t: UnitData, mounts: Array[WeaponMount]) -> Array[SimWeapon
 		if data:
 			out.append(SimWeapon.new(data, m.count, m.rounds))
 	return out
+
+
+# Seat [param t] in a vehicle of [param u] (inside if there is room, else on top) or leave it on
+# foot.
+static func _board(u: SimUnit, t: SimTeam) -> void:
+	t.outside = false
+	t.vehicle = _seat_in(u, t, 0) if t.rides != "" else null
+	if t.vehicle == null and t.rides != "":
+		t.vehicle = _seat_in(u, t, EXTRA_RIDERS)
+		t.outside = t.vehicle != null
 
 
 # A vehicle that can drive with room for [param t]: in the seats first, then squeezed in and on

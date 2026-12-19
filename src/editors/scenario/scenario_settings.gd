@@ -9,7 +9,7 @@ const ADVANCED: Array[String] = ["order", "map_position"]
 const TERRAIN_HELP := "The map the mission is played on. Make terrains in the terrain editor."
 ## Supply sliders of the soldier and repair pools: icon, slider end.
 const POOL_LOOK: Dictionary[String, Array] = {
-	"replacement_pool": ["user-plus", 300], "equipment_pool": ["tool", 500]
+	"replacement_pool": ["user-plus", 300], "repair_points": ["tool", 50]
 }
 ## Supply sliders per ammunition: icon, slider end.
 const AMMO_LOOK: Dictionary[String, Array] = {
@@ -89,7 +89,7 @@ static func open(editor: ScenarioEditor) -> void:
 					forms[2].apply(data)
 					data.deployment.recruit_ids = offer.offered()
 					data.deployment.replacement_pool = int(supplies["replacement_pool"].value)
-					data.deployment.equipment_pool = int(supplies["equipment_pool"].value)
+					data.deployment.repair_points = int(supplies["repair_points"].value)
 					data.deployment.ammo_pools = pools
 					data.terrain_id = terrain_id
 			)

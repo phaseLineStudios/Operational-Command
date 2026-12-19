@@ -374,3 +374,16 @@ func test_scripts_dismount_and_mount_up() -> void:
 	assert_object(alpha.teams[0].vehicle).is_null()
 	_play(m, 11.0)
 	assert_object(alpha.teams[0].vehicle).is_same(alpha.vehicles[0])
+
+
+func test_scripts_count_vehicles_left() -> void:
+	var tanks := fx.add(w, Fixture.tanks(), Vector2(100, 100))
+	tanks.callsign = "ALPHA"
+	VehicleDamage.destroy(w, tanks, tanks.vehicles[0], SimEvents.Cause.DIRECT_FIRE, null)
+	scenario.mission_script = """
+	let a = unit("ALPHA")
+	let counts = [a.vehicles, a.vehiclesLeft, a.onFoot]
+	"""
+	var m := _mission()
+	_play(m, 0.5)
+	assert_array(m.triggers.globals["counts"] as Array).contains_exactly([4, 3, true])

@@ -103,3 +103,13 @@ func test_mission_card_reads_the_start_time_and_weather() -> void:
 	var fog := Weather.new()
 	fog.fog_m = 400.0
 	assert_str(MISSION_SCRIPT.weather_text(fog)).is_equal("FOG")
+
+
+func test_unit_facts_list_vehicles_and_weapons() -> void:
+	var t := Content.unit("us_m60a3_tank_plt_1983")
+	var s := UnitState.new()
+	s.vehicles.assign(["WORKING", "WORKING", "IMMOBILISED", "DESTROYED"])
+	var text := UnitFacts.vehicles(t, s)
+	assert_str(text).contains("4 M60A3 (armour 250/70 mm): 2 working, 1 damaged, 1 lost")
+	var arms := UnitFacts.weapons(t)
+	assert_str(arms.split("\n")[0]).is_equal("4 M68 105 mm (M774 APFSDS): 3000 m, pierces 380 mm")

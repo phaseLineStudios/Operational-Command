@@ -74,7 +74,20 @@ func test_a_lost_unit_costs_points_and_earns_nothing() -> void:
 	assert_int(r.units_lost_penalty).is_equal(MissionResult.PER_UNIT_LOST)
 	assert_int(r.units[0].status).is_equal(MissionResult.UnitResult.Status.DESTROYED)
 	assert_float(r.units[0].experience_gained).is_equal(0.0)
-	assert_int(r.friendly.vehicles).is_greater(0)
+	assert_int(r.friendly.vehicles).is_equal(0)  # the crews fell; the tanks stand empty
+
+
+func test_vehicles_lost_and_damaged_are_counted_by_type() -> void:
+	var tanks := fx.add(w, Fixture.tanks(), Vector2(700, 1500))
+	tanks.playable = true
+	var record := MissionRecord.new(w)
+	VehicleDamage.destroy(w, tanks, tanks.vehicles[0], SimEvents.Cause.DIRECT_FIRE, null)
+	VehicleDamage.destroy(w, tanks, tanks.vehicles[1], SimEvents.Cause.DIRECT_FIRE, null)
+	tanks.vehicles[2].state = SimVehicle.State.IMMOBILISED
+	var l := MissionResult._losses(record, tanks)
+	assert_int(l.vehicles).is_equal(2)
+	assert_int(l.damaged).is_equal(1)
+	assert_dict(l.by_type).is_equal({"M60A3": 2})
 
 
 func test_aborting_is_aborted_whatever_the_score() -> void:

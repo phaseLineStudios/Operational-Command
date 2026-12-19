@@ -65,8 +65,6 @@ var ammo_caps: Dictionary[Ammo.Type, int]:
 		return Loadout.capacity(self)
 ## Soldiers wounded so far (for the debrief).
 var injured: float = 0.0
-## Fraction of vehicles and heavy equipment working, 0–1.
-var equipment: float = 1.0
 ## How well the unit holds together, 0–1; falls with casualties.
 var cohesion: float = 1.0
 ## 0–1; see [method morale_state].
@@ -138,9 +136,8 @@ static func create(placed: PlacedUnit, p_template: UnitData, state: UnitState = 
 	u.stock = p_template.throughput.duplicate()
 	u.experience = p_template.base_experience
 	if state:
-		u.strength = state.strength
+		Loadout.restore(u, state)
 		u.injured = state.injured
-		u.equipment = state.equipment
 		u.cohesion = state.cohesion
 		u.experience = state.experience
 		for t: Ammo.Type in state.ammo:
@@ -151,9 +148,8 @@ static func create(placed: PlacedUnit, p_template: UnitData, state: UnitState = 
 ## The state to carry into the next mission of a campaign.
 func to_state() -> UnitState:
 	var s := UnitState.new()
-	s.strength = strength
+	Loadout.save(self, s)
 	s.injured = injured
-	s.equipment = equipment
 	s.cohesion = cohesion
 	s.experience = experience
 	s.ammo = ammo.duplicate()

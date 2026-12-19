@@ -162,11 +162,13 @@ size_flags_vertical = 3
 [node name="Veterancy" type="Label" parent="OCMenuContainer/VBoxContainer/Main/LeftTray/AvailableUnits/PanelContainer/UnitStats"]
 layout_mode = 2
 
-[node name="Attack" type="Label" parent="OCMenuContainer/VBoxContainer/Main/LeftTray/AvailableUnits/PanelContainer/UnitStats"]
+[node name="Vehicles" type="Label" parent="OCMenuContainer/VBoxContainer/Main/LeftTray/AvailableUnits/PanelContainer/UnitStats"]
 layout_mode = 2
+autowrap_mode = 3
 
-[node name="Defence" type="Label" parent="OCMenuContainer/VBoxContainer/Main/LeftTray/AvailableUnits/PanelContainer/UnitStats"]
+[node name="Weapons" type="Label" parent="OCMenuContainer/VBoxContainer/Main/LeftTray/AvailableUnits/PanelContainer/UnitStats"]
 layout_mode = 2
+autowrap_mode = 3
 
 [node name="SpottingDistance" type="Label" parent="OCMenuContainer/VBoxContainer/Main/LeftTray/AvailableUnits/PanelContainer/UnitStats"]
 layout_mode = 2

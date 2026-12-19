@@ -138,8 +138,8 @@ func _show_inspected() -> void:
 	var s: UnitState = plan.states[_inspected]
 	var stats: Dictionary[String, String] = {
 		"Veterancy": "Veterancy: %d" % s.experience,
-		"Attack": "Attack: %d" % CombatSystem.fresh_attack(t, Content.ammo_damage()),
-		"Defence": "Defence: %d" % t.defense,
+		"Vehicles": UnitFacts.vehicles(t, s),
+		"Weapons": UnitFacts.weapons(t),
 		"SpottingDistance": "Spotting Distance: %dm" % t.spot_m,
 		"EngagementRange": "Engagement Range: %dm" % t.range_m,
 		"Morale": "Morale: %d%%" % (t.morale * 100.0),
@@ -148,5 +148,8 @@ func _show_inspected() -> void:
 	}
 	for n: String in stats:
 		(%UnitStats.get_node(n) as Label).text = stats[n]
-	SupplyRows.build_supply(%Supply as Container, plan, _inspected, _refresh)
-	SupplyRows.build_replacements(%Replacements as Container, plan, _inspected, _refresh)
+	var changed := func() -> void:
+		_refresh()
+		_show_inspected()  # rebuild these rows from the plan
+	SupplyRows.build_supply(%Supply as Container, plan, _inspected, changed)
+	SupplyRows.build_replacements(%Replacements as Container, plan, _inspected, changed)

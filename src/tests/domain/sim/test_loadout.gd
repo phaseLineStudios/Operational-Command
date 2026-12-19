@@ -1,6 +1,8 @@
 extends GdUnitTestSuite
 ## A unit's vehicles, teams and stores in a mission.
 
+const Fixture := preload("res://tests/domain/sim/sim_fixture.gd")
+
 
 func _scouts() -> SimUnit:
 	var placed := PlacedUnit.new()
@@ -91,3 +93,30 @@ func test_men_cross_load_when_no_carrier_has_room_for_the_whole_team() -> void:
 	Loadout.mount(u)  # 3 free seats and 4 more on each of the three others
 	assert_bool(Loadout.any_on_foot(u)).is_false()
 	assert_float(u.speed_kph()).is_greater(UnitData.FOOT_KPH)
+
+
+func test_vehicles_crews_and_teams_carry_into_the_next_mission() -> void:
+	var u := _scouts()
+	VehicleDamage.destroy(
+		Fixture.new().world(), u, u.vehicles[1], SimEvents.Cause.DIRECT_FIRE, null
+	)
+	u.vehicles[4].state = SimVehicle.State.IMMOBILISED
+	u.teams[0].men = 1
+	var s := u.to_state()
+	assert_str(s.vehicles[1]).is_equal(UnitState.DESTROYED)
+	assert_str(s.vehicles[4]).is_equal(UnitState.IMMOBILISED)
+	assert_int(s.teams[0]).is_equal(1)
+	var again := SimUnit.create(PlacedUnit.new(), u.template, s)
+	assert_int(again.vehicles[1].state).is_equal(SimVehicle.State.DESTROYED)
+	assert_int(again.vehicles[4].state).is_equal(SimVehicle.State.IMMOBILISED)
+	assert_float(again.strength).is_equal(u.strength)
+	# survivors of the wreck refill empty crews first, then the teams
+	assert_int(again.vehicles[1].crew).is_equal(0)
+	assert_int(again.teams.size()).is_equal(u.template.teams.size())
+
+
+func test_an_old_state_only_sets_the_men() -> void:
+	var s := UnitState.new()
+	s.strength = 20
+	var u := SimUnit.create(PlacedUnit.new(), Content.unit("us_acr_scout_plt_1983"), s)
+	assert_float(u.strength).is_equal(20.0)

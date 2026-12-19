@@ -13,6 +13,9 @@ const FIELDS: Dictionary[String, Array] = {
 	"position": ["Where it is.", "Position"],
 	"grid": ["Its 6-digit grid reference.", "text"],
 	"strength": ["Soldiers left: crews and men on foot.", "number"],
+	"vehicles": ["Vehicles it started with, wrecks included.", "number"],
+	"vehiclesLeft": ["Vehicles still working with a crew.", "number"],
+	"onFoot": ["True while some of its troops are out of their vehicles.", "true/false"],
 	"isDestroyed":
 	["True once it is destroyed, has surrendered or is out of the exercise (MILES).", "true/false"],
 	"inCombat": ["True while it sees an enemy.", "true/false"],
@@ -82,6 +85,15 @@ func field(name: String) -> Variant:
 			return MapGrid.to_reference(unit.position_m, s.world.terrain_data, 6)
 		"strength":
 			return unit.strength
+		"vehicles":
+			return unit.vehicles.size()
+		"vehiclesLeft":
+			var left := 0
+			for v in unit.vehicles:
+				left += int(v.state == SimVehicle.State.WORKING and v.crew > 0)
+			return left
+		"onFoot":
+			return Loadout.any_on_foot(unit)
 		"isDestroyed":
 			return not unit.is_active()
 		"inCombat":

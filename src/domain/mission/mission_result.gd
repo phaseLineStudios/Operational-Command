@@ -29,12 +29,24 @@ class ObjectiveResult:
 	var state: MissionObjectives.State
 
 
-## Soldiers killed and wounded and vehicles lost.
+## Soldiers killed and wounded, vehicles destroyed and damaged.
 class Losses:
 	extends RefCounted
 	var kia := 0
 	var wia := 0
 	var vehicles := 0
+	var damaged := 0
+	## Vehicles destroyed by type title, e.g. {"M60A3": 2}.
+	var by_type: Dictionary[String, int] = {}
+
+	## Add [param other] to these losses.
+	func add(other: Losses) -> void:
+		kia += other.kia
+		wia += other.wia
+		vehicles += other.vehicles
+		damaged += other.damaged
+		for title in other.by_type:
+			by_type[title] = by_type.get(title, 0) + other.by_type[title]
 
 
 ## One player unit's mission.
@@ -94,9 +106,7 @@ static func compute(m: Mission, scenario: ScenarioData, aborted := false) -> Mis
 			lost_units += int(u_r.status >= UnitResult.Status.DESTROYED)
 		var side := r.friendly if u.playable else r.enemy
 		if u.playable or u.side != Stance.Side.FRIEND:
-			side.kia += losses.kia
-			side.wia += losses.wia
-			side.vehicles += losses.vehicles
+			side.add(losses)
 	r.casualty_penalty = (r.friendly.kia + r.friendly.wia) * PER_CASUALTY
 	r.units_lost_penalty = lost_units * PER_UNIT_LOST
 	r.time_penalty = floori(r.elapsed_s / 60.0) * PER_MINUTE
@@ -125,15 +135,20 @@ func completed() -> bool:
 
 
 static func _losses(record: MissionRecord, u: SimUnit) -> Losses:
-	var s: Vector3 = record.start.get(u.id, Vector3(u.strength, u.injured, u.equipment))
+	var s: Vector2 = record.start.get(u.id, Vector2(u.strength, u.injured))
 	var l := Losses.new()
 	var lost := maxi(0, roundi(s.x - u.strength))
 	l.wia = clampi(roundi(u.injured - s.y), 0, lost)
 	l.kia = lost - l.wia
-	var vehicles := 0
-	for item in u.template.equipment_in(EquipmentItem.Category.VEHICLE):
-		vehicles += item.count
-	l.vehicles = mini(vehicles, roundi(vehicles * maxf(0.0, s.z - u.equipment)))
+	var before: Array = record.start_vehicles.get(u.id, [])
+	for i in u.vehicles.size():
+		var v := u.vehicles[i]
+		var was: int = before[i] if i < before.size() else SimVehicle.State.WORKING
+		if v.state == SimVehicle.State.DESTROYED and was != SimVehicle.State.DESTROYED:
+			l.vehicles += 1
+			l.by_type[v.data.title] = l.by_type.get(v.data.title, 0) + 1
+		elif v.state != SimVehicle.State.DESTROYED and v.state != was:
+			l.damaged += 1
 	return l
 
 

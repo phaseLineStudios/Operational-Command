@@ -90,7 +90,13 @@ func _show() -> void:
 
 
 static func _losses(side: String, l: MissionResult.Losses) -> String:
-	return "[b]%s[/b]\nKIA: %d\nWIA: %d\nVehicles: %d" % [side, l.kia, l.wia, l.vehicles]
+	var text := "[b]%s[/b]\nKIA: %d\nWIA: %d\nVehicles lost: %d" % [side, l.kia, l.wia, l.vehicles]
+	var kinds := PackedStringArray()
+	for title in l.by_type:
+		kinds.append("%d %s" % [l.by_type[title], title])
+	if not kinds.is_empty():
+		text += " (%s)" % ", ".join(kinds)
+	return text + "\nVehicles damaged: %d" % l.damaged
 
 
 func _on_assign() -> void:

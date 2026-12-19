@@ -1,18 +1,18 @@
 class_name SupplyRows
 extends RefCounted
-## The resupply and replacements tabs of unit selection: a slider per stock, previewing what
-## the pools allow; Commit spends from the [DeploymentPlan]'s pools, Reset gives it back.
+## The resupply and replacements tabs of unit selection: the unit's vehicles with repair and
+## replace buttons, and a slider per stock previewing what the pools allow; Commit spends from
+## the [DeploymentPlan]'s pools, Reset gives it back (repairs included).
 
 
-## Fill [param box] with equipment and ammunition rows for [param id]; [param changed] runs
-## after a commit or reset.
+## Fill [param box] with the vehicle and ammunition rows for [param id]; [param changed] runs
+## after a repair, commit or reset.
 static func build_supply(
 	box: Container, plan: DeploymentPlan, id: String, changed: Callable
 ) -> void:
 	_clear(box)
 	var t := plan.recruit(id)
 	var s: UnitState = plan.states[id]
-	var pending := {"equipment": roundi(s.equipment * 100.0)}
 	var ammo: Dictionary[Ammo.Type, int] = {}
 	var rows := VBoxContainer.new()
 	var scroll := ScrollContainer.new()
@@ -21,9 +21,7 @@ static func build_supply(
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(rows)
 	box.add_child(scroll)
-	_row(rows, "Equipment", roundi(s.equipment * 100.0), 100, plan.equipment_pool, "%d%%").connect(
-		func(v: int) -> void: pending["equipment"] = v
-	)
+	_vehicles(rows, plan, id, changed)
 	for type: Ammo.Type in t.ammo_caps:
 		var cap: int = t.ammo_caps[type]
 		if cap <= 0:
@@ -38,12 +36,51 @@ static func build_supply(
 	_buttons(
 		box,
 		"Commit Resupply",
-		func() -> void:
-			var equipment: int = pending["equipment"]
-			plan.resupply(id, equipment, ammo),
+		func() -> void: plan.resupply(id, ammo),
 		plan.reset_supply.bind(id),
 		changed
 	)
+
+
+# "Vehicles: 2 working, 1 damaged, 1 lost", the repair points left, and buttons to repair and
+# replace while the points reach.
+static func _vehicles(box: Container, plan: DeploymentPlan, id: String, changed: Callable) -> void:
+	var s: UnitState = plan.states[id]
+	if s.vehicles.is_empty():
+		return  # a fresh unit: nothing to repair
+	var label := Label.new()
+	var working := s.vehicles.size() - s.damaged() - s.destroyed()
+	label.text = (
+		"Vehicles: %d working, %d damaged, %d lost. Repair points: %d"
+		% [working, s.damaged(), s.destroyed(), plan.repair_points]
+	)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(label)
+	var row := HBoxContainer.new()
+	var actions: Array[Array] = [
+		[
+			"Repair (%d pt each)" % DeploymentPlan.REPAIR_COST,
+			s.damaged() > 0 and plan.repair_points >= DeploymentPlan.REPAIR_COST,
+			plan.repair
+		],
+		[
+			"Replace (%d pts each)" % DeploymentPlan.REPLACE_COST,
+			s.destroyed() > 0 and plan.repair_points >= DeploymentPlan.REPLACE_COST,
+			plan.replace
+		],
+	]
+	for a in actions:
+		var b := Button.new()
+		b.text = a[0]
+		b.disabled = not a[1]
+		var act: Callable = a[2]
+		b.pressed.connect(
+			func() -> void:
+				act.call(id)
+				changed.call()
+		)
+		row.add_child(b)
+	box.add_child(row)
 
 
 ## Fill [param box] with the personnel row for [param id].

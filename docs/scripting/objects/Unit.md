@@ -31,6 +31,9 @@ Fields are read with a dot and no brackets (`alpha.strength`); methods have brac
 | `position` | [Position](../objects/Position.md) | Where it is. |
 | `grid` | text | Its 6-digit grid reference. |
 | `strength` | number | Soldiers left: crews and men on foot. |
+| `vehicles` | number | Vehicles it started with, wrecks included. |
+| `vehiclesLeft` | number | Vehicles still working with a crew. |
+| `onFoot` | true/false | True while some of its troops are out of their vehicles. |
 | `isDestroyed` | true/false | True once it is destroyed, has surrendered or is out of the exercise (MILES). |
 | `inCombat` | true/false | True while it sees an enemy. |
 | `morale` | text | "steady", "shaken" or "broken". |

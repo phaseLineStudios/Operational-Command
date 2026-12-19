@@ -18,9 +18,7 @@ func test_every_scenario_runs_and_repeats() -> void:
 
 func _run(s: ScenarioData, seed: int) -> Array:
 	var map := Content.terrain(s.terrain_id)
-	var w := SimWorld.new(
-		map, Content.all_brushes(), Content.terrain_effects(), Content.ammo_damage(), seed
-	)
+	var w := SimWorld.new(map, Content.all_brushes(), Content.terrain_effects(), seed)
 	var templates: Dictionary[String, UnitData] = {}
 	for p in s.units:
 		var t := Content.unit(p.unit_id)

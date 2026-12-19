@@ -17,9 +17,7 @@ static func build(
 	if terrain == null:
 		Log.error("mission", "scenario '%s' has no map '%s'" % [s.id, s.terrain_id])
 		return null
-	var w := SimWorld.new(
-		terrain, Content.all_brushes(), Content.terrain_effects(), Content.ammo_damage(), seed
-	)
+	var w := SimWorld.new(terrain, Content.all_brushes(), Content.terrain_effects(), seed)
 	var templates: Dictionary[String, UnitData] = {}
 	for p in s.units:
 		var t := Content.unit(p.unit_id)

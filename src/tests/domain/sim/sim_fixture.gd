@@ -23,8 +23,7 @@ func world(seed: int = 1) -> SimWorld:
 	bridge.points = PackedVector2Array([Vector2(850, 1000), Vector2(1150, 1000)])
 	t.lines.append(bridge)
 	var effects: TerrainEffectsConfig = load("res://assets/configs/terrain_effects.tres")
-	var ammo: AmmoDamageTable = load("res://assets/configs/ammo_damage.tres")
-	var w := SimWorld.new(t, brushes, effects, ammo, seed)
+	var w := SimWorld.new(t, brushes, effects, seed)
 	w.start()
 	return w
 
