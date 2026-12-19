@@ -131,5 +131,8 @@ items are removed.
   vehicle's state and crew.
 - Step 8: men riding on top of an overfull carrier (`Loadout.EXTRA_RIDERS`) are as safe as
   those inside; expose them to small arms and shell splinters.
+- Step 9: how far engines are heard (`Sights.HEARD_M`), the night-sight light levels
+  (`Sights.INTENSIFIER_LIGHT`, `THERMAL_LIGHT`) and the vehicle signature are rough; research
+  them.
 - Optimisation pass: `test_contours` `test_real_maps_build_quickly` and the pathfinding timing
   test fail under load (pass alone).

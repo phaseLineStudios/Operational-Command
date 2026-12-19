@@ -119,7 +119,7 @@ static func hit_chance(w: WeaponData, range_m: float) -> float:
 ## Accuracy 0 when it cannot see.
 func factors(world: SimWorld, a: SimUnit, d: SimUnit, moving := true) -> Vector2:
 	var cfg := world.effects
-	var atten := world.los.trace(a.position_m, d.position_m)
+	var atten := world.los.trace_units(a, d)
 	if is_inf(atten):
 		return Vector2.ZERO
 	var range_m := a.position_m.distance_to(d.position_m)

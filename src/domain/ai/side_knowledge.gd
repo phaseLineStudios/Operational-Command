@@ -1,10 +1,13 @@
 class_name SideKnowledge
 extends RefCounted
-## What one side knows of its enemies: who it sees now, and where it last saw the others.
-## The commander plans from this only, never from the true positions.
+## What one side knows of its enemies: who it sees now, and where it last saw or heard the
+## others (heard: only to the nearest [constant HEARD_GRID_M]). The commander plans from this
+## only, never from the true positions.
 
 ## Seconds a contact is remembered after it was last seen.
 const MEMORY_S := 180.0
+## Grid a heard enemy's position is known to, metres.
+const HEARD_GRID_M := 250.0
 
 var side: Stance.Side
 
@@ -25,10 +28,20 @@ func update(world: SimWorld) -> void:
 			_visible[t] = true
 			_seen_s[t] = world.time_s
 			_seen_at[t] = t.position_m
+	for u in world.active_on(side):
+		for t in world.spotting.heard_by(u):
+			if not _visible.has(t):
+				_seen_s[t] = world.time_s
+				_seen_at[t] = rough(t.position_m)
 	for t: SimUnit in _seen_s.keys():
 		if not t.is_active() or world.time_s - _seen_s[t] > MEMORY_S:
 			_seen_s.erase(t)
 			_seen_at.erase(t)
+
+
+## [param p] as hearing gives it: the middle of its [constant HEARD_GRID_M] square.
+static func rough(p: Vector2) -> Vector2:
+	return ((p / HEARD_GRID_M).floor() + Vector2(0.5, 0.5)) * HEARD_GRID_M
 
 
 ## True if some unit of the side sees [param t] now.

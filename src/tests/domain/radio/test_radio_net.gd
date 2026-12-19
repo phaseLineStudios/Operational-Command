@@ -127,6 +127,23 @@ func test_troops_dismount_and_mount_up_on_orders() -> void:
 	assert_object(alpha.teams[0].vehicle).is_same(alpha.vehicles[0])
 
 
+func test_vehicles_heard_but_not_seen_are_reported_roughly() -> void:
+	_unit(Fixture.infantry(), Vector2(500, 1900), "ALPHA")
+	var tanks := _unit(Fixture.tanks(), Vector2(500, 900), "ROT", Stance.Side.ENEMY)
+	w.add_zone(SimZone.new(SimZone.Kind.SMOKE, Vector2(500, 1400), 300.0, 0, INF))
+	var net := _net()
+	w.orders.move(tanks, Vector2(900, 900))
+	Fixture.run(w, 1.0)
+	_drain(net)
+	var said := "\n".join(sent)
+	assert_str(said).contains("about one kilometre")
+	assert_str(said).contains("north")
+	assert_str(said).not_contains("ROT")
+	assert_str(UnitReplies.distance_words(1400.0)).is_equal("one and a half kilometres")
+	assert_str(UnitReplies.distance_words(300.0)).is_equal("five hundred metres")
+	assert_str(UnitReplies.distance_words(2100.0)).is_equal("two kilometres")
+
+
 func test_refusals_are_answered() -> void:
 	_unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
 	var net := _net()

@@ -9,7 +9,9 @@ extends RefCounted
 ## it, not once per observer. Messages go into a [RadioQueue].
 
 ## Lines allies (the side's non-player units) say.
-const ALLY_EVENTS: Array[String] = ["CONTACT_NEW", "CONTACT_KNOWN", "CONTACT_LOST"]
+const ALLY_EVENTS: Array[String] = ["CONTACT_NEW", "CONTACT_KNOWN", "CONTACT_LOST", "CONTACT_HEARD"]
+## Seconds before an enemy heard again is reported again.
+const HEARD_REPEAT_S := 120.0
 
 ## Side whose units talk.
 var side: Stance.Side
@@ -26,6 +28,7 @@ var _last_said: Dictionary[String, float] = {}
 var _engaged: Dictionary[String, bool] = {}
 var _levels: Dictionary[String, SimUnit.Level] = {}
 var _impacts: Dictionary[FireMission, bool] = {}
+var _heard_said: Dictionary[SimUnit, float] = {}
 
 
 func _init(
@@ -42,6 +45,7 @@ func _init(
 	e.move_blocked.connect(_say_event.bind("MOVEMENT_BLOCKED"))
 	e.contact_gained.connect(_on_contact_gained)
 	e.contact_lost.connect(_on_contact_lost)
+	e.contact_heard.connect(_on_contact_heard)
 	e.unit_fired.connect(_on_fired)
 	e.unit_damaged.connect(_on_damaged)
 	e.unit_destroyed.connect(_on_out_of_action.bind(false))
@@ -122,6 +126,38 @@ func _on_contact_gained(obs: SimUnit, t: SimUnit) -> void:
 	var args := {"target": t.callsign, "grid": grid, "description": description}
 	if say(obs, "CONTACT_NEW", args):
 		_reports.designated[t] = true  # only once the player has heard the designation
+
+
+# "Tracks heard to the north east, about one kilometre": once in a while per enemy, and only
+# while none of the side sees it.
+func _on_contact_heard(obs: SimUnit, t: SimUnit) -> void:
+	if obs.side != side or _seen_by_another(t, null):
+		return
+	if now_s - _heard_said.get(t, -INF) < HEARD_REPEAT_S:
+		return
+	var to := t.position_m - obs.position_m
+	var noisy := Sights.loudest(t)
+	var tracks := noisy != null and noisy.data.mobility == Mobility.Profile.TRACKED
+	var args := {
+		"kind": "tracks" if tracks else "engines",
+		"direction": RadioGrammar.direction_name(to),
+		"distance": distance_words(to.length()),
+	}
+	if say(obs, "CONTACT_HEARD", args):
+		_heard_said[t] = now_s
+
+
+## "five hundred metres", "one kilometre", "one and a half kilometres": [param m] to the
+## nearest 500 m, as said on the radio.
+static func distance_words(m: float) -> String:
+	const KM: Array[String] = ["", "one", "two", "three", "four", "five"]
+	var halves := clampi(roundi(m / 500.0), 1, 10)
+	if halves == 1:
+		return "five hundred metres"
+	var whole := KM[halves / 2]
+	if halves % 2 == 1:
+		return "%s and a half kilometres" % whole
+	return "%s kilometre%s" % [whole, "" if halves == 2 else "s"]
 
 
 func _on_contact_lost(obs: SimUnit, t: SimUnit) -> void:

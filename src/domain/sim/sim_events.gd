@@ -16,6 +16,8 @@ signal move_blocked(unit: SimUnit)
 signal contact_gained(observer: SimUnit, target: SimUnit)
 ## [param observer] can no longer see [param target].
 signal contact_lost(observer: SimUnit, target: SimUnit)
+## [param observer] began to hear [param target]'s vehicles moving, without seeing them.
+signal contact_heard(observer: SimUnit, target: SimUnit)
 ## [param attacker] fired [param ammo] at [param target].
 signal unit_fired(attacker: SimUnit, target: SimUnit, ammo: Ammo.Type)
 ## [param unit] lost [param casualties] soldiers to [param source] (null when unknown, e.g. a

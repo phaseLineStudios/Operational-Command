@@ -149,9 +149,10 @@ func _schedule_report(world: SimWorld, m: FireMission) -> void:
 	var best: SimUnit = null
 	for u in world.active_on(m.unit.side):
 		var d := u.position_m.distance_to(m.target_m)
-		if u == m.unit or d > u.template.spot_m:
+		if u == m.unit or d > Sights.reach_m(u, 1.0):  # bursts are seen by night as well
 			continue
-		if world.los.trace(u.position_m, m.target_m) >= LineOfSight.ATTEN_BLOCKS:
+		var eye := Sights.height_m(u, world.effects.los_attacker_eye_h_m)
+		if world.los.trace(u.position_m, m.target_m, eye) >= LineOfSight.ATTEN_BLOCKS:
 			continue
 		if best == null or d < best.position_m.distance_to(m.target_m):
 			best = u

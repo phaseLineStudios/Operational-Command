@@ -163,6 +163,15 @@
 			"priority": "URGENT",
 			"cooldown_s": 120.0
 		},
+		"CONTACT_HEARD": {
+			"phrases": [
+				"We hear {kind} to the {direction}, about {distance}.",
+				"Hearing {kind} {direction}, about {distance}. No visual.",
+				"Engine noise {direction} of us, about {distance}."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 60.0
+		},
 		"CONTACT_KNOWN": {
 			"phrases": [
 				"Contact! {target} at grid {grid}."
@@ -220,6 +229,14 @@
 			"priority": "NORMAL",
 			"cooldown_s": 0
 		},
+		"ENGINEER_DONE_CLEAR": {
+			"phrases": [
+				"Minefield cleared.",
+				"Mines removed, the area is clear."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 0
+		},
 		"ENGINEER_DONE_DEMOLITION": {
 			"phrases": [
 				"Charges blown, bridge is down.",
@@ -232,14 +249,6 @@
 			"phrases": [
 				"Minefield laid.",
 				"Mines are in."
-			],
-			"priority": "NORMAL",
-			"cooldown_s": 0
-		},
-		"ENGINEER_DONE_CLEAR": {
-			"phrases": [
-				"Minefield cleared.",
-				"Mines removed, the area is clear."
 			],
 			"priority": "NORMAL",
 			"cooldown_s": 0

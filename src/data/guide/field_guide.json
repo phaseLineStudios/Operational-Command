@@ -94,7 +94,7 @@
 		{
 			"blocks": [
 				"[b]9. YOUR TROOPS[/b]\n",
-				"[b]Sight[/b] - every unit sees for itself. Woods hide, open ground shows, smoke and night blind. A unit that is careless in the open is seen first.\n",
+				"[b]Sight[/b] - every unit sees for itself. Woods hide, open ground shows, smoke and night blind. A unit that is careless in the open is seen first. Vehicles are seen further than men, tall ones further still, and a tall vehicle looks over a crest that hides men. Thermal sights (M60A3, ITV) see by night and through smoke, image intensifiers (Leopard, Marder) by night at about half their day range. Moving vehicles are heard where they cannot be seen: your units call out \"tracks heard\" with a rough direction and distance, and the enemy hears yours.\n",
 				"[b]Morale[/b] - losses, enemy fire and nearby units being destroyed shake a unit; rest out of contact restores it. Shaken units shoot slower and miss more. Broken units ignore orders and fall back, and may surrender.\n",
 				"[b]Fuel[/b] - vehicles burn fuel standing and more driving, most uphill. Troops on foot walk.\n",
 				"[b]Supply[/b] - a supply unit next to a unit that is standing still hands over ammunition and fuel."
