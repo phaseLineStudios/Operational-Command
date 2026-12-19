@@ -70,7 +70,7 @@ func test_direct_fire_uses_ammo_and_hurts() -> void:
 	var e := fx.add(w, Fixture.infantry(), Vector2(100, 1000), Stance.Side.ENEMY)
 	e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
 	Fixture.run(w, 60.0)
-	assert_int(a.ammo[Ammo.Type.SMALL_ARMS]).is_less(900)
+	assert_int(a.ammo[Ammo.Type.SMALL_ARMS]).is_less(a.template.ammo_caps[Ammo.Type.SMALL_ARMS])
 	assert_float(e.strength).is_less(36.0)
 	assert_float(e.injured).is_greater(0.0)
 	assert_float(e.cohesion).is_less(1.0)
@@ -93,8 +93,8 @@ func test_tanks_wreck_vehicles() -> void:
 	var e := fx.add(w, Fixture.tanks(), Vector2(100, 1000), Stance.Side.ENEMY)
 	e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
 	Fixture.run(w, 60.0)
-	assert_float(e.equipment).is_less(0.9)
-	assert_int(a.ammo[Ammo.Type.TANK_GUN]).is_less(160)
+	assert_bool(e.vehicles.any(func(v: SimVehicle) -> bool: return v.state != 0)).is_true()
+	assert_int(a.ammo[Ammo.Type.TANK_GUN]).is_less(a.template.ammo_caps[Ammo.Type.TANK_GUN])
 
 
 func test_dug_in_defenders_take_less_damage() -> void:
@@ -175,74 +175,127 @@ func test_retreat_moves_away_from_the_enemy() -> void:
 	assert_vector(p).is_equal_approx(Vector2(500, 500), Vector2(1, 1))
 
 
-func test_rifles_do_not_wreck_tanks() -> void:
+func _volley(w: SimWorld, a: SimUnit, d: SimUnit) -> void:
+	for v in a.vehicles:
+		for wp in v.weapons:
+			w.combat.shoot(w, a, wp, wp.count, d)
+	for t in a.teams:
+		for wp in t.weapons:
+			w.combat.shoot(w, a, wp, wp.count, d)
+
+
+func test_rifles_and_machine_guns_do_not_hurt_tanks_or_their_crews() -> void:
 	var w := fx.world()
-	var t := Fixture.infantry()
-	t.equipment.append(
-		EquipmentItem.new("M72", EquipmentItem.Category.WEAPON, 3, Ammo.Type.AT_ROCKET)
+	var a := fx.add(w, Fixture.infantry(), Vector2(100, 1500))
+	var e := fx.add(w, Fixture.tanks(), Vector2(100, 1300), Stance.Side.ENEMY)
+	for i in 20:
+		_volley(w, a, e)
+	assert_float(e.strength).is_equal(16.0)
+	assert_bool(e.vehicles.all(func(v: SimVehicle) -> bool: return v.state == 0)).is_true()
+
+
+func test_scout_cars_do_not_take_on_tanks_from_the_front() -> void:
+	var w := fx.world()
+	var brdm := fx.add(w, Fixture.carrier("brdm2", 3), Vector2(100, 1500))
+	var tanks := fx.add(w, Fixture.tanks(), Vector2(100, 1000), Stance.Side.ENEMY)
+	tanks.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	var fired := [0]
+	w.events.unit_fired.connect(
+		func(_a: SimUnit, _t: SimUnit, _x: Ammo.Type) -> void: fired[0] += 1
 	)
-	t.ammo_caps[Ammo.Type.AT_ROCKET] = 6
-	var a := fx.add(w, t, Vector2(100, 1500))
-	a.set_rounds(Ammo.Type.AT_ROCKET, 0)
-	var e := fx.add(w, Fixture.tanks(), Vector2(100, 1000), Stance.Side.ENEMY)
-	e.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
-	for i in 10:
-		w.combat.fire(w, a, e)
-	# Only the casualty share of equipment loss, no armour damage on top.
-	var lost := 16.0 - e.strength
-	assert_float(e.equipment).is_equal_approx(1.0 - Casualties.EQUIPMENT_PER_LOSS * lost, 0.0001)
+	Fixture.run(w, 120.0)
+	assert_int(fired[0]).is_equal(0)  # a KPVT goes through 20 mm, an M60A3 has 70 at the side
+	assert_float(tanks.strength).is_equal(16.0)
+	assert_int(brdm.ammo[Ammo.Type.HEAVY_WEAPONS]).is_equal(1500)
 
 
-func test_a_shot_spends_every_weapons_burst() -> void:
+func test_a_rocket_goes_through_the_side_not_the_front() -> void:
 	var w := fx.world()
-	var t := Fixture.infantry()
-	var mg := EquipmentItem.new("M60", EquipmentItem.Category.WEAPON, 1, Ammo.Type.SMALL_ARMS)
-	mg.burst = 20
-	t.equipment.append(mg)
-	var a := fx.add(w, t, Vector2(100, 1500))
-	var tank := fx.add(w, Fixture.tanks(), Vector2(150, 1500))
+	var a := fx.add(w, Fixture.infantry(), Vector2(100, 1500))
+	var tank := fx.add(w, Fixture.tanks(), Vector2(100, 1400), Stance.Side.ENEMY)
+	var law := WeaponData.new()  # 150 mm: short of the M60A3's front, through its side
+	law.penetrator = WeaponData.Penetrator.HEAT
+	law.penetration_mm = 150.0
+	tank.facing_rad = Vector2.DOWN.angle()  # towards the shooter: the front, 250 mm
+	assert_bool(VehicleDamage.is_front(tank, a.position_m)).is_true()
+	for i in 20:
+		VehicleDamage.strike(w, a, law, tank, tank.vehicles[0], 100.0)
+	assert_int(tank.vehicles[0].state).is_equal(SimVehicle.State.WORKING)
+	tank.facing_rad = Vector2.RIGHT.angle()  # side on: 70 mm
+	for i in 20:
+		if tank.vehicles[0].state != SimVehicle.State.DESTROYED:
+			VehicleDamage.strike(w, a, law, tank, tank.vehicles[0], 100.0)
+	assert_int(tank.vehicles[0].state).is_equal(SimVehicle.State.DESTROYED)
+	assert_int(tank.vehicles[0].crew).is_equal(0)
+
+
+func test_a_destroyed_carrier_puts_its_riders_on_foot() -> void:
+	var w := fx.world()
+	var team := UnitTeam.new()
+	team.men = 9
+	team.rides = "m113a2"
+	var u := fx.add(w, Fixture.carrier("m113a2", 1, team), Vector2(100, 1000))
+	assert_object(u.teams[0].vehicle).is_same(u.vehicles[0])
+	VehicleDamage.destroy(w, u, u.vehicles[0], SimEvents.Cause.DIRECT_FIRE, null)
+	assert_object(u.teams[0].vehicle).is_null()
+	assert_bool(u.is_vehicle()).is_false()
+	assert_float(u.strength).is_less_equal(11.0)
+	var crews := u.teams.filter(func(t: SimTeam) -> bool: return t.title.begins_with("Crew"))
+	assert_int(crews.size() + u.vehicles[0].crew).is_less_equal(1)
+
+
+func test_one_hit_kills_no_more_than_a_burst_can() -> void:
+	var w := fx.world()
+	var a := fx.add(w, Fixture.infantry(), Vector2(100, 1500))
+	var e := fx.add(w, Fixture.infantry(), Vector2(100, 1450), Stance.Side.ENEMY)
+	var rifle := a.teams[0].weapons[0]
+	rifle.count = 1
+	var lost := 0
+	for i in 100:
+		lost += w.combat.shoot(w, a, rifle, 1, e)
+	assert_int(lost).is_less(60)  # 0.4 men a hit at best, not the old one man a shot
+	assert_int(lost).is_greater(5)
+
+
+func test_a_shot_spends_the_weapons_burst() -> void:
+	var w := fx.world()
+	var a := fx.add(w, Fixture.infantry(), Vector2(100, 1500))
 	var e := fx.add(w, Fixture.infantry(), Vector2(100, 1300), Stance.Side.ENEMY)
-	w.combat.fire(w, a, e)
-	assert_int(a.ammo[Ammo.Type.SMALL_ARMS]).is_equal(900 - (9 * 5 + 20))  # rifles 5, MG 20
-	w.combat.fire(w, tank, e)
-	assert_int(tank.ammo[Ammo.Type.TANK_GUN]).is_equal(160 - 4)  # one round per gun
+	var mg := a.teams[0].weapons[1]
+	var before: int = a.ammo[Ammo.Type.SMALL_ARMS]
+	w.combat.shoot(w, a, mg, 1, e)
+	assert_int(a.ammo[Ammo.Type.SMALL_ARMS]).is_equal(before - mg.data.rounds_per_shot)
 
 
 func test_tanks_use_the_coax_on_infantry_and_the_gun_on_vehicles() -> void:
 	var w := fx.world()
-	var t := Fixture.tanks()
-	t.equipment.append(
-		EquipmentItem.new("coax", EquipmentItem.Category.WEAPON, 4, Ammo.Type.SMALL_ARMS)
+	var a := fx.add(w, Fixture.tanks(), Vector2(100, 1500))
+	fx.add(w, Fixture.infantry(), Vector2(100, 1300), Stance.Side.ENEMY)
+	var tank := fx.add(w, Fixture.tanks(), Vector2(150, 1100), Stance.Side.ENEMY)
+	var aims: Dictionary[String, SimUnit] = {}
+	w.events.unit_fired.connect(
+		func(s: SimUnit, t: SimUnit, x: Ammo.Type) -> void:
+			if s == a:
+				aims[Ammo.type_name(x)] = t
 	)
-	t.ammo_caps[Ammo.Type.SMALL_ARMS] = 5000
-	var a := fx.add(w, t, Vector2(100, 1500))
-	var inf := fx.add(w, Fixture.infantry(), Vector2(100, 1300), Stance.Side.ENEMY)
-	var tank := fx.add(w, Fixture.tanks(), Vector2(150, 1300), Stance.Side.ENEMY)
-	w.combat.fire(w, a, inf)
-	assert_int(a.ammo[Ammo.Type.TANK_GUN]).is_equal(160)
-	assert_int(a.ammo[Ammo.Type.SMALL_ARMS]).is_equal(5000 - 4 * 5)
-	w.combat.fire(w, a, tank)
-	assert_int(a.ammo[Ammo.Type.TANK_GUN]).is_equal(160 - 4)
+	w.step()
+	w.combat.fire_ready(w, a)
+	assert_object(aims.get("TANK_GUN")).is_same(tank)
+	assert_str(aims.get("SMALL_ARMS").template.id).is_equal("inf")
 
 
 func test_weapons_fire_only_within_their_own_range() -> void:
 	var w := fx.world()
-	var t := Fixture.infantry()
-	t.equipment.clear()
-	var tow := EquipmentItem.new("TOW", EquipmentItem.Category.WEAPON, 2, Ammo.Type.ATGM)
-	tow.range_m = 3750.0
-	var law := EquipmentItem.new("LAW", EquipmentItem.Category.WEAPON, 8, Ammo.Type.AT_ROCKET)
-	law.range_m = 200.0
-	t.equipment.append_array([tow, law])
-	t.ammo_caps = {Ammo.Type.ATGM: 12, Ammo.Type.AT_ROCKET: 8}
-	t.range_m = 3750.0
+	var team := UnitTeam.new()
+	team.weapons.append(WeaponMount.new("m72_law", 4, 4))
+	var t := Fixture.carrier("m901_itv", 1, team)
 	var a := fx.add(w, t, Vector2(100, 1500))
 	var far := fx.add(w, Fixture.tanks(), Vector2(100, 500), Stance.Side.ENEMY)
-	w.combat.fire(w, a, far)
-	assert_int(a.ammo[Ammo.Type.ATGM]).is_equal(10)
-	a.set_rounds(Ammo.Type.ATGM, 0)
-	w.combat.fire(w, a, far)
-	assert_int(a.ammo[Ammo.Type.AT_ROCKET]).is_equal(8)  # 1 km is beyond a LAW
+	far.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
+	w.step()
+	w.combat.fire_ready(w, a)
+	assert_int(a.ammo[Ammo.Type.ATGM]).is_equal(11)
+	assert_int(a.ammo[Ammo.Type.AT_ROCKET]).is_equal(4)  # 1 km is beyond a LAW
 
 
 func test_miles_hits_count_only_between_miles_units_and_hurt_nobody() -> void:
@@ -256,15 +309,15 @@ func test_miles_hits_count_only_between_miles_units_and_hurt_nobody() -> void:
 	w.events.miles_killed.connect(func(u: SimUnit, _s: SimUnit) -> void: killed.append(u))
 	assert_int(Casualties.apply(w, live, 5, SimEvents.Cause.DIRECT_FIRE, a)).is_equal(0)
 	assert_float(live.strength).is_equal(36.0)
+	var full: int = a.ammo[Ammo.Type.TANK_GUN]
 	for i in 400:
 		if not d.is_active():
 			break
-		w.combat.fire(w, a, d)
+		_volley(w, a, d)
 	assert_bool(d.miles_out()).is_true()
 	assert_bool(d.is_active()).is_false()
 	assert_float(d.strength).is_equal(36.0)
-	assert_float(d.equipment).is_equal(1.0)
-	assert_int(a.ammo[Ammo.Type.TANK_GUN]).is_equal(160)
+	assert_int(a.ammo[Ammo.Type.TANK_GUN]).is_equal(full)
 	assert_array(killed).contains_exactly([d])
 	assert_int(Casualties.apply(w, d, 3, SimEvents.Cause.DIRECT_FIRE, a)).is_equal(0)
 	var tiger := fx.add(w, Fixture.tanks(), Vector2(150, 1500))  # live rounds still hit it

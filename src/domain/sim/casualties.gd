@@ -10,17 +10,33 @@ const COHESION_PER_LOSS := 0.01
 const EQUIPMENT_PER_LOSS := 0.01
 
 
-## [param u] loses up to [param n] soldiers to [param cause], fired by [param source] if known.
+## [param u] loses up to [param n] soldiers to [param cause], fired by [param source] if known:
+## from [param team] or the crew of [param vehicle] when given, else teams first, then crews.
 ## Returns the soldiers actually lost.
 static func apply(
-	world: SimWorld, u: SimUnit, n: int, cause: SimEvents.Cause, source: SimUnit = null
+	world: SimWorld,
+	u: SimUnit,
+	n: int,
+	cause: SimEvents.Cause,
+	source: SimUnit = null,
+	team: SimTeam = null,
+	vehicle: SimVehicle = null
 ) -> int:
 	if n <= 0 or not u.is_alive() or (u.miles_out() and source and source.miles):
 		return 0
 	if source and source.miles:
 		return _miles_hit(world, u, n, source)
 	var loss := mini(n, ceili(u.strength))
-	Loadout.lose_men(u, loss)
+	if team:
+		loss = mini(loss, team.men)
+		team.men -= loss
+	elif vehicle:
+		loss = mini(loss, vehicle.crew)
+		vehicle.crew -= loss
+	else:
+		Loadout.lose_men(u, loss)
+	if loss <= 0:
+		return 0
 	u.injured += roundf(loss * WOUNDED_SHARE)
 	u.cohesion = clampf(u.cohesion - COHESION_PER_LOSS * loss, 0.0, 1.0)
 	u.equipment = clampf(u.equipment - EQUIPMENT_PER_LOSS * loss, 0.0, 1.0)

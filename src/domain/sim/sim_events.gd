@@ -23,6 +23,9 @@ signal unit_fired(attacker: SimUnit, target: SimUnit, ammo: Ammo.Type)
 signal unit_damaged(unit: SimUnit, casualties: int, cause: Cause, source: SimUnit)
 ## [param unit] has no soldiers left.
 signal unit_destroyed(unit: SimUnit)
+## [param vehicle] of [param unit] was immobilised, lost its weapons or was destroyed (see its
+## state), by [param source] if known.
+signal vehicle_damaged(unit: SimUnit, vehicle: SimVehicle, source: SimUnit)
 ## [param unit] gave up.
 signal unit_surrendered(unit: SimUnit)
 ## [param unit]'s morale band changed.

@@ -93,8 +93,11 @@ var stationary_s: float = 0.0
 var last_hit_s: float = -INF
 ## Mission time each enemy last fired at this unit, by unit id (return fire).
 var fired_on_by: Dictionary[String, float] = {}
-## Mission time the unit may fire again.
+## Mission time the first of its weapons may fire again.
 var next_shot_s: float = 0.0
+## Where its vehicles face, radians (as [method Vector2.angle]): where it last drove, or its last
+## target when standing.
+var facing_rad: float = 0.0
 var hazard: Hazard = Hazard.NONE
 ## Seconds spent in the current hazard.
 var hazard_s: float = 0.0
@@ -190,10 +193,10 @@ func uses_fuel() -> bool:
 	return template.mobility != Mobility.Profile.FOOT
 
 
-## Has vehicles in its equipment list (armour damage applies).
+## Has a vehicle not yet destroyed.
 func is_vehicle() -> bool:
-	for item in template.equipment_in(EquipmentItem.Category.VEHICLE):
-		if item.count > 0:
+	for v in vehicles:
+		if v.state != SimVehicle.State.DESTROYED:
 			return true
 	return false
 

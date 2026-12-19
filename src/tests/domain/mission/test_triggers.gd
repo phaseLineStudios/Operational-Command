@@ -351,4 +351,6 @@ func test_scripts_reset_and_remove_miles_and_set_ammo() -> void:
 		["ALPHA by ROT true", false, false]
 	)
 	assert_bool(alpha.is_active()).is_true()
-	assert_int(rot.ammo[Ammo.Type.TANK_GUN]).is_equal(80)
+	assert_int(rot.ammo[Ammo.Type.TANK_GUN]).is_equal(
+		rot.template.ammo_caps[Ammo.Type.TANK_GUN] / 2
+	)

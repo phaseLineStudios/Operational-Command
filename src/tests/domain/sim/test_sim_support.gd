@@ -65,10 +65,10 @@ func test_resupply_ammo_and_fuel_from_own_stock() -> void:
 	var truck := fx.add(w, t, Vector2(500, 1500))
 	var inf := fx.add(w, Fixture.infantry(), Vector2(510, 1500))
 	var tank := fx.add(w, Fixture.tanks(), Vector2(490, 1500))
-	inf.set_rounds(Ammo.Type.SMALL_ARMS, 860)
+	inf.set_rounds(Ammo.Type.SMALL_ARMS, 5160)  # 40 short of 5200
 	tank.fuel = 40.0
 	Fixture.run(w, 10.0)
-	assert_int(inf.ammo[Ammo.Type.SMALL_ARMS]).is_equal(900)
+	assert_int(inf.ammo[Ammo.Type.SMALL_ARMS]).is_equal(5200)
 	assert_float(tank.fuel).is_equal_approx(SimUnit.FUEL_CAPACITY, 0.1)
 	assert_float(truck.stock["equipment"]).is_equal(460.0)
 	assert_float(t.throughput["equipment"]).is_equal(500.0)

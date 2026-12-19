@@ -123,6 +123,8 @@ func _step(world: SimWorld, u: SimUnit, dt: float) -> void:
 		return
 	u.position_m = after
 	u.moved_m = before.distance_to(after)
+	if u.moved_m > 0.0:
+		u.facing_rad = (after - before).angle()
 	u.climb_m = maxf(
 		0.0, world.terrain.elevation_m_at(after) - world.terrain.elevation_m_at(before)
 	)

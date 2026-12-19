@@ -10,6 +10,8 @@ var count: int
 var rounds: int
 ## Rounds when full.
 var capacity: int
+## Mission time it may fire again.
+var next_s: float = 0.0
 
 
 func _init(p_data: WeaponData, p_count: int, p_rounds: int) -> void:

@@ -56,7 +56,7 @@ func test_template_never_changes_and_state_carries_over() -> void:
 	assert_float(a.strength).is_less(36.0)
 	assert_int(t.strength).is_equal(36)
 	assert_float(t.morale).is_equal(0.9)
-	assert_int(t.ammo_caps[Ammo.Type.SMALL_ARMS]).is_equal(900)
+	assert_int(t.ammo_caps[Ammo.Type.SMALL_ARMS]).is_equal(5200)
 	var s := a.to_state()
 	var p := PlacedUnit.new()
 	var again := SimUnit.create(p, t, s)

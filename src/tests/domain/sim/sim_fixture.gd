@@ -49,23 +49,43 @@ static func run(w: SimWorld, seconds: float) -> void:
 		w.step()
 
 
+## 36 soldiers on foot in four squads, each with 8 M16A1 and an M60.
 static func infantry() -> UnitData:
-	var u := _unit("inf", Mobility.Profile.FOOT, 36)
-	u.equipment.append(
-		EquipmentItem.new("rifles", EquipmentItem.Category.WEAPON, 9, Ammo.Type.SMALL_ARMS)
-	)
-	u.ammo_caps = {Ammo.Type.SMALL_ARMS: 900}
-	return u
+	var u := UnitData.new()
+	u.id = "inf"
+	for i in 4:
+		var t := UnitTeam.new()
+		t.title = "Squad %d" % (i + 1)
+		t.men = 9
+		t.weapons.append(WeaponMount.new("m16a1", 8, 800))
+		t.weapons.append(WeaponMount.new("m60_mg", 1, 500))
+		u.teams.append(t)
+	return _library(u, 18.0)
 
 
+## Four M60A3.
 static func tanks() -> UnitData:
-	var u := _unit("tank", Mobility.Profile.TRACKED, 16)
-	u.equipment.append(EquipmentItem.new("M60", EquipmentItem.Category.VEHICLE, 4))
-	u.equipment.append(
-		EquipmentItem.new("105mm", EquipmentItem.Category.WEAPON, 4, Ammo.Type.TANK_GUN)
-	)
-	u.ammo_caps = {Ammo.Type.TANK_GUN: 160}
-	u.speed_kph = 40.0
+	var u := UnitData.new()
+	u.id = "tank"
+	u.vehicles.append(UnitVehicle.new("m60a3", 4))
+	return _library(u, 40.0)
+
+
+## [param vehicle_id] vehicles of the library carrying [param team] (on foot when it has none).
+static func carrier(vehicle_id: String, count: int, team: UnitTeam = null) -> UnitData:
+	var u := UnitData.new()
+	u.id = vehicle_id
+	u.vehicles.append(UnitVehicle.new(vehicle_id, count))
+	if team:
+		u.teams.append(team)
+	return _library(u, 40.0)
+
+
+static func _library(u: UnitData, speed_kph: float) -> UnitData:
+	u.resolve(Content.library())
+	assert(u.problems.is_empty(), str(u.problems))
+	u.speed_kph = speed_kph
+	u.spot_m = 1500.0
 	return u
 
 
