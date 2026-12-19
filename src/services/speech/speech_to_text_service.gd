@@ -10,8 +10,10 @@ extends Node
 ## [method AudioServer.get_input_frames] (it waits on the audio thread per sample: with the
 ## table's sound playing one read took seconds, and the game fell to 1 fps).
 ##
-## Once opened, the microphone is pulled every frame so no backlog builds up; it is only
-## measured and recognised while listening or monitoring.
+## The microphone is open only while listening or monitoring, and reopened at every
+## push-to-talk: Godot's microphone stream reads its ~4 s ring buffer with a position that
+## never follows the device's writing, so a stream left open drifts until it plays the sound
+## of seconds ago (the last transmission). Opening it starts both at the ring's start.
 ##
 ## The model is loaded by the first [method set_vocabulary] call (mission start). Where
 ## the Vosk extension is missing, [method is_available] is false and nothing is heard.
@@ -77,10 +79,11 @@ static func gate_level(pct: float) -> float:
 ## Measure the microphone (for a level meter) while [param on], without recognising; false
 ## when there is no microphone capture.
 func monitor(on: bool) -> bool:
-	if on and not _open_input():
+	if on and not _monitoring and not _open_input():
 		return false
 	_monitoring = on
 	_level = 0.0
+	_close_input_if_idle()
 	return true
 
 
@@ -127,7 +130,7 @@ func has_vocabulary() -> bool:
 func start() -> void:
 	if _listening:
 		return
-	if _recogniser == null or not _open_input():
+	if _recogniser == null or not _open_input():  # reopened: in step with the device
 		error.emit("Speech recognition is not ready.")
 		return
 	if _finishing:  # pressed again right away: the last transmission comes first
@@ -150,6 +153,7 @@ func stop() -> void:
 	_listening = false
 	_recogniser.call("finish")
 	_finishing = true
+	_close_input_if_idle()
 
 
 ## Talking now.
@@ -185,6 +189,10 @@ func _complete() -> void:
 
 
 func _process(_dt: float) -> void:
+	if _finishing and _recogniser.call("is_finished"):
+		_complete()
+	if not (_listening or _monitoring):
+		return
 	# The playback gives the sound since the last pull at the mix rate, however long the frame.
 	var now := Time.get_ticks_usec()
 	var frames := floori((now - _mic_us) * AudioServer.get_mix_rate() / 1000000.0)
@@ -192,11 +200,8 @@ func _process(_dt: float) -> void:
 		return
 	_mic_us += roundi(frames * 1000000.0 / AudioServer.get_mix_rate())
 	var buffer := _mic.mix_audio(1.0, frames)
-	if _finishing and _recogniser.call("is_finished"):
-		_complete()
 	if not _listening:
-		if _monitoring:
-			_level = peak(buffer)
+		_level = peak(buffer)
 		return
 	_level = _recogniser.call("push", buffer, _gate)  # queued; below the gate as silence
 	_talk_peak = maxf(_talk_peak, _level)
@@ -253,15 +258,23 @@ func _save_recording(heard: String) -> void:
 	_recording.clear()
 
 
-# The microphone is opened by the first push-to-talk or level meter and stays open.
+# (Re)open the microphone: a fresh device stream, read from the start of its ring buffer.
 func _open_input() -> bool:
-	if _mic != null:
-		return true
-	_mic = AudioStreamMicrophone.new().instantiate_playback()
 	if _mic == null:
+		_mic = AudioStreamMicrophone.new().instantiate_playback()
+		if _mic == null:
+			Log.error(_CATEGORY, "Cannot open the microphone.")
+			return false
+	_mic.stop()
+	_mic.start()
+	if not _mic.is_playing():
 		Log.error(_CATEGORY, "Cannot open the microphone.")
 		return false
-	_mic.start()
 	_mic_us = Time.get_ticks_usec()
 	set_process(true)
 	return true
+
+
+func _close_input_if_idle() -> void:
+	if _mic != null and not _listening and not _monitoring:
+		_mic.stop()
