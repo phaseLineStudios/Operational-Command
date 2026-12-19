@@ -32,9 +32,8 @@ const BRIDGE_BRUSH := "bridge"
 ## Chance of a mine strike per this many metres driven through an enemy minefield.
 const MINE_STRIKE_EVERY_M := 25.0
 const MINE_STRIKE_CHANCE := 0.15
-## Casualties of a mine strike (min, max) and equipment a vehicle unit loses.
+## Casualties of a mine strike on a unit on foot (min, max); see [method VehicleDamage.mine].
 const MINE_CASUALTIES := Vector2i(1, 3)
-const MINE_VEHICLE_DAMAGE := 0.15
 
 ## Tasks accepted and not finished.
 var tasks: Array[EngineerTask] = []
@@ -240,9 +239,10 @@ func _mine_strikes(world: SimWorld) -> void:
 			var chance := 1.0 - pow(1.0 - MINE_STRIKE_CHANCE, u.moved_m / MINE_STRIKE_EVERY_M)
 			if world.rng.randf() < chance:
 				if u.is_vehicle():
-					u.equipment = maxf(0.0, u.equipment - MINE_VEHICLE_DAMAGE)
-				var n := world.rng.randi_range(MINE_CASUALTIES.x, MINE_CASUALTIES.y)
-				Casualties.apply(world, u, n, SimEvents.Cause.MINE)
+					VehicleDamage.mine(world, u)
+				else:
+					var n := world.rng.randi_range(MINE_CASUALTIES.x, MINE_CASUALTIES.y)
+					Casualties.apply(world, u, n, SimEvents.Cause.MINE)
 				_spotted(world, z, u.side)
 
 

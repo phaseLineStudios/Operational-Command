@@ -34,6 +34,7 @@ func plan(
 		path.remove_at(0)  # the cell the unit is already in
 		if not grid.is_blocked(dest):
 			path.append(dest)
+	Loadout.leave_immobilised(u)
 	u.mover.start(path, dest, route, direct)
 	u.mover.eta_s = eta_s(world, u)
 	return true

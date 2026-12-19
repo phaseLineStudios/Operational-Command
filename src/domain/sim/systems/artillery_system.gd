@@ -3,8 +3,9 @@ extends SimSystem
 ## Fire missions: rounds leave the tubes one by one, fly, land with some scatter and take
 ## effect; then an observer near the target reports what happened.
 ##
-## HE causes casualties to every unit (either side) near each impact; smoke makes a cloud that
-## blocks sight; illumination lights the area at night.
+## HE causes casualties among soldiers on foot of every unit (either side) near each impact and
+## may hit their vehicles ([method VehicleDamage.blast]); smoke makes a cloud that blocks sight;
+## illumination lights the area at night.
 
 ## Seconds a round flies.
 const MORTAR_FLIGHT_S := 15.0
@@ -18,7 +19,7 @@ const REPORT_DELAY_S := Vector2(3.0, 8.0)
 ## Standard deviation of where rounds land, metres.
 const MORTAR_SCATTER_M := 30.0
 const ARTILLERY_SCATTER_M := 50.0
-## HE effect: radius, and casualties of a unit in the open at the point of impact.
+## HE effect: radius, and casualties among soldiers on foot in the open at the point of impact.
 const BLAST_RADIUS_M := 50.0
 const MORTAR_CASUALTIES := 2.0
 const ARTILLERY_CASUALTIES := 4.0
@@ -119,7 +120,6 @@ func _impact(world: SimWorld, m: FireMission) -> void:
 
 func _blast(world: SimWorld, m: FireMission, at: Vector2) -> void:
 	var base := MORTAR_CASUALTIES if _is_mortar(m.ammo) else ARTILLERY_CASUALTIES
-	var vehicle := world.ammo_table.effect(m.ammo).vehicle_damage * 0.01
 	for u in world.units:
 		var d := u.position_m.distance_to(at)
 		if not u.is_alive() or d > BLAST_RADIUS_M:
@@ -129,11 +129,15 @@ func _blast(world: SimWorld, m: FireMission, at: Vector2) -> void:
 		var cover := 1.0 - (clampf(brush.cover_reduction, 0.0, 1.0) if brush else 0.0)
 		var expected := base * falloff * cover * (0.5 if CombatSystem.is_dug_in(u) else 1.0)
 		u.last_hit_s = world.time_s
-		if u.is_vehicle() and not m.unit.miles:
-			u.equipment = maxf(0.0, u.equipment - vehicle * falloff)
-		var loss := Casualties.apply(
-			world, u, Casualties.roll(world, expected), SimEvents.Cause.ARTILLERY, m.unit
-		)
+		var loss := 0
+		if not m.unit.miles:  # an umpire's call has no splinters: MILES counts men below
+			var before := u.strength
+			VehicleDamage.blast(world, u, falloff, SimEvents.Cause.ARTILLERY, m.unit)
+			loss = roundi(before - u.strength)
+		var team := Loadout.team_on_foot(u, world.rng)
+		if team or m.unit.miles:
+			var n := Casualties.roll(world, expected)
+			loss += Casualties.apply(world, u, n, SimEvents.Cause.ARTILLERY, m.unit, team)
 		if loss > 0:
 			m.casualties += loss
 			m.units_hit[u.id] = true

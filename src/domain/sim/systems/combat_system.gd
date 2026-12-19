@@ -88,7 +88,7 @@ func shoot(
 		a.facing_rad = (d.position_m - a.position_m).angle()
 	world.events.unit_fired.emit(a, d, data.ammo)
 	var armour := data.penetration_mm >= ANTI_ARMOUR_MM
-	var team := _team_on_foot(world, d)
+	var team := Loadout.team_on_foot(d, world.rng)
 	if armour or team == null:
 		var v := _vehicle_hit(world, data, d, range_m)
 		if v:
@@ -279,23 +279,6 @@ static func _has_men_on_foot(d: SimUnit) -> bool:
 		if t.vehicle == null and t.men > 0:
 			return true
 	return false
-
-
-# A team of [param d] on foot, picked by its size; null if all are mounted or gone.
-static func _team_on_foot(world: SimWorld, d: SimUnit) -> SimTeam:
-	var total := 0
-	for t in d.teams:
-		if t.vehicle == null:
-			total += t.men
-	if total <= 0:
-		return null
-	var pick := world.rng.randi_range(1, total)
-	for t in d.teams:
-		if t.vehicle == null:
-			pick -= t.men
-			if pick <= 0:
-				return t
-	return null
 
 
 # A working vehicle of [param d] that [param w] can hurt, picked at random; null if none.

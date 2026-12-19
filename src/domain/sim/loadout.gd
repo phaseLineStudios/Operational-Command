@@ -91,6 +91,41 @@ static func set_men(u: SimUnit, n: int) -> void:
 		u.teams[0].men += n - have
 
 
+## A team of [param u] on foot with men left, picked with odds by its size; null if none.
+static func team_on_foot(u: SimUnit, rng: RandomNumberGenerator) -> SimTeam:
+	var total := 0
+	for t in u.teams:
+		if t.vehicle == null:
+			total += t.men
+	if total <= 0:
+		return null
+	var pick := rng.randi_range(1, total)
+	for t in u.teams:
+		if t.vehicle == null:
+			pick -= t.men
+			if pick <= 0:
+				return t
+	return null
+
+
+## Leave immobilised vehicles of [param u] behind as it moves off: their crews and riders go on
+## foot; the vehicles stay for recovery after the mission.
+static func leave_immobilised(u: SimUnit) -> void:
+	for v in u.vehicles:
+		if v.state == SimVehicle.State.IMMOBILISED:
+			bail_out(u, v)
+
+
+## Everyone in [param v] of [param u] gets out on foot: riders as they are, the crew as a team
+## of its own.
+static func bail_out(u: SimUnit, v: SimVehicle) -> void:
+	for t in riders(u, v):
+		t.vehicle = null
+	if v.crew > 0:
+		u.teams.append(SimTeam.new("Crew of %s" % v.data.title, v.crew, []))
+		v.crew = 0
+
+
 ## Teams riding in [param v].
 static func riders(u: SimUnit, v: SimVehicle) -> Array[SimTeam]:
 	return u.teams.filter(func(t: SimTeam) -> bool: return t.vehicle == v)

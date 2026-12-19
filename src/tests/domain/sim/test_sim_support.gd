@@ -276,3 +276,45 @@ func test_a_script_can_blow_a_bridge() -> void:
 	assert_bool(EngineerSystem.destroy_bridges(w, Vector2(500, 500))).is_false()
 	assert_bool(EngineerSystem.destroy_bridges(w, Vector2(860, 1000))).is_true()
 	assert_int(w.orders.move(other, Vector2(1500, 1200))).is_equal(SimOrders.Result.NO_PATH)
+
+
+func test_shells_hurt_soldiers_on_foot_not_tanks_or_men_inside_them() -> void:
+	var w := fx.world()
+	var guns := fx.add(w, Fixture.mortar(), Vector2(100, 100))
+	var inf := fx.add(w, Fixture.infantry(), Vector2(1000, 1000), Stance.Side.ENEMY)
+	var tanks := fx.add(w, Fixture.tanks(), Vector2(1010, 1000), Stance.Side.ENEMY)
+	for i in 20:
+		VehicleDamage.blast(w, tanks, 1.0, SimEvents.Cause.ARTILLERY, guns)
+	assert_float(tanks.strength).is_greater(12.0)  # a direct hit on top armour now and then
+	(
+		assert_bool(w.artillery.request(w, guns, Vector2(1000, 1000), Ammo.Type.MORTAR_AP, 10))
+		. is_true()
+	)
+	Fixture.run(w, 120.0)
+	assert_float(inf.strength).is_less(36.0)
+
+
+func test_shells_wreck_trucks() -> void:
+	var w := fx.world()
+	var guns := fx.add(w, Fixture.mortar(), Vector2(100, 100))
+	var trucks := fx.add(w, Fixture.carrier("m548", 4), Vector2(1000, 1000), Stance.Side.ENEMY)
+	for i in 10:
+		VehicleDamage.blast(w, trucks, 1.0, SimEvents.Cause.ARTILLERY, guns)
+	assert_bool(trucks.vehicles.any(func(v: SimVehicle) -> bool: return v.state != 0)).is_true()
+
+
+func test_a_mine_stops_a_vehicle_and_the_unit_leaves_it_behind() -> void:
+	var w := fx.world()
+	var team := UnitTeam.new()
+	team.men = 9
+	team.rides = "m113a2"
+	var hit := fx.add(w, Fixture.carrier("m113a2", 1, team), Vector2(500, 500))
+	VehicleDamage.mine(w, hit)
+	assert_int(hit.vehicles[0].state).is_not_equal(SimVehicle.State.WORKING)
+	var u := fx.add(w, Fixture.carrier("m113a2", 1, team), Vector2(500, 600))
+	u.vehicles[0].state = SimVehicle.State.IMMOBILISED
+	assert_int(w.orders.move(u, Vector2(900, 600))).is_equal(SimOrders.Result.OK)
+	assert_int(u.vehicles[0].crew).is_equal(0)
+	assert_object(u.teams[0].vehicle).is_null()
+	assert_str(u.teams[-1].title).is_equal("Crew of M113A2")
+	assert_float(u.strength).is_equal(11.0)
