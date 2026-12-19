@@ -105,17 +105,23 @@ func test_a_player_gets_through_every_lane() -> void:
 	_wait(20.0)
 	_say("Echo, fire smoke grid 648 814")
 	_all("fall back to Copper")
+	var charlie := m.world.unit_by_callsign("CHARLIE")
+	charlie.miles_loss = charlie.strength  # put out of the exercise late in lane 4
 	_ok("lane4_break", 1200.0)
 	_wait(20.0)
+	assert_bool(charlie.is_active()).override_failure_message("reset for lane 5").is_true()
 	_say("Foxtrot, build bridge at Crossing Site")
 	_wait(400.0)
 	_all("move to Assembly Area")
+	charlie.miles_loss = charlie.strength  # and again during lane 5
 	_ok("lane5_cross", 1500.0)
 	_wait(20.0)
+	assert_bool(charlie.is_active()).override_failure_message("reset for lane 6").is_true()
 	_say("Golf, move to Charlie")
 	_wait(240.0)
 	_say("Golf, move to Delta")
 	_ok("lane6_fuel", 1200.0)
+	assert_float(charlie.fuel).is_greater(SimUnit.FUEL_CAPACITY * 0.9)  # filled, not skipped
 	for c: String in TROOP:
 		_say("Golf, move to %s" % c)
 		_wait(200.0)
