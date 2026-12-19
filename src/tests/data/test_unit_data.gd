@@ -96,6 +96,11 @@ func test_teams_must_fit_the_seats_of_vehicles_the_unit_has() -> void:
 	u.vehicles.remove_at(0)
 	u.resolve(Content.library())
 	assert_array(u.problems).has_size(4)  # every scout team rides an M113A2 it lacks
+	var trains := Content.fresh("units", "us_acr_troop_trains_1983") as UnitData
+	trains.teams[0].men = 6  # two M548 have 6 seats, but a team of 6 fits in neither
+	trains.teams.remove_at(1)
+	trains.resolve(Content.library())
+	assert_array(trains.problems).has_size(1)
 
 
 func test_saving_a_vehicle_refreshes_the_units_built_from_it() -> void:

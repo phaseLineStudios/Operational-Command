@@ -52,9 +52,25 @@ func tick(world: SimWorld, dt: float) -> void:
 				m.pause()
 			else:
 				m.resume()
+		_mounting(world, u)
 		if m.state == UnitMover.State.MOVING:
 			_step(world, u, dt)
 		u.stationary_s = 0.0 if u.moved_m > 0.01 else u.stationary_s + dt
+
+
+# Teams left to themselves get in to move and out to fight: out when the unit stands to
+# defend, scout or under fire, in when it moves on.
+func _mounting(world: SimWorld, u: SimUnit) -> void:
+	if u.mounting != SimUnit.Mounting.AUTO or u.teams.is_empty():
+		return
+	if u.is_moving():
+		Loadout.mount(u)
+	elif (
+		u.posture == SimUnit.Posture.DEFEND
+		or u.posture == SimUnit.Posture.RECON
+		or world.time_s - u.last_hit_s < UNDER_FIRE_S
+	):
+		Loadout.dismount(u)
 
 
 ## [param u] cannot go on right now (no fuel, stuck, or pinned down by fire).
@@ -68,14 +84,14 @@ func must_halt(world: SimWorld, u: SimUnit) -> bool:
 
 ## Metres per second [param u] would move at its position, all modifiers applied.
 func speed_mps(world: SimWorld, u: SimUnit) -> float:
-	var grid := world.navigation.grid(u.template.mobility, PathGrid.Route.SHORTEST)
+	var grid := world.navigation.grid(u.mobility(), PathGrid.Route.SHORTEST)
 	var cost := 1.0 if grid.is_blocked(u.position_m) else grid.cost_at(u.position_m)
 	return base_speed_mps(u) / maxf(cost, 0.001)
 
 
 ## Speed on open ground: the template's speed with fuel, behaviour and hazard modifiers.
 func base_speed_mps(u: SimUnit) -> float:
-	var v := u.template.speed_kph / 3.6
+	var v := u.speed_kph() / 3.6
 	if u.fuel_level() == SimUnit.Level.CRITICAL:
 		v *= FUEL_CRITICAL_SPEED
 	v *= behaviour_speed(u.behaviour)
@@ -91,7 +107,7 @@ func base_speed_mps(u: SimUnit) -> float:
 
 ## Seconds to the destination along the remaining path; INF when the way is blocked.
 func eta_s(world: SimWorld, u: SimUnit) -> float:
-	var grid := world.navigation.grid(u.template.mobility, PathGrid.Route.SHORTEST)
+	var grid := world.navigation.grid(u.mobility(), PathGrid.Route.SHORTEST)
 	return grid.travel_time_s(u.mover.remaining(u.position_m), base_speed_mps(u))
 
 
@@ -114,7 +130,7 @@ func _step(world: SimWorld, u: SimUnit, dt: float) -> void:
 	var speed := speed_mps(world, u)
 	if speed <= 0.0:
 		return
-	var grid := world.navigation.grid(u.template.mobility, PathGrid.Route.SHORTEST)
+	var grid := world.navigation.grid(u.mobility(), PathGrid.Route.SHORTEST)
 	var before := u.position_m
 	var after := m.advance(before, speed * dt) + u.drift_mps * dt
 	after = after.clamp(Vector2.ZERO, world.terrain.size_m())

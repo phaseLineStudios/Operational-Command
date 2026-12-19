@@ -13,6 +13,9 @@ enum MoraleState { STEADY, SHAKEN, BROKEN }
 enum Level { OK, LOW, CRITICAL, EMPTY }
 ## Movement trouble from the environment.
 enum Hazard { NONE, LOST, BOGGED, STUCK }
+## Who decides whether its teams ride: the unit itself, or a "dismount" / "mount up" order that
+## holds until the next move order.
+enum Mounting { AUTO, STAY_OUT, STAY_IN }
 
 ## Morale below this is shaken.
 const SHAKEN_BELOW := 0.6
@@ -95,6 +98,8 @@ var last_hit_s: float = -INF
 var fired_on_by: Dictionary[String, float] = {}
 ## Mission time the first of its weapons may fire again.
 var next_shot_s: float = 0.0
+## Whether its teams get in and out by themselves or as last ordered.
+var mounting: Mounting = Mounting.AUTO
 ## Where its vehicles face, radians (as [method Vector2.angle]): where it last drove, or its last
 ## target when standing.
 var facing_rad: float = 0.0
@@ -188,9 +193,29 @@ func is_moving() -> bool:
 	return mover.state == UnitMover.State.MOVING
 
 
+## How it moves now: its template's way while one of its vehicles can drive, else on foot.
+func mobility() -> Mobility.Profile:
+	if vehicles.is_empty():
+		return template.mobility
+	for v in vehicles:
+		if Loadout.drives(v):
+			return template.mobility
+	return Mobility.Profile.FOOT
+
+
+## Top speed now, km/h: its vehicles', or walking pace when it has none that drive or some of
+## its soldiers are on foot.
+func speed_kph() -> float:
+	if vehicles.is_empty():
+		return template.speed_kph
+	if mobility() == Mobility.Profile.FOOT or Loadout.any_on_foot(self):
+		return minf(template.speed_kph, UnitData.FOOT_KPH)
+	return template.speed_kph
+
+
 ## Foot units walk; everything else burns fuel.
 func uses_fuel() -> bool:
-	return template.mobility != Mobility.Profile.FOOT
+	return mobility() != Mobility.Profile.FOOT
 
 
 ## Has a vehicle not yet destroyed.

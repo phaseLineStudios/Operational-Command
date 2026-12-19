@@ -80,7 +80,7 @@ static func route_complexity(path: PackedVector2Array) -> float:
 
 
 func _maybe_start(world: SimWorld, u: SimUnit, dt: float) -> void:
-	var grid := world.navigation.grid(u.template.mobility, PathGrid.Route.SHORTEST)
+	var grid := world.navigation.grid(u.mobility(), PathGrid.Route.SHORTEST)
 	var cost := 1.0 if grid.is_blocked(u.position_m) else grid.cost_at(u.position_m)
 	var vis := visibility(world, u.position_m)
 	var lost := clampf(SAFE_VISIBILITY - vis, 0.0, SAFE_VISIBILITY) / SAFE_VISIBILITY * LOST_PER_MIN
@@ -91,7 +91,7 @@ func _maybe_start(world: SimWorld, u: SimUnit, dt: float) -> void:
 		_set_hazard(world, u, SimUnit.Hazard.LOST)
 		return
 	var bog := BOG_PER_MIN * clampf(cost - 1.0, 0.0, 1.0)
-	match u.template.mobility:
+	match u.mobility():
 		Mobility.Profile.WHEELED:
 			bog *= WHEELED_BOG
 		Mobility.Profile.FOOT, Mobility.Profile.RIVERINE:

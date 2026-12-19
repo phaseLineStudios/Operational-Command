@@ -19,6 +19,8 @@ enum Kind {
 	HOLD_FIRE,
 	OPEN_FIRE,
 	RETURN_FIRE,
+	DISMOUNT,
+	MOUNT,
 }
 ## What a REPORT order asks about.
 enum ReportKind { STATUS, POSITION, CONTACT, SUPPLY }

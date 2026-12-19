@@ -99,6 +99,13 @@ func test_every_kind() -> void:
 		assert_int(_one(text).kind).override_failure_message(text).is_equal(kinds[text])
 
 
+func test_dismount_and_mount_up() -> void:
+	assert_int(_one("alpha dismount").kind).is_equal(RadioOrder.Kind.DISMOUNT)
+	assert_int(_one("alpha debus").kind).is_equal(RadioOrder.Kind.DISMOUNT)
+	assert_int(_one("alpha mount up").kind).is_equal(RadioOrder.Kind.MOUNT)
+	assert_int(_one("alpha get in").kind).is_equal(RadioOrder.Kind.MOUNT)
+
+
 func test_fire_missions() -> void:
 	var o := _one("mike fire smoke grid 123456 three rounds")
 	assert_int(o.fire_kind).is_equal(SimOrders.FireKind.SMOKE)

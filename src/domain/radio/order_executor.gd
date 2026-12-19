@@ -78,6 +78,10 @@ func execute(o: RadioOrder) -> Failure:
 			r = orders.set_combat_mode(u, Stance.CombatMode.OPEN_FIRE)
 		RadioOrder.Kind.RETURN_FIRE:
 			r = orders.set_combat_mode(u, Stance.CombatMode.DO_NOT_FIRE_UNLESS_FIRED_UPON)
+		RadioOrder.Kind.DISMOUNT:
+			r = orders.dismount(u)
+		RadioOrder.Kind.MOUNT:
+			r = orders.mount(u)
 	return _failure(r)
 
 

@@ -25,14 +25,26 @@
 	],
 	"teams": [
 		{
-			"title": "Supply section",
-			"men": 6,
+			"title": "Supply section 1",
+			"men": 3,
 			"rides": "m548",
 			"weapons": [
 				{
 					"weapon_id": "m16a1",
-					"count": 6,
-					"rounds": 1260
+					"count": 3,
+					"rounds": 630
+				}
+			]
+		},
+		{
+			"title": "Supply section 2",
+			"men": 3,
+			"rides": "m548",
+			"weapons": [
+				{
+					"weapon_id": "m16a1",
+					"count": 3,
+					"rounds": 630
 				}
 			]
 		}

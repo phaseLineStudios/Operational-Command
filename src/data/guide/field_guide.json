@@ -60,14 +60,16 @@
 				"[b]RECON[/b] (recon, recce, scout) - look further, fire only when fired upon.\n",
 				"[b]RETREAT[/b] (retreat, withdraw, fall back, disengage) - fall back 500 m from the enemy, or as far as you say.\n",
 				"[b]REPORT[/b] (report, sitrep) - \"report status\", \"report position\", \"report contacts\", \"report supply\".\n",
-				"[b]FIRE CONTROL[/b]\n   \"hold fire\", \"cease fire\" - do not shoot\n   \"weapons tight\", \"return fire\" - shoot only when shot at\n   \"open fire\", \"weapons free\" - engage what you see"
+				"[b]FIRE CONTROL[/b]\n   \"hold fire\", \"cease fire\" - do not shoot\n   \"weapons tight\", \"return fire\" - shoot only when shot at\n   \"open fire\", \"weapons free\" - engage what you see\n",
+				"[b]DISMOUNT[/b] (dismount, debus) - troops get out and fight on foot until the next move order.\n",
+				"[b]MOUNT UP[/b] (mount up, get in) - troops get back in where there is room. Left to themselves, troops get out to defend, scout or under fire and back in to move; a unit with troops on foot walks."
 			]
 		},
 		{
 			"blocks": [
 				"[b]6. ARTILLERY AND MORTARS[/b]\n",
 				"Only artillery and mortar units fire missions. Say the ammunition, the target and how many rounds (one if you say nothing).\n   \"Golf fire HE grid one five five one two eight three rounds.\"\n",
-				"[b]HE[/b] (high explosive) - hurts every unit near the impacts, yours as well. Mind the danger close.\n",
+				"[b]HE[/b] (high explosive) - hurts soldiers on foot near the impacts, yours as well, and wrecks trucks; armour only takes a direct hit. Mind the danger close.\n",
 				"[b]SMOKE[/b] - a cloud that blocks sight.\n",
 				"[b]ILLUMINATION[/b] (flares) - lights the area at night.\n",
 				"Rounds take some seconds to land and scatter a little. A unit near the target reports what happened."

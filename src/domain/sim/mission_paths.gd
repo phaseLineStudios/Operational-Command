@@ -23,7 +23,7 @@ func grid_for(u: SimUnit, route: PathGrid.Route) -> PathGrid:
 	var fields := _world.zones_of(SimZone.Kind.MINEFIELD).filter(
 		func(z: SimZone) -> bool: return z.known_to(u.side)
 	)
-	var profile := u.template.mobility
+	var profile := u.mobility()
 	if fields.is_empty():
 		return _world.navigation.grid(profile, route)
 	var key := "%d:%d:%d" % [u.side, profile, route]

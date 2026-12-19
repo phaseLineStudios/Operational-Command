@@ -139,7 +139,8 @@ func resolve(library: EquipmentLibrary) -> void:
 	var wheels := false
 	var armour := 0.0
 	var count := 0
-	var seats: Dictionary[String, int] = {}
+	var seats: Dictionary[String, int] = {}  # free seats per vehicle type
+	var widest: Dictionary[String, int] = {}  # most seats in one vehicle of the type
 	for uv in vehicles:
 		var v := library.vehicle(uv.vehicle_id)
 		if v == null:
@@ -148,6 +149,7 @@ func resolve(library: EquipmentLibrary) -> void:
 		_vehicle_types[uv.vehicle_id] = v
 		strength += v.crew * uv.count
 		seats[uv.vehicle_id] = seats.get(uv.vehicle_id, 0) + v.seats * uv.count
+		widest[uv.vehicle_id] = v.seats
 		count += uv.count
 		armour += (v.front_ke_mm + v.side_ke_mm) * 0.25 * uv.count
 		equipment.append(EquipmentItem.new(v.title, EquipmentItem.Category.VEHICLE, uv.count))
@@ -162,6 +164,10 @@ func resolve(library: EquipmentLibrary) -> void:
 			problems.append("%s rides '%s', which the unit has none of" % [t.title, t.rides])
 		elif t.rides != "":
 			seats[t.rides] -= t.men
+			if t.men > widest[t.rides]:
+				problems.append(
+					"%s: %d men, a '%s' seats %d" % [t.title, t.men, t.rides, widest[t.rides]]
+				)
 	for id in seats:
 		if seats[id] < 0:
 			problems.append("%d men too many for the seats in its '%s'" % [-seats[id], id])

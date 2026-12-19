@@ -10,9 +10,12 @@ var men: int
 var weapons: Array[SimWeapon] = []
 ## The vehicle it rides in; null: on foot.
 var vehicle: SimVehicle = null
+## Vehicle type it rides by choice (any with room will do); empty: it goes on foot.
+var rides: String = ""
 
 
-func _init(p_title: String, p_men: int, p_weapons: Array[SimWeapon]) -> void:
+func _init(p_title: String, p_men: int, p_weapons: Array[SimWeapon], p_rides := "") -> void:
 	title = p_title
 	men = p_men
 	weapons = p_weapons
+	rides = p_rides

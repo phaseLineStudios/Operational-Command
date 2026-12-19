@@ -80,6 +80,18 @@
 			"Roger, return fire only.",
 			"Copy, weapons tight.",
 			"Firing only if fired upon."
+		],
+		"DISMOUNT": [
+			"Dismounting.",
+			"Roger, dismounting.",
+			"Copy, troops out.",
+			"Debussing now."
+		],
+		"MOUNT": [
+			"Mounting up.",
+			"Roger, mounting up.",
+			"Copy, troops in.",
+			"Loading up."
 		]
 	},
 	"events": {

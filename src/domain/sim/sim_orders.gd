@@ -31,9 +31,28 @@ func move(
 	var r := _check(u)
 	if r != Result.OK:
 		return r
+	u.mounting = SimUnit.Mounting.AUTO
 	return (
 		Result.OK if _world.movement.plan(_world, u, destination, route, direct) else Result.NO_PATH
 	)
+
+
+## Teams get out and stay on foot until the next move order.
+func dismount(u: SimUnit) -> Result:
+	var r := _check(u)
+	if r == Result.OK:
+		Loadout.dismount(u)
+		u.mounting = SimUnit.Mounting.STAY_OUT
+	return r
+
+
+## Teams get in (where there is room) and stay in until the next move order.
+func mount(u: SimUnit) -> Result:
+	var r := _check(u)
+	if r == Result.OK:
+		Loadout.mount(u)
+		u.mounting = SimUnit.Mounting.STAY_IN
+	return r
 
 
 ## Stop and stay put.

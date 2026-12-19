@@ -112,6 +112,20 @@ func test_fire_discipline_orders() -> void:
 	)
 
 
+func test_troops_dismount_and_mount_up_on_orders() -> void:
+	var team := UnitTeam.new()
+	team.men = 9
+	team.rides = "m113a2"
+	var alpha := _unit(Fixture.carrier("m113a2", 1, team), Vector2(500, 1500), "ALPHA")
+	var net := _net()
+	net.transmit("alpha dismount")
+	assert_object(alpha.teams[0].vehicle).is_null()
+	w.step()
+	assert_object(alpha.teams[0].vehicle).is_null()  # stays out, not left to itself
+	net.transmit("alpha mount up")
+	assert_object(alpha.teams[0].vehicle).is_same(alpha.vehicles[0])
+
+
 func test_refusals_are_answered() -> void:
 	_unit(Fixture.infantry(), Vector2(500, 1500), "ALPHA")
 	var net := _net()

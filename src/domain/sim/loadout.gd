@@ -18,8 +18,8 @@ static func build(u: SimUnit) -> void:
 			for i in uv.count:
 				u.vehicles.append(SimVehicle.new(data, _weapons(t, data.weapons)))
 	for ut in t.teams:
-		var team := SimTeam.new(ut.title, ut.men, _weapons(t, ut.weapons))
-		team.vehicle = _seat(u, ut.rides, ut.men)
+		var team := SimTeam.new(ut.title, ut.men, _weapons(t, ut.weapons), ut.rides)
+		team.vehicle = _seat(u, team)
 		u.teams.append(team)
 	var extra := t.strength - men(u)
 	if extra > 0:
@@ -122,8 +122,61 @@ static func bail_out(u: SimUnit, v: SimVehicle) -> void:
 	for t in riders(u, v):
 		t.vehicle = null
 	if v.crew > 0:
-		u.teams.append(SimTeam.new("Crew of %s" % v.data.title, v.crew, []))
+		u.teams.append(SimTeam.new("Crew of %s" % v.data.title, v.crew, [], v.data.id))
 		v.crew = 0
+
+
+## Teams of [param u] get out of their vehicles. True if any did.
+static func dismount(u: SimUnit) -> bool:
+	var any := false
+	for t in u.teams:
+		if t.vehicle:
+			t.vehicle = null
+			any = true
+	return any
+
+
+## Teams of [param u] on foot that ride get into a vehicle that can drive with room for them:
+## their own type first. True if any did; teams with no room stay on foot.
+static func mount(u: SimUnit) -> bool:
+	var any := false
+	for t in u.teams:
+		if t.vehicle == null and t.men > 0 and t.rides != "":
+			t.vehicle = _seat(u, t)
+			any = any or t.vehicle != null
+	return any
+
+
+## Some team of [param u] is on foot that could get into a vehicle with room.
+static func can_mount(u: SimUnit) -> bool:
+	for t in u.teams:
+		if t.vehicle == null and t.men > 0 and t.rides != "" and _seat(u, t) != null:
+			return true
+	return false
+
+
+## Some team of [param u] with men left is on foot.
+static func any_on_foot(u: SimUnit) -> bool:
+	for t in u.teams:
+		if t.vehicle == null and t.men > 0:
+			return true
+	return false
+
+
+## Some team of [param u] rides in a vehicle.
+static func any_mounted(u: SimUnit) -> bool:
+	for t in u.teams:
+		if t.vehicle:
+			return true
+	return false
+
+
+## [param v] can drive: not immobilised or destroyed, and someone to drive it.
+static func drives(v: SimVehicle) -> bool:
+	return (
+		v.crew > 0
+		and (v.state == SimVehicle.State.WORKING or v.state == SimVehicle.State.WEAPONS_OUT)
+	)
 
 
 ## Teams riding in [param v].
@@ -140,16 +193,23 @@ static func _weapons(t: UnitData, mounts: Array[WeaponMount]) -> Array[SimWeapon
 	return out
 
 
-static func _seat(u: SimUnit, vehicle_id: String, n: int) -> SimVehicle:
+# A vehicle that can drive with room for [param t]: its own type first, then any; null if none.
+static func _seat(u: SimUnit, t: SimTeam) -> SimVehicle:
+	if t.rides == "":
+		return null
+	var other: SimVehicle = null
 	for v in u.vehicles:
-		if v.data.id != vehicle_id:
+		if not drives(v) or (other and v.data.id != t.rides):
 			continue
 		var taken := 0
-		for team in riders(u, v):
-			taken += team.men
-		if v.data.seats - taken >= n:
-			return v
-	return null
+		for r in u.teams:
+			if r.vehicle == v:
+				taken += r.men
+		if v.data.seats - taken >= t.men:
+			if v.data.id == t.rides:
+				return v
+			other = v
+	return other
 
 
 static func _all_weapons(u: SimUnit) -> Array[SimWeapon]:

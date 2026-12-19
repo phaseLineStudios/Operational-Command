@@ -112,3 +112,41 @@ func test_wheels_bog_down_in_woods() -> void:
 		w.orders.move(u, Vector2(210 + i * 9, 390), PathGrid.Route.ROADS, true)
 	Fixture.run(w, 60.0)
 	assert_array(bogged).is_not_empty()
+
+
+func _mech() -> UnitData:
+	var team := UnitTeam.new()
+	team.men = 9
+	team.rides = "m113a2"
+	team.weapons.append(WeaponMount.new("m16a1", 8, 800))
+	return Fixture.carrier("m113a2", 1, team)
+
+
+func test_troops_get_out_to_defend_and_back_in_to_move() -> void:
+	var w := fx.world()
+	var u := fx.add(w, _mech(), Vector2(500, 1000))
+	assert_float(u.speed_kph()).is_equal(40.0)
+	w.orders.defend(u)
+	w.step()
+	assert_object(u.teams[0].vehicle).is_null()
+	assert_float(u.speed_kph()).is_equal(UnitData.FOOT_KPH)
+	w.orders.move(u, Vector2(900, 1000))
+	w.step()
+	assert_object(u.teams[0].vehicle).is_same(u.vehicles[0])
+	assert_float(u.speed_kph()).is_equal(40.0)
+
+
+func test_ordered_out_troops_walk_and_a_unit_without_a_driving_vehicle_walks() -> void:
+	var w := fx.world()
+	var u := fx.add(w, _mech(), Vector2(500, 1000))
+	w.orders.dismount(u)
+	assert_float(u.speed_kph()).is_equal(UnitData.FOOT_KPH)
+	w.orders.mount(u)
+	assert_float(u.speed_kph()).is_equal(40.0)
+	u.vehicles[0].state = SimVehicle.State.IMMOBILISED
+	assert_int(u.mobility()).is_equal(Mobility.Profile.FOOT)
+	assert_bool(u.uses_fuel()).is_false()
+	w.orders.move(u, Vector2(900, 1000))
+	w.step()
+	assert_object(u.teams[0].vehicle).is_null()  # no room anywhere: they walk
+	assert_float(u.speed_kph()).is_equal(UnitData.FOOT_KPH)
