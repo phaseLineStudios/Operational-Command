@@ -179,7 +179,7 @@ func _complete(world: SimWorld, task: EngineerTask) -> void:
 				world.terrain_data.lines.append(bridge)
 				task.succeeded = true
 	if task.succeeded and task.kind == EngineerTask.Kind.BRIDGE:
-		world.terrain_changed()
+		world.terrain_changed(_around(world.terrain_data.lines[-1].points))
 	world.events.engineer_task_completed.emit(task)
 
 
@@ -191,20 +191,33 @@ static func destroy_bridges(world: SimWorld, target_m: Vector2) -> bool:
 
 static func _demolish_near(world: SimWorld, target_m: Vector2) -> bool:
 	var any := false
+	var area := Rect2(target_m, Vector2.ZERO)
 	for line in world.terrain.lines_near(target_m, DEMOLITION_RADIUS_M):
 		if line.brush.bridge_capacity_tons > 0.0:
-			any = _demolish(world, line.line, target_m) or any
+			var gone := _demolish(world, line.line, target_m)
+			if not gone.is_empty():
+				any = true
+				area = area.merge(_around(gone))
 	if any:
-		world.terrain_changed()
+		world.terrain_changed(area)
 	return any
 
 
+# The cells [param points] could touch: their bounds grown by a line's reach.
+static func _around(points: PackedVector2Array) -> Rect2:
+	var r := Rect2(points[0], Vector2.ZERO)
+	for p in points:
+		r = r.expand(p)
+	return r.grow(PathGrid.LINE_RADIUS_M + PathGrid.CELL_M)
+
+
 ## Blow the bridge of [param line] near [param target_m]: a built bridge goes whole; a road loses
-## only its stretch over the water there, the rest staying as two roads. True if anything went.
-static func _demolish(world: SimWorld, line: TerrainLine, target_m: Vector2) -> bool:
+## only its stretch over the water there, the rest staying as two roads. Returns the points
+## that went (empty if nothing did).
+static func _demolish(world: SimWorld, line: TerrainLine, target_m: Vector2) -> PackedVector2Array:
 	if line.brush_id == BRIDGE_BRUSH:
 		world.terrain_data.lines.erase(line)
-		return true
+		return line.points
 	for span in world.terrain.water_crossings(line.points):
 		var mid := TerrainModel.slice_polyline(line.points, span.x, span.y)
 		if TerrainModel.distance_to_polyline(target_m, mid) > DEMOLITION_RADIUS_M:
@@ -222,8 +235,8 @@ static func _demolish(world: SimWorld, line: TerrainLine, target_m: Vector2) -> 
 			rest.width_px = line.width_px
 			rest.points = after
 			world.terrain_data.lines.append(rest)
-		return true
-	return false
+		return mid
+	return PackedVector2Array()
 
 
 func _mine_strikes(world: SimWorld) -> void:

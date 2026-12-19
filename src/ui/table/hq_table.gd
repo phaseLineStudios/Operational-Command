@@ -75,7 +75,6 @@ func play(
 	map.map.show_drawings(scenario.drawings)
 	drawing.show_scenario(scenario.drawings)
 	sky.set_weather(scenario.weather, scenario.start_time.get_slice("-", 1).to_int())
-	world.navigation.changed.connect(map.refresh)
 	loading.say("Planning routes")
 	await _next_step()
 	MissionSetup.warm_paths(world)

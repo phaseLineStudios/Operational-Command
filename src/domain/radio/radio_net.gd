@@ -103,6 +103,7 @@ func update(real_dt: float) -> void:
 	var was := is_jammed()
 	clock_s += real_dt
 	replies.now_s = clock_s
+	replies.flush()
 	if was and not is_jammed():
 		jamming_changed.emit(false)
 	if on_air or is_jammed():

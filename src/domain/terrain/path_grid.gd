@@ -60,17 +60,27 @@ func _init(
 	_astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
 	_astar.default_estimate_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
 	_astar.update()
+	_paint(model, survey, Rect2i(0, 0, cols, rows))
+
+
+## Work out the costs of the cells touching [param area_m] again from [param survey] (already
+## updated) after the map changed there, e.g. a bridge built or blown.
+func repaint(model: TerrainModel, survey: TerrainSurvey, area_m: Rect2) -> void:
+	var lo := cell_at(area_m.position)
+	_paint(model, survey, Rect2i(lo, cell_at(area_m.end) - lo + Vector2i.ONE))
+
+
+func _paint(model: TerrainModel, survey: TerrainSurvey, cells: Rect2i) -> void:
 	var areas := model.areas()
 	var lines := model.lines()
-	for y in rows:
-		for x in cols:
+	for y in range(cells.position.y, cells.end.y):
+		for x in range(cells.position.x, cells.end.x):
 			var c := y * cols + x
 			var a := survey.area[c]
 			var near: PackedInt32Array = survey.lines.get(c, PackedInt32Array())
 			var cost := _cell_cost(survey.grade[c], areas[a].brush if a >= 0 else null, near, lines)
-			if is_inf(cost):
-				_astar.set_point_solid(Vector2i(x, y))
-			else:
+			_astar.set_point_solid(Vector2i(x, y), is_inf(cost))
+			if not is_inf(cost):
 				_astar.set_point_weight_scale(Vector2i(x, y), cost)
 
 
@@ -130,10 +140,16 @@ func cell_center_m(c: Vector2i) -> Vector2:
 
 
 ## Make passable cells within [param radius_m] of [param centre_m] [param factor] times as costly
-## to path through (e.g. a side's own minefield).
-func scale_cost_in_circle(centre_m: Vector2, radius_m: float, factor: float) -> void:
+## to path through (e.g. a side's own minefield); only the cells touching [param clip_m] if it
+## has an area.
+func scale_cost_in_circle(
+	centre_m: Vector2, radius_m: float, factor: float, clip_m := Rect2()
+) -> void:
 	var lo := cell_at(centre_m - Vector2(radius_m, radius_m))
 	var hi := cell_at(centre_m + Vector2(radius_m, radius_m))
+	if clip_m.has_area():
+		lo = lo.max(cell_at(clip_m.position))
+		hi = hi.min(cell_at(clip_m.end))
 	for y in range(lo.y, hi.y + 1):
 		for x in range(lo.x, hi.x + 1):
 			var c := Vector2i(x, y)

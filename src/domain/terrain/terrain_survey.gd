@@ -27,6 +27,12 @@ func _init(model: TerrainModel, p_cell_m: float, line_radius_m: float) -> void:
 	_survey_lines(model, line_radius_m)
 
 
+## Survey the lines again after they changed (a bridge built or blown); areas and heights stay.
+func resurvey_lines(model: TerrainModel, line_radius_m: float) -> void:
+	lines.clear()
+	_survey_lines(model, line_radius_m)
+
+
 ## Centre of cell ([param x], [param y]) in metres.
 func centre(x: int, y: int) -> Vector2:
 	return (Vector2(x, y) + Vector2(0.5, 0.5)) * cell_m

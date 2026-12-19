@@ -29,6 +29,8 @@ var _engaged: Dictionary[String, bool] = {}
 var _levels: Dictionary[String, SimUnit.Level] = {}
 var _impacts: Dictionary[FireMission, bool] = {}
 var _heard_said: Dictionary[SimUnit, float] = {}
+# Supply calls of this frame, one per supplier and line: key -> [supplier, line, callsigns].
+var _supply: Dictionary[String, Array] = {}
 
 
 func _init(
@@ -54,6 +56,7 @@ func _init(
 	e.ammo_level_changed.connect(_on_ammo)
 	e.fuel_level_changed.connect(_on_fuel)
 	e.resupply_started.connect(_on_resupply)
+	e.resupply_finished.connect(_on_resupply_done)
 	e.supplier_exhausted.connect(_on_exhausted)
 	e.fire_mission_confirmed.connect(_on_mission.bind("MISSION_CONFIRMED"))
 	e.rounds_shot.connect(_on_shot)
@@ -81,10 +84,29 @@ func answer(o: RadioOrder, u: SimUnit, failure: OrderExecutor.Failure) -> void:
 		_queue.push(RadioMessage.new(u, text, VoiceLine.Priority.URGENT, now_s))
 
 
+## Say the supply calls gathered since the last flush, one per supplier and line for all the
+## units it serves ("Refueling ALPHA, BRAVO and CHARLIE."). The net calls this every frame.
+func flush() -> void:
+	for entry: Array in _supply.values():
+		var supplier: SimUnit = entry[0]
+		var event: String = entry[1]
+		var names: PackedStringArray = entry[2]
+		say(supplier, event, {"receiver": spoken_list(names)}, ",".join(names))
+	_supply.clear()
+
+
+## [param names] as said: A, then A and B, then A, B and C.
+static func spoken_list(names: PackedStringArray) -> String:
+	if names.size() < 2:
+		return "".join(names)
+	return ", ".join(names.slice(0, -1)) + " and " + names[-1]
+
+
 ## Queue line [param event] from [param u], filling [param args] into the phrase. The side's
 ## playable units speak; other units of the side (allies) only call contacts. Not again
-## within the line's cooldown. True if queued.
-func say(u: SimUnit, event: String, args: Dictionary = {}) -> bool:
+## within the line's cooldown ([param topic], e.g. who it is about, keeps one apart from
+## another). True if queued.
+func say(u: SimUnit, event: String, args: Dictionary = {}, topic := "") -> bool:
 	if u == null or u.side != side or not _lines.events.has(event):
 		return false
 	if not u.playable and event not in ALLY_EVENTS:
@@ -92,7 +114,7 @@ func say(u: SimUnit, event: String, args: Dictionary = {}) -> bool:
 	var line := _lines.events[event]
 	if line.phrases.is_empty():
 		return false
-	var key := "%s:%s" % [u.id, event]
+	var key := "%s:%s:%s" % [u.id, event, topic]
 	if line.cooldown_s > 0.0 and now_s - _last_said.get(key, -INF) < line.cooldown_s:
 		return false
 	_last_said[key] = now_s
@@ -227,7 +249,22 @@ func _on_fuel(u: SimUnit, level: SimUnit.Level) -> void:
 
 
 func _on_resupply(supplier: SimUnit, receiver: SimUnit, fuel: bool) -> void:
-	say(supplier, "REFUEL_STARTED" if fuel else "RESUPPLY_STARTED", {"receiver": receiver.callsign})
+	_gather(supplier, "REFUEL_STARTED" if fuel else "RESUPPLY_STARTED", receiver)
+
+
+func _on_resupply_done(supplier: SimUnit, receiver: SimUnit, fuel: bool) -> void:
+	# cut short (moved off, knocked out) is not done; a supplier running dry says so itself
+	if receiver.is_active() and not SupplySystem.needs(receiver, fuel):
+		_gather(supplier, "REFUEL_FINISHED" if fuel else "RESUPPLY_FINISHED", receiver)
+
+
+func _gather(supplier: SimUnit, event: String, receiver: SimUnit) -> void:
+	var key := "%s:%s" % [supplier.id, event]
+	if not _supply.has(key):
+		_supply[key] = [supplier, event, PackedStringArray()]
+	var names: PackedStringArray = _supply[key][2]
+	names.append(receiver.callsign)
+	_supply[key][2] = names
 
 
 func _on_shot(m: FireMission, round_index: int) -> void:

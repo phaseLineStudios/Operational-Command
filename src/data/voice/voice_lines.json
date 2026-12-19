@@ -342,6 +342,15 @@
 			"priority": "HIGH",
 			"cooldown_s": 60.0
 		},
+		"REFUEL_FINISHED": {
+			"phrases": [
+				"Finished refueling {receiver}.",
+				"{receiver} topped off.",
+				"{receiver} full on fuel."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 30.0
+		},
 		"REFUEL_STARTED": {
 			"phrases": [
 				"Refueling {receiver}."
@@ -357,6 +366,15 @@
 			],
 			"priority": "HIGH",
 			"cooldown_s": 60.0
+		},
+		"RESUPPLY_FINISHED": {
+			"phrases": [
+				"Finished rearming {receiver}.",
+				"{receiver} fully rearmed.",
+				"{receiver} topped off on ammunition."
+			],
+			"priority": "NORMAL",
+			"cooldown_s": 30.0
 		},
 		"RESUPPLY_STARTED": {
 			"phrases": [

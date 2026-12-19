@@ -39,9 +39,16 @@ func find_path_m(
 	return grid(profile, route).find_path_m(from_m, to_m)
 
 
-## Drop every grid after the terrain changed (bridge built or blown, map edited).
-func invalidate() -> void:
+## Drop every grid after the terrain changed (map edited); with [param area_m], only lines
+## changed and only there (a bridge built or blown): the grids are patched in that area, as
+## rebuilding them all at once stalls the game.
+func invalidate(area_m := Rect2()) -> void:
 	model.refresh()
-	_grids.clear()
-	_survey = null
+	if area_m.has_area() and _survey != null:
+		_survey.resurvey_lines(model, PathGrid.LINE_RADIUS_M)
+		for g: PathGrid in _grids.values():
+			g.repaint(model, _survey, area_m)
+	else:
+		_grids.clear()
+		_survey = null
 	changed.emit()

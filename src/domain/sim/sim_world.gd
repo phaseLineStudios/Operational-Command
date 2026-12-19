@@ -204,10 +204,11 @@ func light_at(p_m: Vector2) -> float:
 	return lerpf(NIGHT_LIGHT, 1.0, day)
 
 
-## Call after the mission map changed (bridge built or blown, minefield laid).
-func terrain_changed() -> void:
-	navigation.invalidate()
-	paths.invalidate()
+## Call after the mission map changed (bridge built or blown, minefield laid); give
+## [param area_m] when only lines changed and only there, so routes are patched, not rebuilt.
+func terrain_changed(area_m := Rect2()) -> void:
+	navigation.invalidate(area_m)
+	paths.invalidate(area_m)
 
 
 func start() -> void:

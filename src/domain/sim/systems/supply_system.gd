@@ -45,7 +45,7 @@ func tick(world: SimWorld, dt: float) -> void:
 		if not _stock_left(l.supplier, l.fuel):
 			world.events.supplier_exhausted.emit(l.supplier, l.fuel)
 			_finish(world, l)
-		elif not _needs(l.receiver, l.fuel):
+		elif not needs(l.receiver, l.fuel):
 			_finish(world, l)
 	for receiver in world.units:
 		for fuel: bool in [false, true]:
@@ -133,11 +133,12 @@ func _linked(receiver: SimUnit, fuel: bool) -> bool:
 # Below the level at which a new transfer starts.
 static func _wants(u: SimUnit, fuel: bool) -> bool:
 	if fuel:
-		return _needs(u, true) and u.fuel < SimUnit.FUEL_CAPACITY * REFUEL_BELOW
-	return _needs(u, false)
+		return needs(u, true) and u.fuel < SimUnit.FUEL_CAPACITY * REFUEL_BELOW
+	return needs(u, false)
 
 
-static func _needs(u: SimUnit, fuel: bool) -> bool:
+## [param u] is short of fuel ([param fuel]) or of any ammunition it carries.
+static func needs(u: SimUnit, fuel: bool) -> bool:
 	if not u.is_active():
 		return false
 	if fuel:

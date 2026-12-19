@@ -35,6 +35,17 @@ func grid_for(u: SimUnit, route: PathGrid.Route) -> PathGrid:
 	return _grids[key]
 
 
-## Drop the minefield-aware grids (a minefield was laid, spotted or cleared, or the map changed).
-func invalidate() -> void:
-	_grids.clear()
+## Drop the minefield-aware grids (a minefield was laid, spotted or cleared, or the map changed);
+## with [param area_m], only lines changed there (as [method Navigation.invalidate]) and the
+## grids are patched instead.
+func invalidate(area_m := Rect2()) -> void:
+	if not area_m.has_area():
+		_grids.clear()
+		return
+	for key: String in _grids:
+		var g := _grids[key]
+		g.repaint(_world.terrain, _world.navigation.survey(), area_m)
+		var side := key.get_slice(":", 0).to_int()
+		for z: SimZone in _world.zones_of(SimZone.Kind.MINEFIELD):
+			if z.known_to(side as Stance.Side):
+				g.scale_cost_in_circle(z.centre_m, z.radius_m, MINEFIELD_COST, area_m)

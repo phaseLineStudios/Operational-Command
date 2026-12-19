@@ -287,3 +287,26 @@ func _sampled_crossings(model: TerrainModel, points: PackedVector2Array) -> Arra
 	for i in out.size():
 		out[i] = out[i].clamp(Vector2.ZERO, Vector2.ONE * along)
 	return out
+
+
+func test_a_bridge_changed_in_one_place_is_patched_as_if_built_anew() -> void:
+	var t := _map()
+	t.lines.append(_line("creek", [Vector2(200, 0), Vector2(200, 1000)]))
+	var road := _line("road", [Vector2(0, 800), Vector2(390, 800)])
+	t.lines.append(road)
+	var model := TerrainModel.new(t, _brushes)
+	var nav := Navigation.new(model)
+	var patched := nav.grid(Mobility.Profile.FOOT)
+	t.lines.erase(road)
+	nav.invalidate(Rect2(Vector2(0, 760), Vector2(390, 80)))
+	var fresh := Navigation.new(TerrainModel.new(t, _brushes)).grid(Mobility.Profile.FOOT)
+	assert_object(nav.grid(Mobility.Profile.FOOT)).is_same(patched)  # kept, not rebuilt
+	for y in patched.rows:
+		for x in patched.cols:
+			var p := patched.cell_center_m(Vector2i(x, y))
+			assert_bool(patched.is_blocked(p)).is_equal(fresh.is_blocked(p))
+			assert_float(patched.cost_at(p)).is_equal_approx(fresh.cost_at(p), 1e-4)
+	(
+		assert_array(nav.find_path_m(Mobility.Profile.FOOT, Vector2(50, 100), Vector2(300, 100)))
+		. is_empty()
+	)

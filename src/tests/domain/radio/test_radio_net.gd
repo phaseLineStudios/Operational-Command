@@ -330,3 +330,18 @@ func test_all_stations_orders_every_unit_of_the_player() -> void:
 	assert_bool(enemy.mover.has_destination()).is_false()
 	_drain(net, 10.0)
 	assert_array(sent).has_size(2)
+
+
+func test_supply_is_called_once_for_every_unit_served_and_when_they_are_full() -> void:
+	var golf := _unit(Fixture.supply(), Vector2(500, 1500), "GOLF")
+	for c: String in ["ALPHA", "BRAVO"]:
+		_unit(Fixture.tanks(), Vector2(510, 1500), c).fuel = 35.0
+	var net := _net()
+	for i in 100:
+		w.step()
+		net.update(0.2)
+	assert_int(sent.size()).override_failure_message(str(sent)).is_equal(2)
+	assert_str(sent[0]).is_equal("GOLF, Refueling ALPHA and BRAVO.")
+	assert_str(sent[1]).contains("ALPHA and BRAVO")
+	assert_bool(golf.is_active()).is_true()
+	assert_str(UnitReplies.spoken_list(PackedStringArray(["A", "B", "C"]))).is_equal("A, B and C")
