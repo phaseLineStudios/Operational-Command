@@ -445,6 +445,7 @@ script = ExtResource("1_qgda6")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.355681, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="Table" unique_id=691228720]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0012, 0)
 shape = SubResource("BoxShape3D_qevx8")
 
 [node name="Mesh" parent="Table" unique_id=1501432148 instance=ExtResource("2_5bsee")]

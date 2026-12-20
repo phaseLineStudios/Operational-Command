@@ -7,6 +7,11 @@ extends Node
 ## The player made a counter; [param count] counters made so far.
 signal counter_made(count: int)
 
+## A new counter within this of another (centre to centre, across the table) goes on top of it.
+const STACK_REACH_M := 0.024
+## How far above the counter under it a new counter starts.
+const STACK_STEP_M := 0.02
+
 ## The drawer box (clickable).
 @export var drawer: StaticBody3D
 ## The dialog that makes a counter.
@@ -28,7 +33,8 @@ func _ready() -> void:
 	dialog.create_requested.connect(_on_create_requested)
 
 
-## A new counter at [param at] on the table.
+## A new counter at [param at] on the table, above any counter already there (two counters made
+## inside each other stay stuck together).
 func place(
 	affiliation: MilSymbol.Affiliation,
 	kind: UnitData.Kind,
@@ -39,6 +45,12 @@ func place(
 	var counter: UnitCounter = _scene.instantiate()
 	counter.setup(affiliation, kind, size, callsign)
 	props.add_child(counter)
+	for other in props.get_children():
+		var c := other as UnitCounter
+		if c and c != counter:
+			var d := c.global_position - at
+			if Vector2(d.x, d.z).length() < STACK_REACH_M:
+				at.y = maxf(at.y, c.global_position.y + STACK_STEP_M)
 	counter.global_position = at
 	counter.sounds_enabled = true
 	return counter

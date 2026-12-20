@@ -210,3 +210,35 @@ func test_jamming_loops_the_static_and_answers_a_lost_call() -> void:
 	_table.mission.radio.jam(0.0)
 	radio.replied.disconnect(hear)
 	assert_array(said).contains([TableRadio.JAMMED_REPLY])
+
+
+func test_counters_placed_on_one_spot_stack_on_top_of_the_map() -> void:
+	var map: Node3D = _table.get_node("%Map")
+	var at := map.global_position + Vector3(0.05, 0.05, 0.05)
+	var placed: Array[UnitCounter] = []
+	for i in 4:
+		var c := _table.counters.place(
+			MilSymbol.Affiliation.ENEMY, UnitData.Kind.ARMOR, UnitData.Size.PLATOON, "T%d" % i, at
+		)
+		c.global_position += Vector3(0.003 * i, 0.0, 0.0)  # nearly on top of each other
+		placed.append(c)
+	for f in 480:  # 4 s at 120 Hz
+		await get_tree().physics_frame
+	for c in placed:
+		var bottom := c.global_position.y - 0.0011  # half its thickness
+		assert_float(bottom).override_failure_message("under the map").is_greater(
+			map.global_position.y
+		)
+	var inner := BoxShape3D.new()  # a counter's box, a little smaller: touching is no overlap
+	inner.size = Vector3(0.0214, 0.0016, 0.0214)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = inner
+	query.collision_mask = TableProp.LAYER
+	var space := map.get_world_3d().direct_space_state
+	for c in placed:
+		query.transform = c.global_transform
+		query.exclude = [c.get_rid()]
+		var hits := space.intersect_shape(query)
+		assert_array(hits).override_failure_message("%s inside another" % c.callsign).is_empty()
+	for c in placed:
+		c.queue_free()
