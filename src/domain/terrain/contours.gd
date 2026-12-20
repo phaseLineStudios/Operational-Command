@@ -39,27 +39,31 @@ static func build(
 		return out
 	var w := img.get_width()
 	var h := img.get_height()
-	var z := PackedFloat32Array()
-	z.resize(w * h)
+	var rf := img
+	if rf.get_format() != Image.FORMAT_RF:
+		rf = img.duplicate() as Image
+		rf.convert(Image.FORMAT_RF)
+	var z := rf.get_data().to_float32_array()
 	var lo := INF
 	var hi := -INF
-	for y in h:
-		for x in w:
-			var v := img.get_pixel(x, y).r
-			z[y * w + x] = v
-			lo = minf(lo, v)
-			hi = maxf(hi, v)
+	for v in z:
+		lo = minf(lo, v)
+		hi = maxf(hi, v)
 	var base := float(terrain.base_elevation_m)
 	var step := float(maxi(1, terrain.contour_interval_m))
 	var res := float(maxi(1, terrain.elevation_resolution_m))
-	var elev := floorf((lo + base) / step) * step
-	while elev - base <= hi + 0.0001:
+	var first := floorf((lo + base) / step) * step
+	var count := floori((hi + base + 0.0001 - first) / step) + 1
+	var levels := PackedFloat32Array()
+	for k in count:
+		levels.append(first + k * step - base)
+	var traced := _trace(z, w, h, res, levels, first - base, step)
+	for k in count:
 		var lines: Array[PackedVector2Array] = []
-		for line in _trace(z, w, h, res, elev - base):
+		for line: PackedVector2Array in traced[k]:
 			lines.append(smooth(line, resample_m, smooth_rounds))
 		if not lines.is_empty():
-			out[roundi(elev)] = lines
-		elev += step
+			out[roundi(first + k * step)] = lines
 	return out
 
 
@@ -73,48 +77,74 @@ static func smooth(line: PackedVector2Array, step_m: float, rounds: int) -> Pack
 	return out
 
 
-# Polylines where the height crosses [param level], joined across cells.
+# Polylines where the height crosses each of [param levels] (evenly [param step] apart from
+# [param first]), joined across cells: one pass over the cells, each visiting only the levels
+# between its lowest and highest corner.
 static func _trace(
-	z: PackedFloat32Array, w: int, h: int, res: float, level: float
-) -> Array[PackedVector2Array]:
-	var points: Dictionary[int, Vector2] = {}
-	var links: Dictionary[int, PackedInt32Array] = {}
+	z: PackedFloat32Array,
+	w: int,
+	h: int,
+	res: float,
+	levels: PackedFloat32Array,
+	first: float,
+	step: float
+) -> Array[Array]:
+	var points: Array[Dictionary] = []
+	var links: Array[Dictionary] = []
+	for k in levels.size():
+		var p: Dictionary[int, Vector2] = {}
+		var l: Dictionary[int, PackedInt32Array] = {}
+		points.append(p)
+		links.append(l)
 	for j in h - 1:
 		for i in w - 1:
 			var tl := z[j * w + i]
 			var tr := z[j * w + i + 1]
 			var br := z[(j + 1) * w + i + 1]
 			var bl := z[(j + 1) * w + i]
-			var c := (
-				(1 if tl > level else 0)
-				| (2 if tr > level else 0)
-				| (4 if br > level else 0)
-				| (8 if bl > level else 0)
-			)
-			if c == 0 or c == 15:
+			var mn := minf(minf(tl, tr), minf(br, bl))
+			var mx := maxf(maxf(tl, tr), maxf(br, bl))
+			if mx - mn <= 0.0:
 				continue
-			# Edge ids are shared with the neighbouring cell, so lines join exactly.
-			var edges := PackedInt32Array(
-				[_h_edge(i, j, w), _v_edge(i + 1, j, w), _h_edge(i, j + 1, w), _v_edge(i, j, w)]
-			)
-			var pairs: Array = []
-			if c == 5 or c == 10:
-				var centre_high := (tl + tr + br + bl) * 0.25 > level
-				if centre_high == (c == 5):
-					pairs = [[0, 1], [2, 3]]
+			var k := maxi(0, floori((mn - first) / step))
+			while k < levels.size() and levels[k] < mx:
+				var level := levels[k]
+				k += 1
+				var c := (
+					(1 if tl > level else 0)
+					| (2 if tr > level else 0)
+					| (4 if br > level else 0)
+					| (8 if bl > level else 0)
+				)
+				if c == 0 or c == 15:
+					continue
+				var pts: Dictionary[int, Vector2] = points[k - 1]
+				var lks: Dictionary[int, PackedInt32Array] = links[k - 1]
+				# Edge ids are shared with the neighbouring cell, so lines join exactly.
+				var edges := PackedInt32Array(
+					[_h_edge(i, j, w), _v_edge(i + 1, j, w), _h_edge(i, j + 1, w), _v_edge(i, j, w)]
+				)
+				var pairs: Array = []
+				if c == 5 or c == 10:
+					var centre_high := (tl + tr + br + bl) * 0.25 > level
+					if centre_high == (c == 5):
+						pairs = [[0, 1], [2, 3]]
+					else:
+						pairs = [[3, 0], [1, 2]]
 				else:
-					pairs = [[3, 0], [1, 2]]
-			else:
-				pairs = [_CASES[c]]
-			for pair: Array in pairs:
-				var a: int = edges[pair[0]]
-				var b: int = edges[pair[1]]
-				for e: int in [a, b]:
-					if not points.has(e):
-						points[e] = _edge_point(e, w, z, res, level)
-				_link(links, a, b)
-				_link(links, b, a)
-	return _chains(points, links)
+					pairs = [_CASES[c]]
+				for pair: Array in pairs:
+					var a: int = edges[pair[0]]
+					var b: int = edges[pair[1]]
+					for e: int in [a, b]:
+						if not pts.has(e):
+							pts[e] = _edge_point(e, w, z, res, level)
+					_link(lks, a, b)
+					_link(lks, b, a)
+	var out: Array[Array] = []
+	for k in levels.size():
+		out.append(_chains(points[k], links[k]))
+	return out
 
 
 static func _h_edge(i: int, j: int, w: int) -> int:

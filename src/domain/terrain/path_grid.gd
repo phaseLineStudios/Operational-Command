@@ -73,12 +73,26 @@ func repaint(model: TerrainModel, survey: TerrainSurvey, area_m: Rect2) -> void:
 func _paint(model: TerrainModel, survey: TerrainSurvey, cells: Rect2i) -> void:
 	var areas := model.areas()
 	var lines := model.lines()
+	var none := PackedInt32Array()
+	# cost of each area (and open ground, last) with no line near: most cells, worked out once
+	var plain := PackedFloat64Array()
+	for a in areas:
+		plain.append(_ground_cost(a.brush, none, lines))
+	plain.append(_ground_cost(null, none, lines))
 	for y in range(cells.position.y, cells.end.y):
 		for x in range(cells.position.x, cells.end.x):
 			var c := y * cols + x
 			var a := survey.area[c]
-			var near: PackedInt32Array = survey.lines.get(c, PackedInt32Array())
-			var cost := _cell_cost(survey.grade[c], areas[a].brush if a >= 0 else null, near, lines)
+			var near: PackedInt32Array = survey.lines.get(c, none)
+			var ground: float
+			if near.is_empty():
+				ground = plain[a if a >= 0 else areas.size()]
+			else:
+				ground = _ground_cost(areas[a].brush if a >= 0 else null, near, lines)
+			var grade := survey.grade[c]
+			var cost := INF
+			if grade < MAX_GRADE and not is_inf(ground):  # impassable stays so, not capped
+				cost = clampf(ground * (1.0 + SLOPE_COST * grade), 0.001, 1e4)
 			_astar.set_point_solid(Vector2i(x, y), is_inf(cost))
 			if not is_inf(cost):
 				_astar.set_point_weight_scale(Vector2i(x, y), cost)
@@ -181,12 +195,10 @@ func _passable_near(c: Vector2i) -> Vector2i:
 
 # The cost of a cell with [param grade], under [param area_brush] (null: open ground), near
 # the [param lines] listed in [param near].
-func _cell_cost(
-	grade: float, area_brush: TerrainBrush, near: PackedInt32Array, lines: Array[TerrainModel.Line]
+# A cell's cost before its slope: its area (null: open ground) and the lines near it.
+func _ground_cost(
+	area_brush: TerrainBrush, near: PackedInt32Array, lines: Array[TerrainModel.Line]
 ) -> float:
-	if grade >= MAX_GRADE:
-		return INF
-	var slope := 1.0 + SLOPE_COST * grade
 	var area := maxf(area_brush.movement_multiplier(profile), 0.0) if area_brush else 1.0
 	var concealment := area_brush.concealment if area_brush else 0.0
 	var line_cost := INF
@@ -216,4 +228,4 @@ func _cell_cost(
 		cost *= road_bias
 	elif route == Route.COVER:
 		cost *= lerpf(OPEN_GROUND_COST, 1.0, clampf(concealment / COVER_FULL, 0.0, 1.0))
-	return clampf(cost * slope, 0.001, 1e4)
+	return cost

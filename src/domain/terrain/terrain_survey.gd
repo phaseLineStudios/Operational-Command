@@ -48,16 +48,23 @@ func _survey_grade(model: TerrainModel) -> void:
 	var w := img.get_width()
 	var h := img.get_height()
 	var res := maxf(model.data.elevation_resolution_m, 1.0)
-	var half := cell_m * 0.5
-	var at := func(p: Vector2) -> float:
-		return heights[
-			clampi(roundi(p.y / res), 0, h - 1) * w + clampi(roundi(p.x / res), 0, w - 1)
-		]
+	# the sample columns and rows half a cell either side of each centre, worked out once
+	var left := PackedInt32Array()
+	var right := PackedInt32Array()
+	var mid_x := PackedInt32Array()
+	for x in cols:
+		var cx := (x + 0.5) * cell_m
+		left.append(clampi(roundi((cx - cell_m * 0.5) / res), 0, w - 1))
+		right.append(clampi(roundi((cx + cell_m * 0.5) / res), 0, w - 1))
+		mid_x.append(clampi(roundi(cx / res), 0, w - 1))
 	for y in rows:
+		var cy := (y + 0.5) * cell_m
+		var up := clampi(roundi((cy - cell_m * 0.5) / res), 0, h - 1) * w
+		var down := clampi(roundi((cy + cell_m * 0.5) / res), 0, h - 1) * w
+		var mid := clampi(roundi(cy / res), 0, h - 1) * w
 		for x in cols:
-			var p := centre(x, y)
-			var dx: float = at.call(p + Vector2(half, 0)) - at.call(p - Vector2(half, 0))
-			var dy: float = at.call(p + Vector2(0, half)) - at.call(p - Vector2(0, half))
+			var dx := heights[mid + right[x]] - heights[mid + left[x]]
+			var dy := heights[down + mid_x[x]] - heights[up + mid_x[x]]
 			grade[y * cols + x] = Vector2(dx, dy).length() / cell_m
 
 
