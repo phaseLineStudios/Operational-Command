@@ -157,38 +157,29 @@ def clipboard(out: pathlib.Path) -> None:
     print("  ", out / "paper_diff.png")
 
 
-def _pencil(paper_col, ink, name, seed):
-    """Paper wrap of a grease pencil, u around, v along (tip at v = 1): the spiral tear line,
-    the pull string's groove, and the maker's print running along it."""
-    w, h = 256, 1024
-    base = paper((w, h), paper_col, seed)
-    img = Image.fromarray((_srgb(base) * 255).astype(np.uint8))
+def _pencil_print(colour: str) -> Image.Image:
+    """The print on one face of a grease pencil's lacquered barrel: u along it (tip at u = 0,
+    so the print reads towards the back as on the real ones), v across that face. Black
+    lacquer elsewhere, so the other faces can sample any spot of it."""
+    w, h = 4096, 128
+    img = Image.new("RGB", (w, h), (3, 3, 4))
     d = ImageDraw.Draw(img)
-    # the tear line: the wrap is cut in a helix, 4 turns over the length
-    shade = tuple(int(c * 0.35) for c in paper_col)
-    light = tuple(min(255, int(c * 1.5 + 30)) for c in paper_col)
-    for k in range(-1, 6):
-        x0, y0 = 0, h * k / 4.5
-        d.line([(x0, y0), (w, y0 + h / 4.5)], fill=shade, width=4)
-        d.line([(x0, y0 + 5), (w, y0 + 5 + h / 4.5)], fill=light, width=2)
-    d.line([(w * 0.72, 0), (w * 0.72, h)], fill=shade, width=2)  # the string under the wrap
-    font = ImageFont.truetype(str(SANS), 30)
-    txt = Image.new("L", (h, w), 0)
-    td = ImageDraw.Draw(txt)
-    td.text((90, 100), f"GREASE PENCIL  {name}", font=font, fill=255)
-    td.text((90, 136), "PULL STRING - PEEL", font=font, fill=255)
-    a = np.asarray(txt.rotate(90, expand=True)).astype(np.float32)[..., None] / 255
-    arr = np.asarray(img).astype(np.float32)
-    arr = arr * (1 - a * 0.85) + np.array(ink, np.float32) * a * 0.85
-    return Image.fromarray(arr.astype(np.uint8))
+    small = ImageFont.truetype(str(SANS), 46)
+    big = ImageFont.truetype(str(SANS), 70)
+    silver = (196, 196, 192)
+    mid = h // 2
+    d.text((560, mid), "MADE IN W. GERMANY", font=small, fill=silver, anchor="lm")
+    d.text((1420, mid), f"CHINAGRAPH 7600 \u00b7 {colour.upper()}", font=big, fill=silver,
+           anchor="lm")
+    d.text((2460, mid), "waterproof \u00b7 permanent \u00b7 for glass, film & plastics",
+           font=small, fill=silver, anchor="lm")
+    return img.filter(ImageFilter.GaussianBlur(0.6))  # printed, not cut
 
 
 def stationery(out: pathlib.Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    for name, col, ink, seed in [("BLACK", (34, 34, 36), (210, 206, 196), 60),
-                                 ("BLUE", (36, 64, 132), (226, 224, 214), 61),
-                                 ("RED", (150, 34, 30), (232, 226, 214), 62)]:
-        _pencil(col, ink, name, seed).save(out / f"pencil_{name.lower()}.png")
+    for colour in ("black", "blue", "red"):
+        _pencil_print(colour).save(out / f"pencil_print_{colour}.png")
     # pink rubber: fine pores, grey graphite smudges worn in at the bevelled ends
     rng = np.random.default_rng(70)
     w, h = 512, 512

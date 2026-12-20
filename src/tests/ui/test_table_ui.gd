@@ -242,3 +242,24 @@ func test_counters_placed_on_one_spot_stack_on_top_of_the_map() -> void:
 		assert_array(hits).override_failure_message("%s inside another" % c.callsign).is_empty()
 	for c in placed:
 		c.queue_free()
+
+
+func test_a_counter_dropped_on_another_sounds() -> void:
+	var at := _table.map.mesh.global_position + Vector3(-0.05, 0.013, 0.05)
+	var placed: Array[UnitCounter] = []
+	var heard := false
+	for i in 2:
+		var c := _table.counters.place(
+			MilSymbol.Affiliation.FRIEND, UnitData.Kind.ARMOR, UnitData.Size.PLATOON, "S%d" % i, at
+		)
+		placed.append(c)
+		var sound: AudioStreamPlayer3D = (
+			c.find_children("*", "AudioStreamPlayer3D", false, false)[0]
+		)
+		heard = false
+		for f in 120:
+			await get_tree().physics_frame
+			heard = heard or sound.playing
+	assert_bool(heard).override_failure_message("landing on a counter is silent").is_true()
+	for c in placed:
+		c.queue_free()

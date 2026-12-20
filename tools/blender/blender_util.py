@@ -237,4 +237,5 @@ def export(path, keep_originals=True):
         export_texture_dir="textures",
         export_yup=True,
         export_apply=True,
+        use_active_scene=True,  # not other scenes of a live Blender
     )

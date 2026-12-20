@@ -25,6 +25,8 @@ const READ_LAYER := 1 << 19
 ## While it draws or rubs out, its anchor is pressed onto the map instead of carried above
 ## the table (pens and eraser).
 @export var press_on_map := false
+## Cast its shadow while held (off for pens: the shadow under their tip is the one that counts).
+@export var held_shadow := true
 
 @export_group("Drop logic")
 ## Go back to where it started when dropped.
@@ -57,8 +59,9 @@ const READ_LAYER := 1 << 19
 	preload("res://audio/sfx/sfx_drop_generic_03.wav"),
 	preload("res://audio/sfx/sfx_drop_generic_04.wav"),
 ]
-## Smallest impact impulse that makes a sound.
-@export var collision_sound_min_impulse := 0.1
+## Smallest speed lost in a hit, in m/s, that makes a sound (full volume at 1 m/s); speed, not
+## impulse, so a light prop landing on another sounds as one landing on the table.
+@export var collision_sound_min_speed := 0.1
 ## Seconds between two impact sounds.
 @export var collision_sound_cooldown := 0.1
 
@@ -71,7 +74,8 @@ var footprint: Texture2D
 var _origin: Transform3D
 var _sound: AudioStreamPlayer3D
 var _last_sound_s := 0.0
-var _impulse := 0.0
+var _impact := 0.0  # speed lost against something since the last physics frame
+var _last_velocity := Vector3.ZERO
 var _inspect_camera: Camera3D
 var _pre_inspect: Transform3D
 var _light: OmniLight3D
@@ -103,6 +107,8 @@ func grab_offset(hit_position: Vector3) -> Vector3:
 func pick_up() -> void:
 	freeze = true
 	global_rotation_degrees = held_rotation
+	if not held_shadow:
+		_cast_shadow(false)
 	if hide_mouse:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
@@ -119,8 +125,19 @@ func drop() -> void:
 		if snap_to_origin_rotation:
 			global_basis = _origin.basis
 		freeze = false
+	if not held_shadow:
+		_cast_shadow(true)
 	if hide_mouse:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _cast_shadow(on: bool) -> void:
+	for g: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		g.cast_shadow = (
+			GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			if on
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		)
 
 
 #region Inspect
@@ -303,19 +320,20 @@ func _paper_uv(hit: Dictionary) -> Vector2:
 
 
 func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
-	for c in state.get_contact_count():
-		_impulse = maxf(_impulse, state.get_contact_impulse(c).length())
+	if state.get_contact_count() > 0:
+		_impact = maxf(_impact, (_last_velocity - state.linear_velocity).length())
+	_last_velocity = state.linear_velocity
 
 
 func _physics_process(_delta: float) -> void:
-	if _impulse <= collision_sound_min_impulse or _sound == null or not sounds_enabled:
-		_impulse = 0.0
+	if _impact <= collision_sound_min_speed or _sound == null or not sounds_enabled:
+		_impact = 0.0
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _last_sound_s >= collision_sound_cooldown:
-		_play(clampf(remap(_impulse, collision_sound_min_impulse, 1.0, -10.0, 0.0), -10.0, 0.0))
+		_play(clampf(remap(_impact, collision_sound_min_speed, 1.0, -10.0, 0.0), -10.0, 0.0))
 		_last_sound_s = now
-	_impulse = 0.0
+	_impact = 0.0
 
 
 func _play(volume_db: float) -> void:

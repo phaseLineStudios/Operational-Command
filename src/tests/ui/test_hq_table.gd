@@ -317,3 +317,29 @@ func test_a_pen_draws_where_its_tip_touches_the_map() -> void:
 	drawing._drawing = false
 	drawing._current.clear()
 	hand.let_go()
+
+
+func test_a_held_pen_marks_the_spot_straight_below_its_tip() -> void:
+	var drawing: MapDrawing = _table.get_node("Controllers/Drawing")
+	var hand: PropHand = _table.get_node("%ObjectController")
+	var pen: TableProp = _table.get_node("%PenRed")
+	var mesh := _table.map.mesh
+	hand._held = pen
+	pen.pick_up()
+	pen.global_position = (
+		mesh.to_global(Vector3(0.03, 0.02, -0.01)) - pen.global_basis * pen.anchor_offset
+	)
+	await get_tree().process_frame
+	assert_bool(drawing._aim.visible).is_true()
+	var body := pen.find_children("*", "GeometryInstance3D", true, false)[0] as GeometryInstance3D
+	assert_int(body.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_vector(drawing._aim.position).is_equal_approx(
+		Vector3(0.03, MapDrawing.LIFT + 0.0001, -0.01), Vector3.ONE * 1e-4
+	)
+	pen.global_position = mesh.to_global(Vector3(5.0, 0.02, 0.0))  # off the sheet: nothing
+	await get_tree().process_frame
+	assert_bool(drawing._aim.visible).is_false()
+	hand.let_go()
+	await get_tree().process_frame
+	assert_bool(drawing._aim.visible).is_false()
+	assert_int(body.cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
