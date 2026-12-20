@@ -199,7 +199,7 @@ func test_contacts_are_described_once_then_called_by_designation() -> void:
 	_drain(net)
 	var contacts := sent.filter(func(s: String) -> bool: return s.contains("Contact"))
 	assert_array(contacts).has_size(1)  # two observers, one call
-	assert_str(contacts[0]).contains("Enemy infantry platoon").contains("designated BORIS")
+	assert_str(contacts[0]).contains("infantry stationary at grid").contains("designated BORIS")
 	# Out of sight, then back: called by designation.
 	boris.position_m = Vector2(1900, 100)  # beyond the 1500 m spotting range
 	Fixture.run(w, 6.0)
@@ -207,14 +207,11 @@ func test_contacts_are_described_once_then_called_by_designation() -> void:
 	Fixture.run(w, 6.0)
 	sent.clear()
 	_drain(net)
-	(
-		assert_bool(sent.any(func(s: String) -> bool: return s.contains("Contact! BORIS at grid")))
-		. is_true()
-	)
+	assert_bool(sent.any(func(s: String) -> bool: return s.contains("Contact! BORIS, "))).is_true()
 	net.transmit("alpha report contacts")
 	sent.clear()
 	_drain(net)
-	assert_str(sent[0]).contains("1 hostile contact. BORIS, grid")
+	assert_str(sent[0]).contains("1 hostile contact. BORIS, about 35 infantry stationary at grid")
 
 
 func test_allies_only_call_contacts() -> void:
@@ -370,9 +367,11 @@ func test_every_voice_line_sits_in_the_agreed_tier() -> void:
 	var tier := func(event: String) -> VoiceLine.Priority: return lines.events[event].priority
 	for e: String in ["MISSION_CONFIRMED", "ROUNDS_SHOT", "ROUNDS_SPLASH", "ROUNDS_IMPACT"]:
 		assert_int(tier.call(e)).override_failure_message(e).is_equal(VoiceLine.Priority.FLASH)
-	for e: String in ["CONTACT_NEW", "CONTACT_KNOWN", "TAKING_FIRE", "FRIENDLY_DOWN"]:
+	for e: String in [
+		"CONTACT_NEW", "CONTACT_KNOWN", "TAKING_FIRE", "FRIENDLY_DOWN", "VEHICLE_LOST"
+	]:
 		assert_int(tier.call(e)).override_failure_message(e).is_equal(VoiceLine.Priority.IMMEDIATE)
-	for e: String in ["ENEMY_DESTROYED", "CONTACT_HEARD", "CASUALTIES_TAKEN", "STUCK"]:
+	for e: String in ["ENEMY_DESTROYED", "CONTACT_HEARD", "STRENGTH_REPORT", "STUCK"]:
 		assert_int(tier.call(e)).override_failure_message(e).is_equal(VoiceLine.Priority.PRIORITY)
 	for e: String in ["POSITION_REACHED", "ENGAGING_TARGET", "AMMO_LOW", "REFUEL_STARTED"]:
 		assert_int(tier.call(e)).override_failure_message(e).is_equal(VoiceLine.Priority.DEFERRED)

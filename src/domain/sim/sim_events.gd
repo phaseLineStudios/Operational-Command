@@ -8,6 +8,10 @@ extends RefCounted
 signal move_arrived(unit: SimUnit)
 ## [param unit] was put out of the exercise by MILES hits from [param source].
 signal miles_killed(unit: SimUnit, source: SimUnit)
+## MILES counted [param men] of [param unit] out, hit by [param source]'s lasers (no one hurt).
+signal miles_hit(unit: SimUnit, men: int, source: SimUnit)
+## MILES put [param vehicle] of [param unit] out of the exercise, hit by [param source].
+signal miles_vehicle_out(unit: SimUnit, vehicle: SimVehicle, source: SimUnit)
 ## [param unit], held back until now, joined the mission ([method SimWorld.join]).
 signal unit_joined(unit: SimUnit)
 ## [param unit] cannot continue (no path, impassable ground).

@@ -192,6 +192,12 @@ func strength_ratio() -> float:
 	return clampf(strength / maxf(template.strength, 1.0), 0.0, 1.0)
 
 
+## Strength still in the fight as a fraction of the template's, 0–1: [method strength_ratio]
+## less those MILES has counted out.
+func fighting_ratio() -> float:
+	return clampf((strength - miles_loss) / maxf(template.strength, 1.0), 0.0, 1.0)
+
+
 func morale_state() -> MoraleState:
 	if morale < BROKEN_BELOW:
 		return MoraleState.BROKEN

@@ -26,6 +26,32 @@ const KIND_NAMES: Dictionary[UnitData.Kind, String] = {
 }
 ## Most contacts named in one contact report.
 const MAX_CONTACTS := 3
+## An enemy that fired on the observer this recently is reported as engaging it, in seconds.
+const ENGAGING_S := 30.0
+## Counts said as words; larger ones as digits.
+const NUMBER_WORDS: Array[String] = [
+	"no",
+	"one",
+	"two",
+	"three",
+	"four",
+	"five",
+	"six",
+	"seven",
+	"eight",
+	"nine",
+	"ten",
+	"eleven",
+	"twelve",
+	"thirteen",
+	"fourteen",
+	"fifteen",
+	"sixteen",
+	"seventeen",
+	"eighteen",
+	"nineteen",
+	"twenty",
+]
 
 ## Side the reports are for.
 var side: Stance.Side
@@ -40,8 +66,11 @@ func _init(world: SimWorld, p_side := Stance.Side.FRIEND) -> void:
 	side = p_side
 
 
-## The report [param u] gives when asked for [param kind].
-func report(u: SimUnit, kind: RadioOrder.ReportKind) -> String:
+## The report [param u] gives when asked for [param kind], or about the enemy
+## [param about] (a callsign) when given.
+func report(u: SimUnit, kind: RadioOrder.ReportKind, about := "") -> String:
+	if not about.is_empty():
+		return enemy_report(u, about)
 	match kind:
 		RadioOrder.ReportKind.POSITION:
 			return position_report(u)
@@ -87,7 +116,7 @@ static func vehicles_up(u: SimUnit) -> String:
 		if not total.has(title):
 			titles.append(title)
 		total[title] = total.get(title, 0) + 1
-		var working := v.state == SimVehicle.State.WORKING and v.crew > 0
+		var working := v.state == SimVehicle.State.WORKING and v.crew > 0 and not v.miles_out
 		up[title] = up.get(title, 0) + int(working)
 	var parts := PackedStringArray()
 	for title in titles:
@@ -105,7 +134,8 @@ func position_report(u: SimUnit) -> String:
 	return text + "Stationary."
 
 
-## "2 hostile contacts. BORIS, grid 3 4 5 6 7 8. Enemy armour platoon at grid ..., ..."
+## "2 hostile contacts. BORIS, three T-72s moving west at grid 3 4 5 6 7 8. Two BMP-2s
+## stationary at grid ..., designated IVAN."
 func contact_report(u: SimUnit) -> String:
 	var seen := _world.spotting.targets_of(u).filter(func(t: SimUnit) -> bool: return t.is_active())
 	if seen.is_empty():
@@ -116,11 +146,80 @@ func contact_report(u: SimUnit) -> String:
 	)
 	var parts: Array[String] = ["%d hostile contact%s" % [seen.size(), _plural(seen.size())]]
 	for t: SimUnit in seen.slice(0, MAX_CONTACTS):
-		parts.append("%s, grid %s" % [name_contact(t), grid_words(t.position_m)])
+		if designated.has(t):
+			parts.append("%s, %s" % [t.callsign, sale(t, u)])
+		else:
+			designated[t] = true
+			parts.append("%s, designated %s" % [sentence(sale(t, u)), t.callsign])
 	var more := seen.size() - MAX_CONTACTS
 	if more > 0:
 		parts.append("Plus %d more" % more)
 	return ". ".join(parts) + "."
+
+
+## What [param u] can tell of the enemy [param callsign]: "BORIS, three T-72s moving west at
+## grid 3 4 5 6 7 8. Two vehicles knocked out." Only of an enemy it sees.
+func enemy_report(u: SimUnit, callsign: String) -> String:
+	var enemy := _world.unit_by_callsign(callsign)
+	if enemy == null or enemy.side == side or enemy not in _world.spotting.targets_of(u):
+		return "No contact with %s." % callsign.to_upper()
+	designated[enemy] = true
+	var text := "%s, %s." % [enemy.callsign, sale(enemy, u)]
+	var out := 0
+	for v in enemy.vehicles:
+		out += int(v.state == SimVehicle.State.DESTROYED or v.miles_out)
+	if out > 0:
+		text += " %s vehicle%s knocked out." % [sentence(count_words(out)), _plural(out)]
+	if not enemy.is_active():
+		text += " Out of action."
+	elif enemy.morale_state() == SimUnit.MoraleState.BROKEN:
+		text += " They look broken."
+	return text
+
+
+## Size, activity, location and equipment of [param enemy] as [param observer] sees it:
+## "three T-72s and one BMP-2 moving west at grid 3 4 5 6 7 8"; "about twenty infantry ..."
+## for one without vehicles.
+func sale(enemy: SimUnit, observer: SimUnit) -> String:
+	var titles: Array[String] = []
+	var counts: Dictionary[String, int] = {}
+	for v in enemy.vehicles:
+		if v.state == SimVehicle.State.DESTROYED or v.miles_out:
+			continue
+		if not counts.has(v.data.title):
+			titles.append(v.data.title)
+		counts[v.data.title] = counts.get(v.data.title, 0) + 1
+	var what := PackedStringArray()
+	for title in titles:
+		what.append("%s %s%s" % [count_words(counts[title]), title, _plural(counts[title])])
+	var size := " and ".join(what)
+	if titles.is_empty():
+		var men := roundi(maxf(enemy.strength - enemy.miles_loss, 0.0))
+		size = (
+			"%s%s %s"
+			% [
+				"about " if men > 5 else "",
+				count_words(men if men <= 10 else roundi(men / 5.0) * 5),
+				(
+					KIND_NAMES[enemy.template.kind]
+					if enemy.template.kind != UnitData.Kind.NONE
+					else "men"
+				),
+			]
+		)
+	var activity := "stationary"
+	if _world.time_s - observer.fired_on_by.get(enemy.id, -INF) < ENGAGING_S:
+		activity = "engaging us"
+	elif enemy.is_moving():
+		activity = (
+			"moving " + RadioOrder.direction_name(enemy.mover.destination_m - enemy.position_m)
+		)
+	return "%s %s at grid %s" % [size, activity, grid_words(enemy.position_m)]
+
+
+## [param n] as said on the radio: "three", "fifteen"; digits above twenty.
+static func count_words(n: int) -> String:
+	return NUMBER_WORDS[n] if n >= 0 and n < NUMBER_WORDS.size() else str(n)
 
 
 ## "Ammunition low. Fuel nominal."

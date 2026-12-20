@@ -59,7 +59,7 @@
 				"[b]DEFEND[/b] (defend, block) - dig in where it stands, or at the place given.\n",
 				"[b]RECON[/b] (recon, recce, scout) - look further, fire only when fired upon.\n",
 				"[b]RETREAT[/b] (retreat, withdraw, fall back, disengage) - fall back 500 m from the enemy, or as far as you say.\n",
-				"[b]REPORT[/b] (report, sitrep) - \"report status\", \"report position\", \"report contacts\", \"report supply\".\n",
+				"[b]REPORT[/b] (report, sitrep, status) - \"report status\", \"report position\", \"report contacts\", \"report supply\". Name an enemy to hear what the unit sees of it: \"alpha report boris\" gives its size, activity, location and equipment, and any vehicles knocked out.\n",
 				"[b]FIRE CONTROL[/b]\n   \"hold fire\", \"cease fire\" - do not shoot\n   \"weapons tight\", \"return fire\" - shoot only when shot at\n   \"open fire\", \"weapons free\" - engage what you see\n",
 				"[b]DISMOUNT[/b] (dismount, debus) - troops get out and stay on foot, moving with the unit at walking pace, until \"mount up\".\n",
 				"[b]MOUNT UP[/b] (mount up, get in) - troops get back in where there is room and wait for the next move. Left to themselves, troops get out to defend, scout or under fire and back in to move; a unit with troops on foot walks."

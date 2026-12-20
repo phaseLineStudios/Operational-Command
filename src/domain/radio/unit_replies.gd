@@ -12,6 +12,10 @@ extends RefCounted
 const ALLY_EVENTS: Array[String] = ["CONTACT_NEW", "CONTACT_KNOWN", "CONTACT_LOST", "CONTACT_HEARD"]
 ## Seconds before an enemy heard again is reported again.
 const HEARD_REPEAT_S := 120.0
+## Fighting strength a unit calls when it falls below it, and what it says.
+const STRENGTH_BANDS: Dictionary[float, String] = {0.75: "three quarters", 0.5: "half"}
+## Below this share of its strength a unit calls itself combat ineffective.
+const INEFFECTIVE := 0.25
 
 ## Side whose units talk.
 var side: Stance.Side
@@ -31,6 +35,10 @@ var _impacts: Dictionary[FireMission, bool] = {}
 var _heard_said: Dictionary[SimUnit, float] = {}
 # Supply calls of this frame, one per supplier and line: key -> [supplier, line, callsigns].
 var _supply: Dictionary[String, Array] = {}
+# Units hurt this frame and their fighting strength before it, for one call each.
+var _hurt: Dictionary[SimUnit, float] = {}
+# Vehicles lost this frame per unit: unit -> vehicle title -> count.
+var _lost: Dictionary[SimUnit, Dictionary] = {}
 
 
 func _init(
@@ -50,6 +58,9 @@ func _init(
 	e.contact_heard.connect(_on_contact_heard)
 	e.unit_fired.connect(_on_fired)
 	e.unit_damaged.connect(_on_damaged)
+	e.miles_hit.connect(_on_miles_hit)
+	e.vehicle_damaged.connect(_on_vehicle_damaged)
+	e.miles_vehicle_out.connect(_on_vehicle_lost)
 	e.unit_destroyed.connect(_on_out_of_action.bind(false))
 	e.unit_surrendered.connect(_on_out_of_action.bind(true))
 	e.morale_changed.connect(_on_morale)
@@ -77,16 +88,30 @@ func answer(o: RadioOrder, u: SimUnit, failure: OrderExecutor.Failure) -> void:
 		var reason: String = OrderExecutor.Failure.keys()[failure]
 		text = _pick(_lines.failures_for(reason))
 	elif o.kind == RadioOrder.Kind.REPORT:
-		text = _reports.report(u, o.report)
+		text = _reports.report(u, o.report, o.target_callsign)
 	elif o.kind != RadioOrder.Kind.FIRE:  # fire missions answer with "mission confirmed"
 		text = _pick(_lines.acknowledgements_for(o.kind_name()))
 	if not text.is_empty():
 		_queue.push(RadioMessage.new(u, text, VoiceLine.Priority.ROUTINE, now_s))
 
 
-## Say the supply calls gathered since the last flush, one per supplier and line for all the
-## units it serves ("Refueling ALPHA, BRAVO and CHARLIE."). The net calls this every frame.
+## Say the calls gathered since the last flush (called every frame): vehicles lost and strength
+## fallen, one per unit; supply, one per supplier and line ("Refueling ALPHA and BRAVO.").
 func flush() -> void:
+	for u in _lost:
+		if u.is_active():
+			var counts: Dictionary = _lost[u]
+			var what := PackedStringArray()
+			for title: String in counts:
+				var n: int = counts[title]
+				what.append("%s %s%s" % [UnitReports.count_words(n), title, "s" if n > 1 else ""])
+			var up := UnitReports.vehicles_up(u)
+			say(u, "VEHICLE_LOST", {"vehicles": " and ".join(what), "up": up}, str(_world.time_s))
+	_lost.clear()
+	for u in _hurt:
+		if u.is_active():
+			_strength_call(u, _hurt[u], u.fighting_ratio())
+	_hurt.clear()
 	for entry: Array in _supply.values():
 		var supplier: SimUnit = entry[0]
 		var event: String = entry[1]
@@ -141,11 +166,17 @@ func _on_contact_gained(obs: SimUnit, t: SimUnit) -> void:
 	if obs.side != side or _seen_by_another(t, obs):
 		return
 	var grid := _reports.grid_words(t.position_m)
+	var sale := _reports.sale(t, obs)
 	if _reports.designated.has(t):
-		say(obs, "CONTACT_KNOWN", {"target": t.callsign, "grid": grid})
+		say(obs, "CONTACT_KNOWN", {"target": t.callsign, "grid": grid, "sale": sale})
 		return
 	var description := UnitReports.sentence(_reports.describe(t))
-	var args := {"target": t.callsign, "grid": grid, "description": description}
+	var args := {
+		"target": t.callsign,
+		"grid": grid,
+		"description": description,
+		"sale": UnitReports.sentence(sale),
+	}
 	if say(obs, "CONTACT_NEW", args):
 		_reports.designated[t] = true  # only once the player has heard the designation
 
@@ -197,18 +228,49 @@ func _on_fired(a: SimUnit, t: SimUnit, _ammo: Ammo.Type) -> void:
 
 
 func _on_damaged(u: SimUnit, casualties: int, _cause: SimEvents.Cause, _source: SimUnit) -> void:
-	if u.side != side or not u.is_active():
+	if u.side != side:
 		return
 	var full := maxf(u.template.strength, 1.0)
-	if (u.strength + casualties) / full >= 0.25 and u.strength / full < 0.25:
-		say(u, "COMBAT_INEFFECTIVE")
-	if casualties / full >= 0.25:
+	_note_hurt(u, casualties / full)
+	if u.is_active() and casualties / full >= 0.25:
 		var cmd := _pick(_lines.commander_names) if not _lines.commander_names.is_empty() else ""
 		say(u, "COMMAND_CHANGE", {"name": cmd if not cmd.is_empty() else "the next in line"})
-	elif casualties < 5:
-		say(u, "CASUALTIES_TAKEN")
-	else:
-		say(u, "STRENGTH_REPORT", {"strength": roundi(u.strength)})
+
+
+# Laser hits count men out as live rounds would: the same calls.
+func _on_miles_hit(u: SimUnit, men: int, _source: SimUnit) -> void:
+	if u.side == side:
+		_note_hurt(u, men / maxf(u.template.strength, 1.0))
+
+
+# The fighting strength before this frame's first loss, [param share] lost just now.
+func _note_hurt(u: SimUnit, share: float) -> void:
+	if not _hurt.has(u):
+		_hurt[u] = minf(u.fighting_ratio() + share, 1.0)
+
+
+func _on_vehicle_damaged(u: SimUnit, v: SimVehicle, source: SimUnit) -> void:
+	if v.state == SimVehicle.State.DESTROYED:
+		_on_vehicle_lost(u, v, source)
+
+
+func _on_vehicle_lost(u: SimUnit, v: SimVehicle, _source: SimUnit) -> void:
+	if u.side == side:
+		var counts: Dictionary = _lost.get_or_add(u, {})
+		counts[v.data.title] = counts.get(v.data.title, 0) + 1
+
+
+# "Down to half strength." as [param before] to [param now] falls through a band; ineffective.
+func _strength_call(u: SimUnit, before: float, now: float) -> void:
+	if before >= INEFFECTIVE and now < INEFFECTIVE:
+		say(u, "COMBAT_INEFFECTIVE")
+		return
+	var crossed := -1.0
+	for band: float in STRENGTH_BANDS:
+		if before >= band and now < band:
+			crossed = band  # the lowest one: the bands go down
+	if crossed > 0.0:
+		say(u, "STRENGTH_REPORT", {"strength": STRENGTH_BANDS[crossed]}, str(crossed))
 
 
 # Reported by the nearest playable friendly that can see it; nobody seeing it, no report.

@@ -136,16 +136,6 @@
 			"priority": "IMMEDIATE",
 			"cooldown_s": 60
 		},
-		"CASUALTIES_TAKEN": {
-			"phrases": [
-				"We've taken casualties!",
-				"We're hit!",
-				"Taking losses!",
-				"Man down!"
-			],
-			"priority": "PRIORITY",
-			"cooldown_s": 30.0
-		},
 		"COMBAT_INEFFECTIVE": {
 			"phrases": [
 				"We're combat ineffective!",
@@ -174,7 +164,7 @@
 		},
 		"CONTACT_KNOWN": {
 			"phrases": [
-				"Contact! {target} at grid {grid}."
+				"Contact! {target}, {sale}."
 			],
 			"priority": "IMMEDIATE",
 			"cooldown_s": 0
@@ -191,7 +181,7 @@
 		},
 		"CONTACT_NEW": {
 			"phrases": [
-				"Contact! {description} at grid {grid}, designated {target}."
+				"Contact! {sale}, designated {target}."
 			],
 			"priority": "IMMEDIATE",
 			"cooldown_s": 0
@@ -421,10 +411,11 @@
 		},
 		"STRENGTH_REPORT": {
 			"phrases": [
-				"{unit} is {strength} men strong."
+				"Down to {strength} strength.",
+				"We're at {strength} strength."
 			],
-			"priority": "ROUTINE",
-			"cooldown_s": 60.0
+			"priority": "PRIORITY",
+			"cooldown_s": 0
 		},
 		"STUCK": {
 			"phrases": [
@@ -450,6 +441,14 @@
 			],
 			"priority": "DEFERRED",
 			"cooldown_s": 30
+		},
+		"VEHICLE_LOST": {
+			"phrases": [
+				"Lost {vehicles}. {up}.",
+				"We've lost {vehicles}. {up}."
+			],
+			"priority": "IMMEDIATE",
+			"cooldown_s": 0
 		}
 	},
 	"failures": {

@@ -65,6 +65,8 @@ static func _miles_hit(world: SimWorld, u: SimUnit, n: int, source: SimUnit) -> 
 		return 0
 	var loss := mini(n, ceili(u.strength - u.miles_loss))
 	u.miles_loss += loss
+	if loss > 0:
+		world.events.miles_hit.emit(u, loss, source)
 	if u.miles_out():
 		u.mover.stop()
 		world.events.miles_killed.emit(u, source)

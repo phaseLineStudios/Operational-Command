@@ -68,6 +68,8 @@ static func strike(
 		d.last_hit_s = world.time_s
 		if not v.miles_out and world.rng.randf() < MILES_KILL:
 			v.miles_out = d.miles  # blanks at a unit without MILES only tell it it is shot at
+			if v.miles_out:
+				world.events.miles_vehicle_out.emit(d, v, a)
 			Casualties.apply(world, d, v.crew + riding(d, v), SimEvents.Cause.DIRECT_FIRE, a)
 		return
 	var kill := BALL_KILL_CHANCE

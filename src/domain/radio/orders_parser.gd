@@ -7,8 +7,8 @@ extends RefCounted
 ## action word starts another order for the same unit. Callsigns in a row before the action
 ## all get the order ("alpha bravo charlie move to kilo"); "all stations" is every unit
 ## ([constant RadioOrder.EVERYONE]). A callsign after an action is the order's target
-## ("alpha attack boris") unless the order already has a destination or an action follows
-## ("alpha move north 500 bravo hold").
+## ("alpha attack boris", "alpha report boris": what alpha sees of boris) unless the order
+## already has a destination or an action follows ("alpha move north 500 bravo hold").
 ## Other words fill in the order: directions, distances, grid references, places, rounds,
 ## ammunition, engineer work and route preferences. Orders without a callsign are dropped.
 
@@ -148,6 +148,9 @@ func _orders(tokens: PackedStringArray) -> Array[RadioOrder]:
 			cur.place_name = grammar.place_names[t]
 		elif RadioGrammar.REPORTS.has(t):
 			cur.report = RadioGrammar.REPORTS[t]
+			if t == "status" and not has_kind:  # "alpha status (boris)": a report on its own
+				cur.kind = RadioOrder.Kind.REPORT
+				has_kind = true
 		elif RadioGrammar.FIRE_KINDS.has(t):
 			cur.fire_kind = RadioGrammar.FIRE_KINDS[t]
 		elif RadioGrammar.TASKS.has(t):
