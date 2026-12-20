@@ -1,8 +1,9 @@
 class_name MapDrawing
 extends Node
 ## Drawing on the map: hold a pen and press the left button to draw in its colour, hold the
-## eraser to rub out. Strokes last for the mission. The scenario's own strokes are drawn too
-## and cannot be erased.
+## eraser to rub out. The tool is pressed onto the map while the button is down; a pen draws
+## where its tip touches and the eraser rubs out under its whole face. Strokes last for the
+## mission. The scenario's own strokes are drawn too and cannot be erased.
 
 ## The player's strokes changed; [param count] strokes are on the map now.
 signal strokes_changed(count: int)
@@ -16,10 +17,11 @@ const ERASER := &"Eraser"
 ## Lift of the strokes above the map plane: on the acetate over the paper.
 const LIFT := TableMap.ACETATE_LIFT_M + 0.0002
 
+## A pen draws and the eraser rubs out once this close to the map's surface, in metres.
+const TOUCH_M := 0.0015
+
 ## Pen line width in metres on the table.
 @export var line_width := 0.001
-## Eraser width in metres on the table.
-@export var eraser_width := 0.015
 ## A new point is added once the pen moved this far, in metres.
 @export var point_spacing := 0.001
 
@@ -84,8 +86,12 @@ func _input(event: InputEvent) -> void:
 	if mb.pressed and (tool in INKS or tool == ERASER):
 		_drawing = true
 		_current.clear()
+		var up := _map.mesh.global_basis.y.normalized()
+		_hand.press_plane = Plane(up, _map.mesh.to_global(Vector3(0.0, LIFT, 0.0)))
+		_hand.pressing = true
 	elif not mb.pressed and _drawing:
 		_drawing = false
+		_hand.pressing = false
 		if tool in INKS and _current.size() >= 2:
 			_strokes.append(_current.duplicate())
 			_inks.append(INKS[tool])
@@ -99,15 +105,21 @@ func _process(_delta: float) -> void:
 	var tool := _tool()
 	if not _drawing or tool == &"":
 		return
-	var p := _on_map(get_viewport().get_mouse_position())
+	var prop := _hand.held()
+	var tip := prop.to_global(prop.anchor_offset)
+	var local := _map.mesh.to_local(tip)
+	var p := Vector2(local.x, local.z)
 	if (
-		not p.is_finite()
+		absf(_hand.press_plane.distance_to(tip)) > TOUCH_M  # still coming down
 		or (not _current.is_empty() and _current[-1].distance_to(p) <= point_spacing)
 	):
 		return
 	_current.append(p)
 	if tool == ERASER:
-		if _erase(p):
+		var face := prop.get_node("Collision") as CollisionShape3D
+		var half := (face.shape as BoxShape3D).size * 0.5
+		var to_face := (prop.global_transform * face.transform).affine_inverse()
+		if _erase(to_face * _map.mesh.global_transform, Vector2(half.x, half.z)):
 			_rebuild()
 	else:
 		var st := SurfaceTool.new()
@@ -115,15 +127,17 @@ func _process(_delta: float) -> void:
 		_live.mesh = st.commit() if _add_line(st, _current, INKS[tool]) else null
 
 
-## Rub out player strokes within [member eraser_width] of [param at]; a cut stroke splits.
-## True if anything was rubbed out.
-func _erase(at: Vector2) -> bool:
+## Rub out player strokes under the eraser's face: [param to_face] takes the map's local space
+## to the face's, where it spans [param half] (x, z) either side of its centre. A cut stroke
+## splits. True if anything was rubbed out.
+func _erase(to_face: Transform3D, half: Vector2) -> bool:
 	var kept: Array[PackedVector2Array] = []
 	var kept_inks: Array[Color] = []
 	for i in _strokes.size():
 		var piece := PackedVector2Array()
 		for p in _strokes[i]:
-			if p.distance_to(at) >= eraser_width:
+			var f := to_face * Vector3(p.x, LIFT, p.y)
+			if absf(f.x) > half.x or absf(f.z) > half.y:
 				piece.append(p)
 				continue
 			if piece.size() >= 2:
@@ -163,16 +177,3 @@ func _add_line(st: SurfaceTool, points: PackedVector2Array, ink: Color) -> bool:
 		for v: Vector2 in [a - side, a + side, b + side, a - side, b + side, b - side]:
 			st.add_vertex(Vector3(v.x, LIFT, v.y))
 	return true
-
-
-## Where [param screen] meets the map plane, in its local x, z; INF if it does not.
-func _on_map(screen: Vector2) -> Vector2:
-	var camera := get_viewport().get_camera_3d()
-	var m := _map.mesh
-	var hit: Variant = Plane(m.global_basis.y.normalized(), m.global_position).intersects_ray(
-		camera.project_ray_origin(screen), camera.project_ray_normal(screen)
-	)
-	if hit == null:
-		return Vector2.INF
-	var local := m.to_local(hit as Vector3)
-	return Vector2(local.x, local.z)

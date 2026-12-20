@@ -245,19 +245,32 @@ func _counters() -> Array[UnitCounter]:
 	return out
 
 
-func test_eraser_splits_a_stroke() -> void:
+# Map space to the face of an eraser lying square at ([param x], [param z]) on the map.
+static func _eraser_at(x: float, z: float) -> Transform3D:
+	return Transform3D(Basis(), -Vector3(x, MapDrawing.LIFT, z))
+
+
+func test_eraser_rubs_out_under_its_face_and_splits_a_stroke() -> void:
 	var drawing: MapDrawing = _table.get_node("Controllers/Drawing")
 	var line := PackedVector2Array()
 	for i in 21:
 		line.append(Vector2(i * 0.01, 0.0))
 	drawing._strokes = [line]
 	drawing._inks = [Color.RED]
-	assert_bool(drawing._erase(Vector2(0.1, 0.0))).is_true()
+	var face := Vector2(0.013, 0.035)  # a long eraser lying across the line
+	assert_bool(drawing._erase(_eraser_at(0.1, 0.03), face)).is_true()  # its end still reaches
 	assert_int(drawing.stroke_count()).is_equal(2)
-	assert_bool(drawing._erase(Vector2(0.05, 0.0))).is_true()
+	assert_int(drawing._strokes[0].size() + drawing._strokes[1].size()).is_equal(18)  # 3 cm
+	assert_bool(drawing._erase(_eraser_at(0.05, 0.0), face)).is_true()
 	assert_int(drawing.stroke_count()).is_equal(3)
-	assert_bool(drawing._erase(Vector2(0.0, 1.0))).is_false()  # off the lines
+	assert_bool(drawing._erase(_eraser_at(0.0, 0.1), face)).is_false()  # off the lines
 	assert_int(drawing.stroke_count()).is_equal(3)
+	var turned := Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO) * _eraser_at(0.15, 0.0)
+	assert_bool(drawing._erase(turned, face)).is_true()  # along the line: 7 cm go
+	var left := 0
+	for s in drawing._strokes:
+		left += s.size()
+	assert_int(left).is_equal(18 - 3 - 7)
 
 
 func test_clicks_on_the_paper_find_the_page_point() -> void:
@@ -278,3 +291,29 @@ func test_clicks_on_the_paper_find_the_page_point() -> void:
 	assert_vector(doc._paper_uv({"position": at})).is_equal_approx(uv_centre, Vector2(0.01, 0.01))
 	var beside := at + doc.global_basis.x * 0.5
 	assert_bool(doc._paper_uv({"position": beside}).is_finite()).is_false()
+
+
+func test_a_pen_draws_where_its_tip_touches_the_map() -> void:
+	var drawing: MapDrawing = _table.get_node("Controllers/Drawing")
+	var hand: PropHand = _table.get_node("%ObjectController")
+	var pen: TableProp = _table.get_node("%PenBlack")
+	var mesh := _table.map.mesh
+	hand._held = pen
+	pen.pick_up()
+	hand.press_plane = Plane(
+		mesh.global_basis.y.normalized(), mesh.to_global(Vector3(0.0, MapDrawing.LIFT, 0.0))
+	)
+	var tip_at := func(local: Vector3) -> void:
+		pen.global_position = mesh.to_global(local) - pen.global_basis * pen.anchor_offset
+	tip_at.call(Vector3(0.05, MapDrawing.LIFT + 0.01, 0.02))  # held up: no ink
+	drawing._drawing = true
+	drawing._current.clear()
+	await get_tree().process_frame
+	assert_int(drawing._current.size()).is_equal(0)
+	tip_at.call(Vector3(0.05, MapDrawing.LIFT, 0.02))  # on the map
+	await get_tree().process_frame
+	assert_int(drawing._current.size()).is_equal(1)
+	assert_vector(drawing._current[0]).is_equal_approx(Vector2(0.05, 0.02), Vector2.ONE * 1e-4)
+	drawing._drawing = false
+	drawing._current.clear()
+	hand.let_go()

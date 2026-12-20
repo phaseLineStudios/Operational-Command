@@ -637,6 +637,7 @@ pick_toggle = true
 hide_mouse = true
 use_fixed_anchor = true
 anchor_offset = Vector3(0, 0.046, 0)
+press_on_map = true
 snap_to_origin_position = true
 snap_to_origin_rotation = true
 
@@ -659,6 +660,7 @@ pick_toggle = true
 hide_mouse = true
 use_fixed_anchor = true
 anchor_offset = Vector3(0, 0.046, 0)
+press_on_map = true
 snap_to_origin_position = true
 snap_to_origin_rotation = true
 
@@ -681,6 +683,7 @@ pick_toggle = true
 hide_mouse = true
 use_fixed_anchor = true
 anchor_offset = Vector3(0, 0.046, 0)
+press_on_map = true
 snap_to_origin_position = true
 snap_to_origin_rotation = true
 
@@ -700,6 +703,9 @@ continuous_cd = true
 script = ExtResource("1_oof4l")
 pick_toggle = true
 hide_mouse = true
+use_fixed_anchor = true
+anchor_offset = Vector3(0, -0.01, 0)
+press_on_map = true
 snap_to_origin_position = true
 snap_to_origin_rotation = true
 

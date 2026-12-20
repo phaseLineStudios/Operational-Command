@@ -8,6 +8,12 @@ extends Node
 ## How quickly a held prop follows the mouse (0 jumps).
 @export var follow_smooth := 18.0
 
+## A held [member TableProp.press_on_map] prop is pressed onto [member press_plane] (set by
+## [MapDrawing] while it draws) instead of carried on [member bounds].
+var pressing := false
+## Where a pressed prop's anchor goes: the map's surface.
+var press_plane := Plane()
+
 var _held: TableProp
 var _grab_local := Vector3.ZERO
 var _point := Vector3.INF
@@ -88,7 +94,13 @@ func _process(delta: float) -> void:
 	_marker.track(_held if landing and not _held.snap_to_origin_position else null)
 	if not landing:
 		return
-	var p := _on_table(get_viewport().get_mouse_position())
+	var screen := get_viewport().get_mouse_position()
+	var p := _on_table(screen)
+	if p.is_finite() and pressing and _held.press_on_map:
+		var hit: Variant = press_plane.intersects_ray(
+			camera.project_ray_origin(screen), camera.project_ray_normal(screen)
+		)
+		p = hit as Vector3 if hit != null else p
 	if p.is_finite():
 		_point = p
 	if not _point.is_finite():
@@ -123,6 +135,7 @@ func _drop() -> void:
 	_held = null
 	_point = Vector3.INF
 	_resume_drag = false
+	pressing = false
 
 
 ## Where the mouse at [param screen] meets the table plane; INF if off it.

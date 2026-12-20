@@ -22,6 +22,9 @@ const READ_LAYER := 1 << 19
 @export var use_fixed_anchor := false
 ## The point held, in local space (a pen's tip).
 @export var anchor_offset := Vector3.ZERO
+## While it draws or rubs out, its anchor is pressed onto the map instead of carried above
+## the table (pens and eraser).
+@export var press_on_map := false
 
 @export_group("Drop logic")
 ## Go back to where it started when dropped.
