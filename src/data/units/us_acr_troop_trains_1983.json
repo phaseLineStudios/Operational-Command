@@ -66,7 +66,7 @@
 		"ammo_low_threshold": 0.25,
 		"ammo_critical_threshold": 0.1,
 		"throughput": {
-			"fuel": 160.0,
+			"fuel": 400.0,
 			"TANK_GUN": 380.0,
 			"ATGM": 24.0,
 			"HEAVY_WEAPONS": 10000.0,
@@ -76,7 +76,7 @@
 			"AT_ROCKET": 16.0
 		},
 		"supply_transfer_rate": 5.0,
-		"fuel_transfer_rate": 0.2,
+		"fuel_transfer_rate": 1.0,
 		"supply_transfer_radius_m": 50.0
 	}
 }
