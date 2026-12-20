@@ -51,6 +51,8 @@ var _scale := 1.0
 var _bake_gen := 0
 var _overlay: ReadOverlay
 var _acetate := MeshInstance3D.new()
+# What props on the map rest on: a slab up to the acetate, over the paper's creases.
+var _sheet := CollisionShape3D.new()
 var _tapes: Array[MeshInstance3D] = []
 
 @onready var viewport: SubViewport = %TerrainViewport
@@ -78,6 +80,9 @@ func _ready() -> void:
 	_material.set_shader_parameter("unshaded", 1.0 if map_unshaded else 0.0)
 	mesh.material_override = _material
 	_make_acetate()
+	var body := StaticBody3D.new()  # on layer 1: props land on it, the hand does not pick it
+	body.add_child(_sheet)
+	mesh.add_child(body)
 	viewport.msaa_2d = Viewport.MSAA_4X
 	viewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	viewport.snap_2d_transforms_to_pixel = true
@@ -164,6 +169,10 @@ func _make_acetate() -> void:
 func _lay_acetate(plane: Vector2) -> void:
 	var sheet := plane + Vector2.ONE * ACETATE_MARGIN_M * 2.0
 	(_acetate.mesh as PlaneMesh).size = sheet
+	var slab := BoxShape3D.new()
+	slab.size = Vector3(sheet.x, ACETATE_LIFT_M, sheet.y)
+	_sheet.shape = slab
+	_sheet.position.y = ACETATE_LIFT_M * 0.5
 	for i in 4:
 		var corner := Vector2(
 			sheet.x * (0.5 if i % 2 else -0.5), sheet.y * (0.5 if i < 2 else -0.5)

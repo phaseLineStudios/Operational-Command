@@ -1,7 +1,6 @@
-// Clear plastic and the ink printed on it (the table's protractor). It lies on the map sheet,
-// whose creases and curl rise a few millimetres off the table, and on the acetate over it: so
-// its depth is taken as if it lay lift_m higher, and it is always drawn over the sheet while
-// anything really in front of it still hides it.
+// Clear plastic and the ink printed on it (the table's protractor). It lies on the acetate
+// over the map sheet: so its depth is taken as if it lay lift_m higher, which keeps it over the
+// acetate while anything really in front of it (a counter laid on it) still hides it.
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back;
 
@@ -11,7 +10,7 @@ uniform bool use_print = false;
 uniform vec4 tint : source_color = vec4(0.9, 0.93, 0.92, 0.07);
 uniform float roughness : hint_range(0.0, 1.0) = 0.05;
 // How far above where it is the protractor counts as lying, in metres.
-uniform float lift_m = 0.006;
+uniform float lift_m = 0.0005;
 
 void fragment() {
 	vec4 c = use_print ? texture(print_tex, UV) : tint;

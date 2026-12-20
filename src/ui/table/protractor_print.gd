@@ -13,9 +13,9 @@ const FOOTPRINT_PX := 128
 
 ## Side of the printed face in px.
 @export var resolution_px := 2048
-## How far above itself the protractor counts as lying (more than the sheet's creases and its
-## acetate rise), in metres.
-@export var lift_m := 0.006
+## How far above itself the protractor counts as lying, in metres: enough to stay over the
+## acetate it rests on, too little to show through a counter laid on it.
+@export var lift_m := 0.0005
 
 ## The printed face, once [method print_for] has run.
 var texture := ImageTexture.new()

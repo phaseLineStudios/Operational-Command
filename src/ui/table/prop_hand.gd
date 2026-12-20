@@ -97,10 +97,7 @@ func _process(delta: float) -> void:
 	var screen := get_viewport().get_mouse_position()
 	var p := _on_table(screen)
 	if p.is_finite() and pressing and _held.press_on_map:
-		var hit: Variant = press_plane.intersects_ray(
-			camera.project_ray_origin(screen), camera.project_ray_normal(screen)
-		)
-		p = hit as Vector3 if hit != null else p
+		p -= press_plane.normal * press_plane.distance_to(p)  # straight down, as a hand presses
 	if p.is_finite():
 		_point = p
 	if not _point.is_finite():
