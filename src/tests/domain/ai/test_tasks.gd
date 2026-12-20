@@ -158,6 +158,7 @@ func test_a_held_back_units_tasks_start_when_it_joins() -> void:
 	var mode := SetCombatModeTask.new()
 	mode.combat_mode = Stance.CombatMode.FORCED_HOLD_FIRE
 	_task(mode)
+	# gdlint: ignore=unused-variable
 	var m := _mission()  # kept so the mission is not freed
 	Fixture.run(w, 30.0)
 	assert_bool(w.join(unit.id)).is_true()
