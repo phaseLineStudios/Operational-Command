@@ -23,6 +23,9 @@ const TITLE_SIZE := 0.018
 const LABEL_SIZE := 0.01
 ## Contour label font size as a share of the map's shorter side.
 const CONTOUR_LABEL_SIZE := 0.006
+## Distance between contour labels along a line as a share of the map's shorter side (400 m on a
+## 3 km sheet), so a larger map, printed smaller, is not crowded with them.
+const CONTOUR_LABEL_EVERY := 0.4 / 3.0
 
 ## The map shown; null shows "NO TERRAIN DATA".
 var model: TerrainModel
@@ -71,6 +74,7 @@ func show_terrain(m: TerrainModel) -> void:
 		_frame.title_size = roundi(side * TITLE_SIZE)
 		_frame.label_size = roundi(side * LABEL_SIZE)
 		_contours.label_size = roundi(side * CONTOUR_LABEL_SIZE)
+		_contours.label_every_m = side * CONTOUR_LABEL_EVERY
 		_points.label_size = roundi(side * CONTOUR_LABEL_SIZE)
 		_margin.text_size = roundi(side * MARGIN_TEXT_SIZE)
 		_margin.legend.contours = _contours

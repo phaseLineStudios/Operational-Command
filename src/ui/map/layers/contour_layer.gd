@@ -12,7 +12,7 @@ extends MapLayer
 @export var line_px: float = 1.4
 ## Every this many contours is an index contour (counted from elevation 0).
 @export var index_every: int = 5
-## Distance between labels along a line, in metres.
+## Distance between labels along a line, in metres; the map sets it from the map size.
 @export var label_every_m: float = 400.0
 ## Label text colour.
 @export var label_color: Color = Color(0.53, 0.3, 0.28)
