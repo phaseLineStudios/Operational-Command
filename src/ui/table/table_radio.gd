@@ -24,10 +24,8 @@ const LOW_PASS := 1
 const DISTORTION := 2
 const BASE_CUTOFF_HZ := 2800.0
 const BASE_DRIVE := 0.15
-## How much louder the static is while the net is jammed, dB.
+## How much louder than the static the jamming is, dB.
 const JAM_DB := 12.0
-## Subtitle for a transmission lost to jamming.
-const JAMMED_REPLY := "Only static answers: the net is jammed."
 
 ## Speaker for unit voices.
 @export var voice: AudioStreamPlayer3D
@@ -35,6 +33,8 @@ const JAMMED_REPLY := "Only static answers: the net is jammed."
 @export var noise: AudioStreamPlayer3D
 ## Squelch at the end of a transmission.
 @export var squelch: AudioStreamPlayer3D
+## What the net sounds like jammed, played by [member noise] in place of its static.
+@export var jamming: AudioStream
 
 var _net: RadioNet
 var _talking := false
@@ -44,6 +44,7 @@ var _fade_s := 0.0
 var _bus := -1
 var _noise_db := 0.0
 var _static_db := 0.0  # the static's volume from the settings, before any jamming
+var _static: AudioStream  # the noise player's own stream
 
 
 func _ready() -> void:
@@ -53,6 +54,7 @@ func _ready() -> void:
 	SpeechToText.error.connect(_on_speech_error)
 	TextToSpeech.speaking_finished.connect(_end_transmission)
 	_noise_db = noise.volume_db if noise else 0.0
+	_static = noise.stream if noise else null
 	add_to_group(SettingsFile.GROUP)
 	apply_settings(SettingsFile.open())
 
@@ -82,8 +84,6 @@ func send(text: String) -> void:
 		return
 	_net.transmit(text)
 	heard.emit(text)
-	if _net.is_jammed():  # nobody hears it: say so, or the radio seems broken
-		replied.emit("", JAMMED_REPLY)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -142,12 +142,13 @@ func _end_transmission() -> void:
 	squelch.play()
 
 
-# Jamming: loud static over the net until it clears.
+# Jamming: the jammer over the net until it clears, then the plain static again.
 func _on_jamming(on: bool) -> void:
+	noise.stream = jamming if on and jamming else _static
 	noise.volume_db = _static_db + (JAM_DB if on else 0.0)
-	if on:
+	if on or (_net and _net.on_air):
 		noise.play()
-	elif not (_net and _net.on_air):
+	else:
 		noise.stop()
 
 
