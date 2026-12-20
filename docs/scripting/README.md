@@ -63,7 +63,8 @@ Start here: [Start here](start.md)
 ### Sounds
 
 - [playSound()](functions/playSound.md): Play a sound from the game's audio folder, named without folder or ending. Options: {loop: true} repeats it until stopSound, {volume: -6} in decibels.
-- [stopSound()](functions/stopSound.md): Stop a sound playSound started.
+- [playSound3D()](functions/playSound3D.md): Play a sound from a direction outside the tent: azimuth in degrees (0 north, 90 east), elevation in degrees above the horizon, distance in metres (further is quieter and duller). Options as playSound.
+- [stopSound()](functions/stopSound.md): Stop a sound playSound or playSound3D started.
 
 ### Map
 

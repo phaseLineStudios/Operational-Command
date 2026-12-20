@@ -2,7 +2,7 @@
 
 *Sounds*
 
-Stop a sound playSound started.
+Stop a sound playSound or playSound3D started.
 
 ## How to write it
 

@@ -5,6 +5,9 @@ extends RefCounted
 
 ## A script started the sound [param sound_name] from [param path].
 signal played(sound_name: String, path: String, loop: bool, volume_db: float)
+## A script started [param sound_name] out in the world: [param place] is its azimuth (degrees,
+## 0 north, 90 east), elevation (degrees above the horizon) and distance (metres).
+signal played_at(sound_name: String, path: String, loop: bool, volume_db: float, place: Vector3)
 ## A script stopped the sound [param sound_name].
 signal stopped(sound_name: String)
 
@@ -37,6 +40,16 @@ func play(sound_name: String, loop := false, volume_db := 0.0) -> bool:
 	if path.is_empty():
 		return false
 	played.emit(sound_name, path, loop, volume_db)
+	return true
+
+
+## Play [param sound_name] from [param place] (azimuth, elevation, distance); false if there
+## is no such sound.
+func play_at(sound_name: String, place: Vector3, loop := false, volume_db := 0.0) -> bool:
+	var path := path_of(sound_name)
+	if path.is_empty():
+		return false
+	played_at.emit(sound_name, path, loop, volume_db, place)
 	return true
 
 

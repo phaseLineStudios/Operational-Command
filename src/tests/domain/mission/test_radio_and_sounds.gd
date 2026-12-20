@@ -110,3 +110,21 @@ func test_a_named_stamp_on_the_map_is_a_place_for_orders() -> void:
 	var orders := m.radio.transmit("Alpha, move to Checkpoint Kilo")
 	assert_int(orders.size()).is_equal(1)
 	assert_vector(orders[0].place_m).is_equal(Vector2(900, 600))
+
+
+func test_a_sound_placed_by_direction_and_distance() -> void:
+	_trigger("go", "", 'playSound3D("sfx_distant_siren_air_raid", 90, 10, 1500, {loop: true})')
+	var m := _mission()
+	var placed: Array[Vector3] = []
+	m.triggers.sounds.played_at.connect(
+		func(_n: String, _p: String, loop: bool, _db: float, place: Vector3) -> void:
+			assert_bool(loop).is_true()
+			placed.append(place)
+	)
+	w.start()
+	_play(m, 0.5)
+	assert_array(placed).contains_exactly([Vector3(90, 10, 1500)])
+	var at := ScriptSoundPlayer.position_of(placed[0], Vector3.ZERO)
+	assert_vector(at).is_equal_approx(Vector3(1477.2, 260.5, 0), Vector3.ONE)  # east, a bit up
+	var north := ScriptSoundPlayer.position_of(Vector3(0, 0, 100), Vector3.ZERO)
+	assert_vector(north).is_equal_approx(Vector3(0, 0, -100), Vector3.ONE * 0.01)

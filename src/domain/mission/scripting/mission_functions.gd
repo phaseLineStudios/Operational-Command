@@ -112,7 +112,26 @@ const ENTRIES: Array[Array] = [
 		"destroyBridge(pos(1850, 1420))",
 		"Map"
 	],
-	["stopSound", "name", "Stop a sound playSound started.", "", 'stopSound("sirens")', "Sounds"],
+	[
+		"playSound3D",
+		"name, azimuth, elevation, distance, options?",
+		(
+			"Play a sound from a direction outside the tent: azimuth in degrees (0 north,"
+			+ " 90 east), elevation in degrees above the horizon, distance in metres (further is"
+			+ " quieter and duller). Options as playSound."
+		),
+		"",
+		'playSound3D("sfx_distant_siren_air_raid", 200, 2, 3000, {loop: true})',
+		"Sounds"
+	],
+	[
+		"stopSound",
+		"name",
+		"Stop a sound playSound or playSound3D started.",
+		"",
+		'stopSound("sirens")',
+		"Sounds"
+	],
 	["drawingCount", "", "Strokes the player drew on the map.", "number", "", "Player actions"],
 	[
 		"cameraMoved",
@@ -276,6 +295,24 @@ func call_function(run: ScriptRun, name: String, args: Array) -> Variant:
 				ScriptValues.text(arg), ScriptValues.truthy(opts.get("loop")), volume
 			):
 				return ScriptValues.fail('there is no sound named "%s"' % ScriptValues.text(arg))
+		"playSound3D":
+			var o: Variant = _options(name, args, 4)
+			if o is not Dictionary:
+				return o
+			var opts: Dictionary = o
+			var place := Vector3.ZERO
+			for i in 3:
+				if typeof(args[i + 1]) not in [TYPE_INT, TYPE_FLOAT]:
+					return ScriptValues.fail(
+						"playSound3D needs azimuth, elevation and distance as numbers"
+					)
+				place[i] = args[i + 1]
+			var volume: float = (
+				opts["volume"] if typeof(opts.get("volume")) in [TYPE_INT, TYPE_FLOAT] else 0.0
+			)
+			var loop := ScriptValues.truthy(opts.get("loop"))
+			if not s.sounds.play_at(ScriptValues.text(arg), place, loop, volume):
+				return ScriptValues.fail('there is no sound named "%s"' % ScriptValues.text(arg))
 		"stopSound":
 			s.sounds.stop(ScriptValues.text(arg))
 		"destroyBridge":
@@ -319,11 +356,11 @@ func call_function(run: ScriptRun, name: String, args: Array) -> Variant:
 
 # The options in { } after the first argument of [param fn_name]; {} when there are none, a
 # script failure when they are not in { }.
-func _options(fn_name: String, args: Array) -> Variant:
-	if args.size() < 2:
+func _options(fn_name: String, args: Array, at := 1) -> Variant:
+	if args.size() <= at:
 		return {}
-	if args[1] is Dictionary:
-		return args[1]
+	if args[at] is Dictionary:
+		return args[at]
 	return ScriptValues.fail("%s's options go in { }, e.g. {loop: true}" % fn_name)
 
 
